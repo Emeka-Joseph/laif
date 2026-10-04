@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if account else "New" }} bank account · Admin · LAIF{% endblock %}
+{% block content %}
+
+{# `form` carries back what was typed when a submission was rejected, so the
+   admin never loses their work to a validation message. #}
+{% macro value(field, fallback='') -%}
+  {{ form[field] if form else (account[field] if account else fallback) }}
+{%- endmacro %}
+
+<div class="form-wrap wide">
+  <div class="eyebrow">Admin dashboard</div>
+  <h2>{{ "Edit bank account" if account else "Add a bank account" }}</h2>
+  <p class="intro">Givers see these details after choosing this currency from a project's Donate button. Leave a field blank to hide it.</p>
+
+  <form method="post">
+    <div class="field-grid">
+      <label>Currency
+        <select name="currency" required>
+          {% for code, name, symbol in currencies %}
+            <option value="{{ code }}" {% if value('currency', 'KWD') == code %}selected{% endif %}>{{ symbol }} · {{ name }} ({{ code }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>Label <span class="cell-sub">(optional)</span>
+        <input name="label" value="{{ value('label') }}" maxlength="120"
+               placeholder="e.g. Local transfers, or International">
+      </label>
+
+      {% for attr, label in fields %}
+        <label>{{ label }}<input name="{{ attr }}" value="{{ value(attr) }}"></label>
+      {% endfor %}
+
+      <label>Order <span class="cell-sub">(lower shows first)</span>
+        <input name="position" inputmode="numeric" value="{{ value('position', 0) }}">
+      </label>
+    </div>
+
+    <label>Anything else givers should know
+      <textarea name="note" rows="3" placeholder="e.g. Please send a screenshot of the receipt to the church office.">{{ value('note') }}</textarea>
+    </label>
+
+    {% if form %}{% set shown = form.is_active %}
+    {% elif account %}{% set shown = account.is_active is not false %}
+    {% else %}{% set shown = true %}{% endif %}
+    <label class="check" style="margin-top:14px">
+      <input type="checkbox" name="is_active" value="1" {% if shown %}checked{% endif %}>
+      Show this account to givers
+    </label>
+
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn">{{ "Save changes" if account else "Add account" }}</button>
+      <a class="btn outline" href="{{ url_for('admin.accounts') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

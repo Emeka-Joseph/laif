@@ -4,7 +4,6 @@ from datetime import datetime, timedelta
 from flask import current_app, flash, redirect, render_template, request, send_from_directory, session, url_for
 
 from config import (
-    GIVING_FIELDS,
     IMAGES_DIR,
     MAX_MEMBER_LINKS,
     MAX_PORTFOLIO_ITEMS,
@@ -20,7 +19,14 @@ from config import (
 )
 from laif_app import otp
 from laif_app.extensions import db
-from laif_app.helpers import current_user, delete_upload, login_required, normalize_link, save_media
+from laif_app.helpers import (
+    current_user,
+    delete_upload,
+    giving_options,
+    login_required,
+    normalize_link,
+    save_media,
+)
 from laif_app.models import (
     AccessCode,
     Comment,
@@ -33,7 +39,6 @@ from laif_app.models import (
     Post,
     Project,
     Resource,
-    SiteSetting,
     User,
     WorkLink,
 )
@@ -801,24 +806,20 @@ def projects():
     completed = [p for p in everything if p.status == "completed"]
     paused = [p for p in everything if p.status == "paused"]
 
-    giving = SiteSetting.all_of([key for key, _ in GIVING_FIELDS])
     return render_template(
         "user/projects.html",
         active=active,
         completed=completed,
         paused=paused,
-        giving=giving,
-        giving_fields=GIVING_FIELDS,
-        # With no account details entered the giving panel is hidden rather
-        # than shown empty, which would look broken to a would-be giver.
-        has_giving=any(giving.get(key) for key, _ in GIVING_FIELDS),
+        # With no bank accounts entered the giving panel and the donate
+        # buttons are hidden rather than leading to an empty dialog.
+        giving=giving_options(),
     )
 
 
 @user_bp.route("/projects/<int:project_id>")
 def project_detail(project_id):
     project = db.get_or_404(Project, project_id)
-    giving = SiteSetting.all_of([key for key, _ in GIVING_FIELDS])
     others = (
         Project.query.filter(Project.id != project.id, Project.status == "active")
         .order_by(Project.created_at.desc())
@@ -829,9 +830,7 @@ def project_detail(project_id):
         "user/project_detail.html",
         project=project,
         others=others,
-        giving=giving,
-        giving_fields=GIVING_FIELDS,
-        has_giving=any(giving.get(key) for key, _ in GIVING_FIELDS),
+        giving=giving_options(),
     )
 
 

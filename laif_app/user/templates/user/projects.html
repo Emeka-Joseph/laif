@@ -8,7 +8,7 @@
     <div class="eyebrow">Projects &amp; giving</div>
     <h1>What we are building together.</h1>
     <p>From the church building to the prisons we visit, these are the works the LAIF family is carrying. Every gift, of any size, moves one of them forward.</p>
-    {% if has_giving %}
+    {% if giving %}
       <div class="hero-actions">
         <a class="btn" href="#giving">How to give →</a>
       </div>
@@ -62,7 +62,7 @@
   </div>
 </section>
 
-{% if has_giving %}
+{% if giving %}
 <section class="section giving-section" id="giving">
   <div class="container">
     <div class="giving-panel">
@@ -70,23 +70,19 @@
         <div class="eyebrow">How to give</div>
         <h2>Giving towards these projects</h2>
         <p>Gifts are received directly by the church office. Please add the name of the project as the reference so it reaches the right work, and keep your transfer receipt.</p>
-        {% if giving.giving_note %}<p class="giving-note">{{ giving.giving_note }}</p>{% endif %}
       </div>
       <div class="giving-details">
-        <dl>
-          {% for key, label in giving_fields %}
-            {% if giving[key] and key != 'giving_note' %}
-              <div>
-                <dt>{{ label }}</dt>
-                <dd>{{ giving[key] }}</dd>
-              </div>
-            {% endif %}
-          {% endfor %}
-        </dl>
+        <p>We receive gifts in {{ giving|length }} currenc{{ 'y' if giving|length == 1 else 'ies' }}:</p>
+        <div class="currency-tags on-dark">
+          {% for option in giving %}<span>{{ option.symbol }} {{ option.name }}</span>{% endfor %}
+        </div>
+        <button class="btn" type="button" data-donate>Donate →</button>
       </div>
     </div>
   </div>
 </section>
+
+{% with reference=None %}{% include "user/_donate.html" %}{% endwith %}
 {% endif %}
 
 {% endblock %}

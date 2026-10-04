@@ -257,4 +257,64 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
   }
+  /* ---- Donate dialog ----
+     Any [data-donate] button opens it. The giver picks a currency, then sees
+     the accounts the office has entered for it. With a single currency the
+     picking step is skipped. */
+  const donate = document.getElementById("donate");
+  if (donate) {
+    const steps = [...donate.querySelectorAll("[data-donate-step]")];
+    const choices = donate.querySelectorAll("[data-currency]");
+    const single = choices.length === 1;
+
+    const show = (name) => {
+      steps.forEach((step) => { step.hidden = step.dataset.donateStep !== name; });
+      const current = steps.find((step) => !step.hidden);
+      const target = current && current.querySelector("button");
+      if (target) target.focus();
+    };
+
+    donate.querySelectorAll("[data-donate-back]").forEach((btn) => {
+      if (single) btn.hidden = true;
+      btn.addEventListener("click", () => show("pick"));
+    });
+    choices.forEach((btn) => btn.addEventListener("click", () => show(btn.dataset.currency)));
+
+    const open = () => {
+      show(single ? choices[0].dataset.currency : "pick");
+      if (typeof donate.showModal === "function") donate.showModal();
+      else donate.setAttribute("open", "");
+      document.body.classList.add("donate-open");
+    };
+    const close = () => {
+      if (typeof donate.close === "function") donate.close();
+      else donate.removeAttribute("open");
+    };
+
+    document.querySelectorAll("[data-donate]").forEach((btn) => btn.addEventListener("click", open));
+    donate.querySelector("[data-donate-close]").addEventListener("click", close);
+    donate.addEventListener("close", () => document.body.classList.remove("donate-open"));
+    // A click on the backdrop lands on the dialog element itself — but so
+    // does one on its padding, so only close when it is outside the box.
+    donate.addEventListener("click", (e) => {
+      if (e.target !== donate) return;
+      const box = donate.getBoundingClientRect();
+      const outside = e.clientX < box.left || e.clientX > box.right ||
+                      e.clientY < box.top || e.clientY > box.bottom;
+      if (outside) close();
+    });
+
+    donate.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+        } catch (err) {
+          return; // No clipboard access (an insecure origin, say): the text is still there to select.
+        }
+        btn.textContent = "Copied";
+        btn.classList.add("done");
+        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
+      });
+    });
+  }
 });

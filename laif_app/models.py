@@ -345,8 +345,32 @@ class GalleryPhoto(db.Model):
     )
 
 
+class BankAccount(db.Model):
+    """One account the church receives gifts into, in a single currency.
+
+    A currency can hold more than one account (a local transfer and an
+    international one, say); the donate dialog lists every account under the
+    currency the giver picks. Blank fields are simply not shown.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    currency = db.Column(db.String(10), nullable=False, default="KWD")
+    label = db.Column(db.String(120), default="")      # e.g. "Local transfers"
+    bank = db.Column(db.String(160), default="")
+    account_name = db.Column(db.String(160), default="")
+    account_number = db.Column(db.String(80), default="")
+    iban = db.Column(db.String(80), default="")
+    swift = db.Column(db.String(40), default="")
+    sort_code = db.Column(db.String(40), default="")
+    contact = db.Column(db.String(200), default="")
+    note = db.Column(db.Text, default="")
+    position = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class SiteSetting(db.Model):
-    """Small pieces of editable page copy, such as the giving details.
+    """Small pieces of editable page copy.
 
     A key-value table keeps the bank account off the source code, so the
     office can correct it from the admin panel without a redeploy.

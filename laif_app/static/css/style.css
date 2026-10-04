@@ -1960,3 +1960,143 @@ body.lightbox-open { overflow: hidden; }
   .album-nav { flex-direction: column; }
   .caption-form { flex-direction: column; }
 }
+
+/* ---------- Donate dialog ---------- */
+
+.btn.full { width: 100%; justify-content: center; }
+
+.currency-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.currency-tags span {
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sand);
+  color: var(--navy);
+}
+.currency-tags.on-dark { margin: 4px 0 24px; }
+.currency-tags.on-dark span { background: rgba(255, 255, 255, .08); color: #e9eff5; }
+
+.donate {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 30px;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+}
+
+.donate::backdrop { background: rgba(8, 23, 38, .72); backdrop-filter: blur(3px); }
+.donate[open] { animation: donate-in .3s var(--ease) both; }
+
+@keyframes donate-in {
+  from { opacity: 0; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.donate-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.donate-head h2 { font-family: var(--display); font-size: 1.5rem; font-weight: 600; color: var(--navy); margin: 6px 0 0; }
+
+.donate-close {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.donate-close:hover { background: var(--sand); color: var(--ink); }
+
+.donate-lead { color: var(--muted); margin: 0 0 18px; }
+.donate-step h3 { font-family: var(--display); font-size: 1.2rem; font-weight: 600; color: var(--navy); margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+
+.currency-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+
+.currency-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--ivory);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .2s, transform .2s var(--ease), box-shadow .2s;
+}
+.currency-choice:hover,
+.currency-choice:focus-visible { border-color: var(--crimson); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.currency-choice strong { font-size: .98rem; color: var(--navy); margin-top: 10px; }
+.currency-choice span:last-child { font-size: .78rem; letter-spacing: .08em; color: var(--muted); }
+
+.currency-symbol {
+  display: inline-grid;
+  place-items: center;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.currency-symbol.small { min-width: 34px; height: 34px; font-size: .98rem; border-radius: 10px; }
+
+.donate-back {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-bottom: 16px;
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--crimson);
+  cursor: pointer;
+}
+.donate-back:hover { text-decoration: underline; }
+
+.donate-account {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 6px 18px 12px;
+  margin-bottom: 12px;
+}
+.donate-account > .eyebrow { margin-top: 12px; }
+.donate-account dd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.copy-btn {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  padding: 3px 11px;
+  font: inherit;
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.copy-btn:hover { border-color: var(--navy); color: var(--navy); }
+.copy-btn.done { border-color: var(--green); color: var(--green); }
+
+.donate-note { margin: 10px 0 0; font-size: .9rem; color: #8a6a24; }
+
+body.donate-open { overflow: hidden; }
+
+@media (max-width: 520px) {
+  .donate { padding: 22px 18px; }
+  .currency-grid { grid-template-columns: 1fr 1fr; }
+}

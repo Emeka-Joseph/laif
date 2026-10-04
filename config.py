@@ -17,8 +17,9 @@ PROJECT_STATUSES = ["active", "completed", "paused"]
 # Photographs of a programme, grouped into one album per event.
 MAX_ALBUM_PHOTOS = 200
 
-# Giving details shown on the projects page. Held in the database so the
-# office can correct them from the admin panel; these are only the labels.
+# The single set of giving details the site used before bank accounts could
+# be listed per currency. Only read once, to carry those details over into a
+# BankAccount row the first time the new table is created.
 GIVING_FIELDS = [
     ("giving_bank", "Bank name"),
     ("giving_account_name", "Account name"),
@@ -27,6 +28,28 @@ GIVING_FIELDS = [
     ("giving_swift", "SWIFT / BIC"),
     ("giving_contact", "Who to speak to"),
     ("giving_note", "Anything else givers should know"),
+]
+
+# Currencies the office can receive gifts in: (code, name, symbol shown to
+# givers). The admin picks from these when adding a bank account, and the
+# donate dialog offers them in this order.
+GIVING_CURRENCIES = [
+    ("KWD", "Kuwaiti dinar", "KD"),
+    ("NGN", "Nigerian naira", "₦"),
+    ("USD", "US dollar", "$"),
+    ("EUR", "Euro", "€"),
+    ("GBP", "British pound", "£"),
+]
+
+# The account fields a giver sees, in display order: (attribute, label).
+BANK_ACCOUNT_FIELDS = [
+    ("bank", "Bank name"),
+    ("account_name", "Account name"),
+    ("account_number", "Account number"),
+    ("iban", "IBAN"),
+    ("swift", "SWIFT / BIC"),
+    ("sort_code", "Sort / routing code"),
+    ("contact", "Who to speak to"),
 ]
 
 # Portfolio media: photographs and short clips of a member's previous work.

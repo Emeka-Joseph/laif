@@ -6,9 +6,10 @@
   <div class="container">
     <div class="eyebrow">Admin dashboard</div>
     <h1>Projects &amp; giving</h1>
-    <p>Post the works the church is raising for, and keep the account details right.</p>
+    <p>Post the works the church is raising for. Bank details live under Bank accounts.</p>
     <div class="hero-actions">
       <a class="btn" href="{{ url_for('admin.new_project') }}">+ New project</a>
+      <a class="btn outline" href="{{ url_for('admin.accounts') }}">Bank accounts</a>
       <a class="btn outline" href="{{ url_for('user.projects') }}">View the public page</a>
       <a class="btn outline" href="{{ url_for('admin.dashboard') }}">← Dashboard</a>
     </div>
@@ -71,24 +72,18 @@
       <div class="panel-head">
         <div>
           <div class="eyebrow">Giving</div>
-          <h2>Account details shown to givers</h2>
+          <h2>Bank accounts shown to givers</h2>
         </div>
+        <a class="btn outline small" href="{{ url_for('admin.accounts') }}">Manage accounts</a>
       </div>
       <div class="panel-body">
-        <p class="dash-hint">These appear beside every project. Leave a field blank to hide it. With all of them blank, the giving panel does not appear on the site at all.</p>
-        <form method="post" action="{{ url_for('admin.update_giving') }}">
-          <div class="field-grid">
-            {% for key, label in giving_fields %}
-              {% if key != 'giving_note' %}
-                <label>{{ label }}<input name="{{ key }}" value="{{ giving[key] }}"></label>
-              {% endif %}
-            {% endfor %}
-          </div>
-          <label>Anything else givers should know
-            <textarea name="giving_note" rows="3">{{ giving.giving_note }}</textarea>
-          </label>
-          <button class="btn" style="margin-top:18px">Save giving details</button>
-        </form>
+        <p class="dash-hint">
+          {% if account_count %}
+            {{ account_count }} account{{ '' if account_count == 1 else 's' }} on file. Givers choose a currency from the Donate button on each project and see the matching details.
+          {% else %}
+            No bank accounts yet, so the Donate buttons are hidden. <a href="{{ url_for('admin.new_account') }}">Add the first one.</a>
+          {% endif %}
+        </p>
       </div>
     </div>
 

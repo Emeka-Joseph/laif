@@ -6,7 +6,8 @@ from decimal import Decimal, InvalidOperation
 from flask import flash, redirect, render_template, request, session, url_for
 
 from config import (
-    GIVING_FIELDS,
+    BANK_ACCOUNT_FIELDS,
+    GIVING_CURRENCIES,
     MAX_ALBUM_PHOTOS,
     PROJECT_CATEGORIES,
     PROJECT_STATUSES,
@@ -28,6 +29,7 @@ from laif_app.helpers import (
 )
 from laif_app.models import (
     AccessCode,
+    BankAccount,
     Comment,
     ContactMessage,
     GalleryAlbum,
@@ -36,7 +38,6 @@ from laif_app.models import (
     Post,
     Project,
     Resource,
-    SiteSetting,
     User,
 )
 
@@ -365,8 +366,7 @@ def projects():
     return render_template(
         "admin/projects.html",
         projects=Project.query.order_by(Project.created_at.desc()).all(),
-        giving=SiteSetting.all_of([key for key, _ in GIVING_FIELDS]),
-        giving_fields=GIVING_FIELDS,
+        account_count=BankAccount.query.count(),
     )
 
 
@@ -419,15 +419,101 @@ def delete_project(project_id):
     return redirect(url_for("admin.projects"))
 
 
-@admin_bp.post("/giving")
+# ---------------------------------------------------------------------------
+# Bank accounts for giving
+# ---------------------------------------------------------------------------
+
+
+def _read_account(account, form):
+    """Copy a submitted form onto a bank account. Returns an error message or None."""
+    currency = form.get("currency", "")
+    if currency not in [code for code, _name, _symbol in GIVING_CURRENCIES]:
+        return "Choose the currency this account receives."
+
+    limits = {column.name: column.type.length for column in BankAccount.__table__.columns
+              if getattr(column.type, "length", None)}
+    values = {attr: form.get(attr, "").strip()[:limits[attr]] for attr, _label in BANK_ACCOUNT_FIELDS}
+    if not (values["account_number"] or values["iban"]):
+        return "Add an account number or an IBAN, so givers have somewhere to send to."
+
+    try:
+        position = int(form.get("position") or 0)
+    except ValueError:
+        position = 0
+
+    account.currency = currency
+    account.label = form.get("label", "").strip()[:120]
+    for attr, value in values.items():
+        setattr(account, attr, value)
+    account.note = form.get("note", "").strip()
+    account.position = position
+    account.is_active = bool(form.get("is_active"))
+    return None
+
+
+def _account_form(account, form=None):
+    return render_template(
+        "admin/account_form.html",
+        account=account,
+        form=form,
+        currencies=GIVING_CURRENCIES,
+        fields=BANK_ACCOUNT_FIELDS,
+    )
+
+
+@admin_bp.route("/accounts")
 @admin_required
-def update_giving():
-    """The account details shown beside the projects."""
-    for key, _label in GIVING_FIELDS:
-        SiteSetting.put(key, request.form.get(key, "").strip())
+def accounts():
+    """Every account givers can send to, grouped by currency."""
+    rows = BankAccount.query.order_by(BankAccount.position, BankAccount.id).all()
+    order = [code for code, _name, _symbol in GIVING_CURRENCIES]
+    rows.sort(key=lambda a: order.index(a.currency) if a.currency in order else len(order))
+    return render_template(
+        "admin/accounts.html",
+        accounts=rows,
+        currencies={code: (name, symbol) for code, name, symbol in GIVING_CURRENCIES},
+    )
+
+
+@admin_bp.route("/accounts/new", methods=["GET", "POST"])
+@admin_required
+def new_account():
+    account = BankAccount()
+    if request.method == "POST":
+        error = _read_account(account, request.form)
+        if error:
+            flash(error, "error")
+            return _account_form(None, request.form)
+        db.session.add(account)
+        db.session.commit()
+        flash(f"{account.currency} account added.", "success")
+        return redirect(url_for("admin.accounts"))
+    return _account_form(None)
+
+
+@admin_bp.route("/accounts/<int:account_id>/edit", methods=["GET", "POST"])
+@admin_required
+def edit_account(account_id):
+    account = db.get_or_404(BankAccount, account_id)
+    if request.method == "POST":
+        error = _read_account(account, request.form)
+        if error:
+            flash(error, "error")
+            return _account_form(account, request.form)
+        db.session.commit()
+        flash("Account updated.", "success")
+        return redirect(url_for("admin.accounts"))
+    return _account_form(account)
+
+
+@admin_bp.post("/accounts/<int:account_id>/delete")
+@admin_required
+def delete_account(account_id):
+    account = db.get_or_404(BankAccount, account_id)
+    db.session.delete(account)
     db.session.commit()
-    flash("Giving details saved.", "success")
-    return redirect(url_for("admin.projects"))
+    flash(f"The {account.currency} account has been removed.", "success")
+    return redirect(url_for("admin.accounts"))
 
 
 # ---------------------------------------------------------------------------

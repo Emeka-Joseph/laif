@@ -1,9 +1,17 @@
 from flask import current_app
 from sqlalchemy import inspect, text
 
-from config import DEFAULT_ADMIN_PASSWORD
+from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS
 from laif_app.extensions import db
-from laif_app.models import PortfolioItem, PortfolioWork, Post, Resource, User
+from laif_app.models import (
+    BankAccount,
+    PortfolioItem,
+    PortfolioWork,
+    Post,
+    Resource,
+    SiteSetting,
+    User,
+)
 
 
 def sync_columns():
@@ -71,11 +79,41 @@ def activate_existing_accounts():
         db.session.commit()
 
 
+def carry_over_giving_details():
+    """Turn the old single set of giving details into a bank account.
+
+    Before accounts were kept per currency the projects page showed one set
+    of details from SiteSetting, always in dinars. The first time the new
+    table is empty those details become a KWD account, so nothing the office
+    entered disappears from the site. The old settings are cleared afterwards
+    so a deliberately deleted account is not brought back on the next start.
+    """
+    if BankAccount.query.first():
+        return
+    old = SiteSetting.all_of([key for key, _ in GIVING_FIELDS])
+    if not any(old.values()):
+        return
+    db.session.add(BankAccount(
+        currency="KWD",
+        bank=old["giving_bank"][:160],
+        account_name=old["giving_account_name"][:160],
+        account_number=old["giving_account_number"][:80],
+        iban=old["giving_iban"][:80],
+        swift=old["giving_swift"][:40],
+        contact=old["giving_contact"][:200],
+        note=old["giving_note"],
+    ))
+    for key, _label in GIVING_FIELDS:
+        SiteSetting.put(key, "")
+    db.session.commit()
+
+
 def seed():
     db.create_all()
     sync_columns()
     backfill_works()
     activate_existing_accounts()
+    carry_over_giving_details()
     if not User.query.filter_by(role="admin").first():
         admin_user = User(
             name="LAIF Administrator",

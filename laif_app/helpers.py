@@ -6,6 +6,8 @@ from urllib.parse import urlsplit
 from flask import current_app, flash, redirect, request, session, url_for
 
 from config import (
+    BANK_ACCOUNT_FIELDS,
+    GIVING_CURRENCIES,
     IMAGE_EXTENSIONS,
     LINK_SCHEMES,
     MAX_IMAGE_BYTES,
@@ -17,7 +19,7 @@ from config import (
     VIDEO_EXTENSIONS,
 )
 from laif_app.extensions import db
-from laif_app.models import User
+from laif_app.models import BankAccount, User
 
 
 def current_user():
@@ -270,3 +272,46 @@ def human_size(byte_count):
     if byte_count >= 1024:
         return f"{byte_count / 1024:.0f}KB"
     return f"{byte_count} bytes"
+
+
+def currency_info(code):
+    """(name, symbol) for a currency code, falling back to the code itself."""
+    for known, name, symbol in GIVING_CURRENCIES:
+        if known == code:
+            return name, symbol
+    return code, code
+
+
+# Account fields that get a copy button in the donate dialog.
+_COPYABLE = {"account_name", "account_number", "iban", "swift", "sort_code"}
+
+
+def giving_options():
+    """Active bank accounts grouped by currency, for the donate dialog.
+
+    Currencies come out in the order GIVING_CURRENCIES lists them, and only
+    those with at least one account appear, so a giver is never offered a
+    currency that leads to nothing.
+    """
+    accounts = (
+        BankAccount.query.filter(BankAccount.is_active.isnot(False))
+        .order_by(BankAccount.position, BankAccount.id)
+        .all()
+    )
+    order = [code for code, _name, _symbol in GIVING_CURRENCIES]
+    groups = {}
+    for account in accounts:
+        # (label, value, whether a giver would want to copy it)
+        fields = [(label, getattr(account, attr), attr in _COPYABLE)
+                  for attr, label in BANK_ACCOUNT_FIELDS if getattr(account, attr)]
+        if not fields and not account.note:
+            continue
+        groups.setdefault(account.currency, []).append(
+            {"label": account.label, "fields": fields, "note": account.note}
+        )
+    codes = sorted(groups, key=lambda c: (order.index(c) if c in order else len(order), c))
+    options = []
+    for code in codes:
+        name, symbol = currency_info(code)
+        options.append({"code": code, "name": name, "symbol": symbol, "accounts": groups[code]})
+    return options

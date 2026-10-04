@@ -10,8 +10,8 @@
     {% if project.summary %}<p>{{ project.summary }}</p>{% endif %}
     <div class="hero-actions">
       <a class="btn outline" href="{{ url_for('user.projects') }}">← All projects</a>
-      {% if has_giving and project.status == 'active' %}
-        <a class="btn" href="#giving">Give to this project →</a>
+      {% if giving and project.status == 'active' %}
+        <button class="btn" type="button" data-donate>Donate →</button>
       {% endif %}
     </div>
   </div>
@@ -76,19 +76,15 @@
         </div>
       </div>
 
-      {% if has_giving %}
+      {% if giving and project.status == 'active' %}
         <div class="side-card" id="giving">
           <div class="eyebrow">How to give</div>
-          <h3>Account details</h3>
-          <p class="dash-hint">Please use <strong>{{ project.title }}</strong> as the transfer reference.</p>
-          <dl class="giving-list">
-            {% for key, label in giving_fields %}
-              {% if giving[key] and key != 'giving_note' %}
-                <div><dt>{{ label }}</dt><dd>{{ giving[key] }}</dd></div>
-              {% endif %}
-            {% endfor %}
-          </dl>
-          {% if giving.giving_note %}<p class="giving-note">{{ giving.giving_note }}</p>{% endif %}
+          <h3>Support this project</h3>
+          <p class="dash-hint">Gifts go straight to the church's bank account. Choose your currency to see where to send.</p>
+          <button class="btn full" type="button" data-donate>Donate</button>
+          <div class="currency-tags" aria-label="Currencies accepted">
+            {% for option in giving %}<span>{{ option.symbol }} {{ option.code }}</span>{% endfor %}
+          </div>
         </div>
       {% endif %}
 
@@ -106,5 +102,9 @@
 
   </div>
 </section>
+
+{% if giving and project.status == 'active' %}
+  {% with reference=project.title %}{% include "user/_donate.html" %}{% endwith %}
+{% endif %}
 
 {% endblock %}

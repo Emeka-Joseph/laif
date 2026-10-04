@@ -1,0 +1,59 @@
+{# The donate dialog. Opened by any [data-donate] button on the page.
+   `giving` comes from helpers.giving_options(); `reference` is what givers
+   should write on the transfer (the project title, when there is one). #}
+<dialog class="donate" id="donate" aria-labelledby="donate-title">
+  <div class="donate-head">
+    <div>
+      <div class="eyebrow">Donate</div>
+      <h2 id="donate-title">{{ 'Give to ' ~ reference if reference else 'Give to the work' }}</h2>
+    </div>
+    <button class="donate-close" type="button" data-donate-close aria-label="Close">&times;</button>
+  </div>
+
+  <div class="donate-step" data-donate-step="pick">
+    <p class="donate-lead">Which currency will you be giving in?</p>
+    <div class="currency-grid">
+      {% for option in giving %}
+        <button type="button" class="currency-choice" data-currency="{{ option.code }}">
+          <span class="currency-symbol" aria-hidden="true">{{ option.symbol }}</span>
+          <strong>{{ option.name }}</strong>
+          <span>{{ option.code }}</span>
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% for option in giving %}
+    <div class="donate-step" data-donate-step="{{ option.code }}" hidden>
+      <button type="button" class="donate-back" data-donate-back>← Choose another currency</button>
+      <h3><span class="currency-symbol small" aria-hidden="true">{{ option.symbol }}</span> {{ option.name }} ({{ option.code }})</h3>
+      <p class="donate-lead">
+        {% if reference %}
+          Please use <strong>{{ reference }}</strong> as the transfer reference, and keep your receipt.
+        {% else %}
+          Please add the name of the project as the transfer reference, and keep your receipt.
+        {% endif %}
+      </p>
+
+      {% for account in option.accounts %}
+        <div class="donate-account">
+          {% if account.label %}<div class="eyebrow">{{ account.label }}</div>{% endif %}
+          <dl class="giving-list">
+            {% for label, value, copyable in account.fields %}
+              <div>
+                <dt>{{ label }}</dt>
+                <dd>
+                  <span>{{ value }}</span>
+                  {% if copyable %}
+                    <button type="button" class="copy-btn" data-copy="{{ value }}" aria-label="Copy {{ label }}">Copy</button>
+                  {% endif %}
+                </dd>
+              </div>
+            {% endfor %}
+          </dl>
+          {% if account.note %}<p class="donate-note">{{ account.note }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</dialog>

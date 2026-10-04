@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Bank accounts · Admin · LAIF{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Bank accounts</h1>
+    <p>The accounts givers can send to, in each currency. A giver picks a currency from the Donate button on any project and sees the accounts listed under it.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.new_account') }}">+ Add an account</a>
+      <a class="btn outline" href="{{ url_for('admin.projects') }}">Projects</a>
+      <a class="btn outline" href="{{ url_for('admin.dashboard') }}">← Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">Giving</div>
+          <h2>Accounts shown to givers</h2>
+        </div>
+        <a class="btn outline small" href="{{ url_for('admin.new_account') }}">+ Add an account</a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr><th>Currency</th><th>Account</th><th>Number / IBAN</th><th>Status</th><th class="right">Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for account in accounts %}
+              {% set info = currencies.get(account.currency) %}
+              <tr>
+                <td>
+                  <strong>{{ info[1] if info else account.currency }}</strong>
+                  <div class="cell-sub">{{ info[0] if info else account.currency }}</div>
+                </td>
+                <td>
+                  {{ account.bank or '—' }}
+                  <div class="cell-sub">
+                    {{ account.account_name }}{% if account.label %}{{ ' · ' if account.account_name }}{{ account.label }}{% endif %}
+                  </div>
+                </td>
+                <td>
+                  {{ account.account_number or account.iban }}
+                  {% if account.account_number and account.iban %}<div class="cell-sub">{{ account.iban }}</div>{% endif %}
+                </td>
+                <td>
+                  {% if account.is_active is not false %}
+                    <span class="pill active">Shown</span>
+                  {% else %}
+                    <span class="pill paused">Hidden</span>
+                  {% endif %}
+                </td>
+                <td class="right">
+                  <div class="row-actions">
+                    <a class="btn outline small" href="{{ url_for('admin.edit_account', account_id=account.id) }}">Edit</a>
+                    <button class="btn small danger" type="submit" form="drop-account-{{ account.id }}">Delete</button>
+                  </div>
+                  <form id="drop-account-{{ account.id }}" method="post"
+                        action="{{ url_for('admin.delete_account', account_id=account.id) }}"
+                        onsubmit="return confirm('Delete this {{ account.currency }} account? Givers will no longer see it.')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty">No accounts yet, so the Donate buttons are hidden. <a href="{{ url_for('admin.new_account') }}">Add the first one.</a></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
