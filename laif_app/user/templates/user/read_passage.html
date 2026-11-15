@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ reading }} · Bible Reading Plan · LAIF Community{% endblock %}
+{% block description %}{{ reading }} — the LAIF Church Bible reading for {{ when }}, in the King James Version.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">{{ "Today's reading" if is_today else "Bible reading" }} · {{ when }} · Day {{ day_number }}</div>
+    <h1>{{ reading }}</h1>
+    <div class="hero-actions">
+      {% if previous %}
+        <a class="btn outline" href="{{ url_for('user.read_passage', month=previous[0], day=previous[1]) }}">← {{ label(previous[0], previous[1]) }}</a>
+      {% endif %}
+      <a class="btn outline" href="{{ url_for('user.bible_plan', month=month) }}#plan-month">The whole plan</a>
+      {% if following %}
+        <a class="btn outline" href="{{ url_for('user.read_passage', month=following[0], day=following[1]) }}">{{ label(following[0], following[1]) }} →</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section" data-plan data-plan-id="{{ plan.id }}" data-plan-total="{{ total }}">
+  <div class="container work-detail devotional-layout">
+
+    <div class="work-detail-main">
+      {% if sections %}
+        {% if sections|length > 1 %}
+          <nav class="chapter-jump" aria-label="Chapters in this reading">
+            {% for section in sections %}<a href="#{{ section.anchor }}">{{ section.heading }}</a>{% endfor %}
+          </nav>
+        {% endif %}
+
+        <article class="scripture-text">
+          {% for section in sections %}
+            <section class="chapter" id="{{ section.anchor }}">
+              <h2>{{ section.heading }}</h2>
+              <ol class="verses">
+                {% for number, text in section.verses %}
+                  <li value="{{ number }}"><sup>{{ number }}</sup>{{ text }}</li>
+                {% endfor %}
+              </ol>
+            </section>
+          {% endfor %}
+          <p class="scripture-credit">Scripture from the King James Version.</p>
+        </article>
+
+        <label class="plan-tick done-tick">
+          <input type="checkbox" data-plan-day="{{ key }}">
+          <span>I have read {{ "today's passage" if is_today else "this passage" }}</span>
+        </label>
+
+        <div class="album-nav">
+          {% if previous %}
+            <a href="{{ url_for('user.read_passage', month=previous[0], day=previous[1]) }}">← {{ label(previous[0], previous[1]) }}</a>
+          {% else %}<span></span>{% endif %}
+          {% if following %}
+            <a href="{{ url_for('user.read_passage', month=following[0], day=following[1]) }}">{{ label(following[0], following[1]) }} →</a>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="notice">
+          <strong>{{ reading }}</strong><br>
+          The text for this reading is not available on the site just now. You can read it in your own Bible, or open it online with the links alongside.
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="work-detail-side">
+      <div class="side-card">
+        <div class="eyebrow">Another translation</div>
+        <h3>Read it elsewhere</h3>
+        <p class="dash-hint">The passage above is the King James Version. Open the same reading in another translation on BibleGateway:</p>
+        <ul class="link-chips">
+          {% for link in links %}
+            <li><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer"><strong>{{ link.code }}</strong><span>{{ link.name }} Version ↗</span></a></li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="side-card">
+        <div class="eyebrow">Keep going</div>
+        <ul class="work-nav">
+          <li><a href="{{ url_for('user.bible_plan', month=month) }}#plan-month">The reading plan, month by month →</a></li>
+          <li><a href="{{ url_for('user.devotional') }}">Today's devotional →</a></li>
+        </ul>
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}

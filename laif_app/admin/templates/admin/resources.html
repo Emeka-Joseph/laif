@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Resources · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Resource library.</h1>
+    <p>E-books, study guides, sermons and anything else the family can read, listen to or watch — and the categories they are filed under.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.new_resource') }}">+ Add resource</a>
+      <a class="btn outline" href="#categories">Categories</a>
+      <a class="btn outline" href="{{ url_for('user.resources') }}">View the library</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container admin-detail">
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">Library</div>
+          <h2>{{ resources|length }} resource{{ '' if resources|length == 1 else 's' }}</h2>
+        </div>
+        <a class="btn outline small" href="{{ url_for('admin.new_resource') }}">+ Add resource</a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Resource</th><th>Category</th><th>File</th><th>Added</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for resource in resources %}
+              <tr>
+                <td>
+                  <a class="thumb-row" href="{{ url_for('user.resource_detail', resource_id=resource.id) }}">
+                    {% if resource.cover %}
+                      <img class="thumb" src="{{ image_url(resource.cover) }}" alt="" loading="lazy">
+                    {% else %}
+                      <span class="thumb empty">{{ (resource.extension or 'link')|upper }}</span>
+                    {% endif %}
+                    <span>{{ resource.title }}</span>
+                  </a>
+                  {% if resource.is_bible_plan %}<div class="cell-sub"><span class="pill active">Bible reading plan</span></div>{% endif %}
+                </td>
+                <td>{{ resource.category }}</td>
+                <td>
+                  {% if resource.filename %}{{ resource.extension|upper }}
+                  {% elif resource.link %}Link
+                  {% else %}<span class="cell-sub warn">Nothing attached</span>{% endif %}
+                  {% if resource.filename and resource.link %}<div class="cell-sub">+ link</div>{% endif %}
+                </td>
+                <td>{{ resource.created_at.strftime('%d %b %Y') if resource.created_at else '—' }}</td>
+                <td class="right">
+                  <div class="row-actions">
+                    <a class="btn outline small" href="{{ url_for('admin.edit_resource', resource_id=resource.id) }}">Edit</a>
+                    <button class="btn small danger" type="submit" form="drop-resource-{{ resource.id }}">Delete</button>
+                  </div>
+                  <form id="drop-resource-{{ resource.id }}" method="post"
+                        action="{{ url_for('admin.delete_resource', resource_id=resource.id) }}"
+                        onsubmit="return confirm('Remove “{{ resource.title }}” from the library? Its file is deleted too.')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty">The library is empty. <a href="{{ url_for('admin.new_resource') }}">Add the first resource.</a></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="admin-detail-side">
+      <div class="side-card" id="categories">
+        <div class="eyebrow">Shelves</div>
+        <h3>Categories</h3>
+        <p class="dash-hint">Rename a category and everything filed under it moves with it.</p>
+
+        <ul class="edit-list">
+          {% for category in categories %}
+            {% set filed = counts.get(category.name, 0) %}
+            <li>
+              <form class="inline-edit" method="post" action="{{ url_for('admin.rename_category', category_id=category.id) }}">
+                <input name="name" value="{{ category.name }}" maxlength="80" required aria-label="Category name">
+                <button class="btn outline small" type="submit">Save</button>
+              </form>
+              <div class="edit-list-foot">
+                <span>{{ filed }} resource{{ '' if filed == 1 else 's' }}</span>
+                {% if not filed and categories|length > 1 %}
+                  <form method="post" action="{{ url_for('admin.delete_category', category_id=category.id) }}"
+                        onsubmit="return confirm('Remove the category “{{ category.name }}”?')">
+                    <button class="link-button danger" type="submit">Remove</button>
+                  </form>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <form method="post" action="{{ url_for('admin.add_category') }}" class="inline-edit" style="margin-top:18px">
+          <input name="name" maxlength="80" required placeholder="New category" aria-label="New category name">
+          <button class="btn small" type="submit">Add</button>
+        </form>
+      </div>
+
+      <div class="side-card">
+        <div class="eyebrow">Reading plan</div>
+        <h3>Annual Bible plan</h3>
+        <p class="dash-hint">Add the plan's PDF as a resource and tick “This PDF is the annual Bible reading plan”. The site lays it out day by day.</p>
+        <a class="btn outline small" href="{{ url_for('admin.bible_plan') }}">Open the Bible plan</a>
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}

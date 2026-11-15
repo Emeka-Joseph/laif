@@ -1,1 +1,91 @@
-{% extends "base.html" %}{% block title %}Contact · LAIF Community{% endblock %}{% block content %}<section class="page-hero"><div class="container"><div class="eyebrow">We would love to hear from you</div><h1>Let's connect.</h1><p>Questions, prayer requests or just saying hello? Our team is ready.</p></div></section><section class="section"><div class="container split"><div><h2>Find your way to us.</h2><p class="intro">Whether you are planning your first visit or looking for a community to call home, reach out through any of the channels below.</p><div class="card"><h3>LAIF Church · NECK Compound</h3><p>National Evangelical Church Kuwait (NECK) Compound<br>Kuwait City, Kuwait<br><em class="meta">(Scan the QR code shared in our WhatsApp channel for exact directions)</em><br><br><strong>Phone / WhatsApp</strong><br>+965 6633 2846<br><br><strong>Email</strong><br>laifoffice2020@gmail.com<br><br><strong>Service times</strong><br>Fridays — 8:30 AM, 9:00 AM & Shiloh Hour<br>Sundays — 7:30 AM<br><br><strong>Follow us</strong><br><a style="color:var(--crimson)" href="https://www.facebook.com/laifchurch1" target="_blank" rel="noopener">Facebook</a> · <a style="color:var(--crimson)" href="#">Instagram</a> · <a style="color:var(--crimson)" href="#">YouTube</a> · <a style="color:var(--crimson)" href="#">TikTok</a></p></div></div><div class="card"><h3>Send a message</h3><form method="post"><label>Your name<input name="name" required></label><label>Email address<input name="email" type="email" required></label><label>Phone (optional)<input name="phone"></label><label>How can we help?<textarea name="message" required></textarea></label><button class="btn" type="submit">Send message</button></form></div></div></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Contact · LAIF Community{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">We would love to hear from you</div>
+    <h1>Let's connect.</h1>
+    <p>Questions, prayer requests or just saying hello? Our team is ready.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split contact-split">
+    <div>
+      <h2>Find your way to us.</h2>
+      <p class="intro">Whether you are planning your first visit or looking for a community to call home, reach out through any of the channels below.</p>
+      <div class="card">
+        <h3>LAIF Church · NECK Compound</h3>
+        <p>National Evangelical Church Kuwait (NECK) Compound<br>Kuwait City, Kuwait<br>
+          <em class="meta">(Scan the QR code shared in our WhatsApp channel for exact directions)</em></p>
+        <p><strong>Phone / WhatsApp</strong><br><a class="text-link" href="tel:+96566332846">+965 6633 2846</a></p>
+        <p><strong>Email</strong><br><a class="text-link" href="mailto:laifoffice2020@gmail.com">laifoffice2020@gmail.com</a></p>
+        <p><strong>Service times</strong><br>Fridays — 8:30 AM, 9:00 AM &amp; Shiloh Hour<br>Sundays — 7:30 AM</p>
+        <p><strong>Follow us</strong><br>
+          <a class="text-link" href="https://www.facebook.com/laifchurch1" target="_blank" rel="noopener">Facebook</a> ·
+          <a class="text-link" href="#">Instagram</a> ·
+          <a class="text-link" href="#">YouTube</a> ·
+          <a class="text-link" href="#">TikTok</a></p>
+      </div>
+    </div>
+
+    <div class="card contact-card" id="message">
+      <h3>Send a message</h3>
+
+      {# Where the visitor is in the three steps. #}
+      <ol class="stepper" aria-label="Progress">
+        <li class="{{ 'now' if step == 'email' else 'done' }}"><span>1</span> Your email</li>
+        <li class="{{ 'now' if step == 'code' else ('done' if step == 'form' else '') }}"><span>2</span> Confirm</li>
+        <li class="{{ 'now' if step == 'form' else '' }}"><span>3</span> Message</li>
+      </ol>
+
+      {% if step == 'email' %}
+        <p>First, tell us where to reply. We will email you a {{ code_length }}-digit passcode to confirm the address is yours.</p>
+        <form method="post" action="{{ url_for('user.contact_send_code') }}">
+          <label>Email address
+            <input name="email" type="email" value="{{ prefill.email }}" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+          </label>
+          <button class="btn" type="submit">Send me a passcode</button>
+        </form>
+        <p class="meta" style="margin-top:16px">It takes a few seconds, and keeps the inbox free of spam so real messages are answered sooner.</p>
+
+      {% elif step == 'code' %}
+        <p>We sent a {{ code_length }}-digit passcode to <strong>{{ masked }}</strong>. Enter it below to continue. It expires in {{ minutes }} minutes.</p>
+
+        {% if preview %}
+          <div class="notice" style="margin-top:16px">
+            <strong>Development mode.</strong> No mail server is configured, so your passcode is shown here:
+            <span class="otp-preview">{{ preview }}</span>
+          </div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('user.contact_verify') }}">
+          <label for="contact-code">Passcode</label>
+          <input id="contact-code" name="code" class="otp-input" inputmode="numeric" pattern="[0-9]*"
+                 maxlength="{{ code_length }}" autocomplete="one-time-code" autofocus required placeholder="000000">
+          <button class="btn" type="submit">Confirm my email</button>
+        </form>
+
+        <p class="meta" style="margin-top:16px">Nothing arrived? Check your spam folder, or start again below.</p>
+        <form method="post" action="{{ url_for('user.contact_restart') }}">
+          <button class="btn outline small" type="submit" style="margin-top:10px">Use a different email address</button>
+        </form>
+
+      {% else %}
+        <p class="verified-line"><span aria-hidden="true">✓</span> <strong>{{ verified }}</strong> is confirmed. We will reply to this address.</p>
+        <form method="post" action="{{ url_for('user.contact_send') }}">
+          <label>Your name<input name="name" value="{{ prefill.name }}" required maxlength="120" autocomplete="name"></label>
+          <label>Phone (optional)<input name="phone" type="tel" value="{{ prefill.phone }}" maxlength="60" autocomplete="tel" placeholder="+965 0000 0000"></label>
+          <label>How can we help?<textarea name="message" required maxlength="8000" placeholder="Your question, prayer request or message"></textarea></label>
+          <button class="btn" type="submit">Send message</button>
+        </form>
+        <form method="post" action="{{ url_for('user.contact_restart') }}">
+          <button class="link-button" type="submit" style="margin-top:14px">Use a different email address</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

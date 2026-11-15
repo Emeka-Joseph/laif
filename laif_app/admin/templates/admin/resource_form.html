@@ -1,1 +1,93 @@
-{% extends "base.html" %}{% block title %}Add resource · LAIF{% endblock %}{% block content %}<div class="form-wrap"><div class="eyebrow">Resource library</div><h2>Publish a resource</h2><form method="post" enctype="multipart/form-data"><label>Title<input name="title" required></label><label>Category<select name="category">{% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></label><label>Description<textarea name="description" placeholder="A short description for the resource card"></textarea></label><label>Upload file (PDF, DOC, PPT, EPUB, MP3, MP4, ZIP)<input type="file" name="file"></label><label>Or an external link<input name="link" placeholder="https://..."></label><button class="btn" style="margin-top:20px">Publish resource</button></form><p class="meta" style="margin-top:14px">Attach either a file or a link — the resource will be listed in the library under the chosen category.</p></div>{% endblock %}
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if resource else "Add" }} resource · LAIF Admin{% endblock %}
+{% block content %}
+
+{# `form` carries back what was typed when a submission was rejected. #}
+{% macro value(field) -%}
+  {{ form[field] if form else (resource[field] if resource and resource[field] else '') }}
+{%- endmacro %}
+{% set chosen_category = form.category if form else (resource.category if resource else '') %}
+{% set plan_ticked = form.is_bible_plan if form else (resource.is_bible_plan if resource else false) %}
+
+<div class="form-wrap wide">
+  <div class="eyebrow">Resource library</div>
+  <h2>{{ "Edit this resource" if resource else "Publish a resource" }}</h2>
+  <p class="intro">Visitors first see the cover picture, the title and the short write-up. Clicking the card opens the resource's own page, with the full details and the file.</p>
+
+  <form method="post" enctype="multipart/form-data">
+    <div class="field-grid">
+      <label>Title<input name="title" value="{{ value('title') }}" required maxlength="180"></label>
+      <label>Category
+        <select name="category">
+          {% for category in categories %}
+            <option value="{{ category }}" {% if chosen_category == category %}selected{% endif %}>{{ category }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <label>Short write-up
+      <textarea name="description" rows="3" maxlength="400" style="min-height:96px"
+                placeholder="Two or three lines shown on the card in the library.">{{ value('description') }}</textarea>
+    </label>
+
+    <label for="resource-cover">Cover picture</label>
+    <input id="resource-cover" type="file" name="cover" accept="image/*" data-preview="resource-cover-preview">
+    <p class="dash-hint" style="margin-top:8px">The picture on the card — a book cover, the speaker, or anything that suits. JPG, PNG or WebP, up to {{ max_upload_mb }}MB.</p>
+    {% if resource and resource.cover %}
+      <div class="avatar-row">
+        <img id="resource-cover-preview" class="avatar-preview wide" src="{{ image_url(resource.cover) }}" alt="Current cover">
+        <div>
+          <p class="dash-hint">The current cover. Choose a new file above to replace it.</p>
+          <label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove the cover picture</label>
+        </div>
+      </div>
+    {% else %}
+      <img id="resource-cover-preview" class="avatar-preview wide" hidden alt="Chosen cover" style="margin-top:12px">
+    {% endif %}
+
+    <label>Full details
+      <textarea name="body" rows="8" placeholder="Everything shown on the resource's own page: what it covers, who it is for, how to use it. Leave a blank line between paragraphs.">{{ value('body') }}</textarea>
+    </label>
+
+    <label for="resource-file">The file</label>
+    <input id="resource-file" type="file" name="file" accept="{{ accept_attr }}" data-file-list="resource-file-list">
+    <ul class="file-list" id="resource-file-list" hidden></ul>
+    <p class="dash-hint" style="margin-top:8px">
+      Accepted: {{ accepted }}. Audio and video play on the resource's page; documents open or download.
+    </p>
+    {% if resource and resource.filename %}
+      <div class="notice" style="margin-top:12px">
+        <strong>Attached now:</strong>
+        <a href="{{ url_for('user.view_resource', resource_id=resource.id) }}" target="_blank" rel="noopener">{{ resource.original_name or resource.filename }}</a>.
+        Choose a new file above to replace it.
+        <label class="check"><input type="checkbox" name="remove_file" value="1"> Remove the attached file</label>
+      </div>
+    {% endif %}
+
+    <label>Or a link to it elsewhere
+      <input name="link" value="{{ value('link') }}" inputmode="url" placeholder="https://… (YouTube, Google Drive, a podcast)">
+    </label>
+    <p class="dash-hint" style="margin-top:8px">Attach a file, paste a link, or both.</p>
+
+    <fieldset class="link-fields" style="margin-top:26px">
+      <legend>Bible reading plan</legend>
+      <label class="check" style="margin-top:12px">
+        <input type="checkbox" name="is_bible_plan" value="1" {% if plan_ticked %}checked{% endif %}>
+        This PDF is the annual Bible reading plan
+      </label>
+      <p class="dash-hint" style="margin-top:10px">
+        Tick this when the file is the year's reading plan as a PDF. The site reads the days out of it and lays them out on the
+        <a href="{{ url_for('user.bible_plan') }}" target="_blank" rel="noopener">Bible reading plan</a> page, with today's reading picked out. You get to check what was read before visitors rely on it.
+        {% if other_plan %}<br><strong>Note:</strong> “{{ other_plan.title }}” is the plan in use now; ticking this replaces it.{% endif %}
+      </p>
+    </fieldset>
+
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn" type="submit">{{ "Save changes" if resource else "Publish resource" }}</button>
+      <a class="btn outline" href="{{ url_for('admin.resources') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

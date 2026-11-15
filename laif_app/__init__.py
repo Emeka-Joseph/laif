@@ -40,13 +40,26 @@ def create_app(config_class=Config):
         # out once here rather than passed through each view.
         from laif_app.helpers import optimization_active
 
+        from laif_app.helpers import image_url
+
         optimizing = optimization_active()
         ceiling = MAX_IMAGE_SOURCE_BYTES if optimizing else MAX_IMAGE_BYTES
+        user = current_user()
+
+        # The admin menu flags unread messages, so count them on admin pages.
+        unread = 0
+        if user and user.role == "admin" and request.blueprint == "admin":
+            from laif_app.models import ContactMessage
+
+            unread = ContactMessage.query.filter(ContactMessage.read_at.is_(None)).count()
+
         return {
-            "current_user": current_user(),
+            "current_user": user,
             "year": datetime.utcnow().year,
             "optimizing": optimizing,
             "max_upload_mb": ceiling // (1024 * 1024),
+            "image_url": image_url,
+            "unread_messages": unread,
         }
 
     @app.errorhandler(413)

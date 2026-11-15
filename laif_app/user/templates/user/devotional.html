@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ (entry.title ~ ' · ') if entry and entry.title else '' }}Daily Devotional · {{ when }} · LAIF Community{% endblock %}
+{% block description %}{% if entry and entry.title %}{{ entry.title }} — the LAIF Church devotional for {{ when }}.{% else %}The LAIF Church daily devotional: a word for every day of the year.{% endif %}{% endblock %}
+{% block content %}
+
+<section class="page-hero devotional-hero">
+  <div class="container">
+    <div class="eyebrow">Daily devotional · Day {{ '%03d'|format(day_number) }}</div>
+    <h1>{% if entry and entry.title %}{{ entry.title }}{% elif is_today %}Today's devotional{% else %}Devotional for {{ when }}{% endif %}</h1>
+    <p class="work-hero-meta">
+      {% if is_today %}{{ weekday }}, {{ when }} {{ year }}{% else %}{{ when }}{% endif %}
+      {% if entry and entry.scripture %} · {{ entry.scripture }}{% endif %}
+    </p>
+    <div class="hero-actions">
+      {% if previous %}
+        <a class="btn outline" href="{{ url_for('user.devotional_day', month=previous[0], day=previous[1]) }}">← {{ label(previous[0], previous[1]) }}</a>
+      {% endif %}
+      {% if not is_today %}
+        <a class="btn" href="{{ url_for('user.devotional') }}">Today's devotional</a>
+      {% endif %}
+      {% if following %}
+        <a class="btn outline" href="{{ url_for('user.devotional_day', month=following[0], day=following[1]) }}">{{ label(following[0], following[1]) }} →</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container work-detail devotional-layout">
+
+    <div class="work-detail-main">
+      {% if is_future %}
+        <div class="notice warn" style="margin-bottom:22px">
+          <strong>Preview.</strong> Visitors will not see this until {{ when }}. You are seeing it because you are signed in as an administrator.
+        </div>
+      {% endif %}
+
+      {% if entry %}
+        <article class="devotional">
+          {% if entry.image %}
+            {% set src = image_url(entry.image) %}
+            <div data-lightbox>
+              <button type="button" class="tile-open devotional-page" data-kind="image" data-src="{{ src }}"
+                      data-title="{{ entry.title or 'Devotional for ' ~ when }}" data-caption="{{ when }}"
+                      aria-label="Open the devotional page full size">
+                <img src="{{ src }}" alt="{{ entry.title or 'Devotional for ' ~ when }}" decoding="async" fetchpriority="high">
+              </button>
+            </div>
+            <p class="dash-hint devotional-hint">Tap the page to enlarge it.</p>
+          {% endif %}
+
+          {% if entry.body %}
+            <div class="devotional-text {% if entry.image %}after-page{% endif %}">
+              {% if entry.image %}<div class="eyebrow">In text</div>{% endif %}
+              {% if entry.scripture %}<p class="lede">{{ entry.scripture }}</p>{% endif %}
+              {% for line in entry.body.split('\n') %}
+                {% set text = line.strip() %}
+                {% if text %}
+                  {# A short line all in capitals — PRAYER, DECLARATION — is a heading. #}
+                  {% if text == text.upper() and text|length < 48 and text != text.lower() %}
+                    <h3>{{ text|title }}</h3>
+                  {% else %}
+                    <p>{{ text }}</p>
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="share-row">
+            <span class="meta">Share today's word</span>
+            {% set here = url_for('user.devotional_day', month=month, day=day, _external=True) %}
+            {% set words = (entry.title or 'Daily devotional') ~ ' — LAIF Church, ' ~ when %}
+            <a class="btn outline small" href="https://wa.me/?text={{ (words ~ ' ' ~ here)|urlencode }}" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="btn outline small" href="https://www.facebook.com/sharer/sharer.php?u={{ here|urlencode }}" target="_blank" rel="noopener">Facebook</a>
+            <a class="btn outline small" href="https://twitter.com/intent/tweet?text={{ words|urlencode }}&url={{ here|urlencode }}" target="_blank" rel="noopener">X</a>
+          </div>
+        </article>
+      {% else %}
+        <div class="notice">
+          <strong>The devotional for {{ when }} has not been posted yet.</strong><br>
+          Please check back a little later{% if previous %}, or read
+          <a href="{{ url_for('user.devotional_day', month=previous[0], day=previous[1]) }}">the one for {{ label(previous[0], previous[1]) }}</a>{% endif %}.
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="work-detail-side">
+      {% if reading %}
+        <div class="side-card reading-card">
+          <div class="eyebrow">{{ "Today's reading" if is_today else "Reading for " ~ when }}</div>
+          <h3>{{ reading }}</h3>
+          <p class="dash-hint">From our plan to read through the Bible in a year.</p>
+          <a class="btn outline small" href="{{ url_for('user.read_passage', month=month, day=day) }}">Read the passage</a>
+          <a class="btn outline small" href="{{ url_for('user.bible_plan', month=month) }}">The whole plan</a>
+        </div>
+      {% endif %}
+
+      <div class="side-card">
+        <div class="eyebrow">{{ month_name }}</div>
+        <h3>Catch up on a day</h3>
+        <div class="day-grid public">
+          {% for cell in strip %}
+            {% if cell.locked %}
+              <span class="day-cell locked" title="Opens on {{ cell.day }} {{ month_name }}">{{ cell.day }}</span>
+            {% else %}
+              <a class="day-cell {% if cell.has %}has{% endif %} {% if cell.current %}current{% endif %} {% if cell.today %}today{% endif %}"
+                 href="{{ url_for('user.devotional_day', month=month, day=cell.day) }}"
+                 {% if cell.current %}aria-current="page"{% endif %}>{{ cell.day }}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <p class="dash-hint" style="margin-top:14px">Each day's devotional opens on its day and stays here to come back to.</p>
+
+        <label class="mini" for="devotional-month" style="margin-top:16px">Another month</label>
+        <select id="devotional-month" data-go>
+          {% for item in months %}
+            <option value="{{ url_for('user.devotional_day', month=item.number, day=item.day) }}"
+                    {% if item.current %}selected{% endif %} {% if item.locked %}disabled{% endif %}>{{ item.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}

@@ -6,15 +6,14 @@
   <div class="container">
     <div class="eyebrow">Admin dashboard</div>
     <h1>Welcome, {{ current_user.name.split()[0] }}.</h1>
-    <p>Members, posts, resources, invitations and inquiries — all from one place.</p>
+    <p>Members and cells, the devotional, resources, the pictures on the site and your messages — all from one place. Every section is in the menu above.</p>
     <div class="hero-actions">
-      <a class="btn" href="{{ url_for('admin.members') }}">View all members</a>
-      <a class="btn outline" href="{{ url_for('admin.projects') }}">Projects &amp; giving</a>
-      <a class="btn outline" href="{{ url_for('admin.accounts') }}">Bank accounts</a>
-      <a class="btn outline" href="{{ url_for('admin.albums') }}">Gallery albums</a>
+      <a class="btn" href="{{ url_for('admin.messages') }}">Messages{% if stats.unread %} ({{ stats.unread }} new){% endif %}</a>
+      <a class="btn outline" href="{{ url_for('admin.devotionals') }}">Daily devotional</a>
+      <a class="btn outline" href="{{ url_for('admin.codes') }}">Invitation codes</a>
       <a class="btn outline" href="{{ url_for('admin.new_post') }}">+ New post</a>
       <a class="btn outline" href="{{ url_for('admin.new_resource') }}">+ Add resource</a>
-      <a class="btn outline" href="{{ url_for('admin.codes') }}">Invitation codes</a>
+      <a class="btn outline" href="{{ url_for('admin.site_images') }}">Site pictures</a>
     </div>
   </div>
 </section>
@@ -29,18 +28,35 @@
         <span class="stat-label">Registered members</span>
         <span class="stat-more">Manage →</span>
       </a>
-      <div class="stat-tile">
-        <span class="stat-value">{{ stats.posts }}</span>
-        <span class="stat-label">Blog posts</span>
-      </div>
-      <div class="stat-tile">
-        <span class="stat-value">{{ stats.resources }}</span>
-        <span class="stat-label">Library resources</span>
-      </div>
+      <a class="stat-tile" href="{{ url_for('admin.cells') }}">
+        <span class="stat-value">{{ stats.cells }}</span>
+        <span class="stat-label">Cell groups</span>
+        <span class="stat-more">Standings →</span>
+      </a>
       <a class="stat-tile" href="{{ url_for('admin.codes') }}">
         <span class="stat-value">{{ stats.codes }}</span>
         <span class="stat-label">Unused invitation codes</span>
         <span class="stat-more">Generate →</span>
+      </a>
+      <a class="stat-tile {% if stats.unread %}warn{% endif %}" href="{{ url_for('admin.messages') }}">
+        <span class="stat-value">{{ stats.unread }}</span>
+        <span class="stat-label">Unread messages · {{ stats.messages }} in all</span>
+        <span class="stat-more">Open inbox →</span>
+      </a>
+      <a class="stat-tile" href="{{ url_for('admin.devotionals') }}">
+        <span class="stat-value">{{ stats.devotionals }}</span>
+        <span class="stat-label">Devotional days uploaded</span>
+        <span class="stat-more">Manage →</span>
+      </a>
+      <a class="stat-tile" href="{{ url_for('admin.posts') }}">
+        <span class="stat-value">{{ stats.posts }}</span>
+        <span class="stat-label">Journal posts</span>
+        <span class="stat-more">Manage →</span>
+      </a>
+      <a class="stat-tile" href="{{ url_for('admin.resources') }}">
+        <span class="stat-value">{{ stats.resources }}</span>
+        <span class="stat-label">Library resources</span>
+        <span class="stat-more">Manage →</span>
       </a>
       <a class="stat-tile" href="{{ url_for('admin.projects') }}">
         <span class="stat-value">{{ stats.projects }}</span>
@@ -52,10 +68,6 @@
         <span class="stat-label">Gallery albums</span>
         <span class="stat-more">Manage →</span>
       </a>
-      <div class="stat-tile">
-        <span class="stat-value">{{ stats.messages }}</span>
-        <span class="stat-label">Contact inquiries</span>
-      </div>
       {% if stats.suspended %}
         <a class="stat-tile warn" href="{{ url_for('admin.members', status='suspended') }}">
           <span class="stat-value">{{ stats.suspended }}</span>
@@ -110,14 +122,17 @@
           <div class="eyebrow">Journal</div>
           <h2>Blog posts</h2>
         </div>
-        <a class="btn outline small" href="{{ url_for('admin.new_post') }}">+ New post</a>
+        <div class="row-actions">
+          <a class="btn outline small" href="{{ url_for('admin.posts') }}">All posts</a>
+          <a class="btn outline small" href="{{ url_for('admin.new_post') }}">+ New post</a>
+        </div>
       </div>
 
       <div class="table-scroll">
         <table class="table">
           <thead><tr><th>Title</th><th>Author</th><th>Published</th><th class="right">Actions</th></tr></thead>
           <tbody>
-            {% for post in posts %}
+            {% for post in posts[:6] %}
               <tr>
                 <td><a href="{{ url_for('user.post_detail', post_id=post.id) }}">{{ post.title }}</a></td>
                 <td>{{ post.author.name }}</td>
@@ -289,8 +304,9 @@
       <div class="panel-head">
         <div>
           <div class="eyebrow">Inbox</div>
-          <h2>Recent contact inquiries</h2>
+          <h2>Latest messages</h2>
         </div>
+        <a class="btn outline small" href="{{ url_for('admin.messages') }}">Open the inbox</a>
       </div>
 
       <div class="table-scroll">
@@ -299,13 +315,16 @@
           <tbody>
             {% for message in messages %}
               <tr>
-                <td>{{ message.name }}</td>
+                <td>
+                  <a href="{{ url_for('admin.message_detail', message_id=message.id) }}">{{ message.name }}</a>
+                  {% if not message.is_read %}<span class="pill suspended">New</span>{% endif %}
+                </td>
                 <td><a href="mailto:{{ message.email }}">{{ message.email }}</a></td>
                 <td>{{ message.message[:90] }}{% if message.message|length > 90 %}…{% endif %}</td>
                 <td>{{ message.created_at.strftime('%d %b %Y') }}</td>
               </tr>
             {% else %}
-              <tr><td colspan="4" class="empty">No inquiries yet.</td></tr>
+              <tr><td colspan="4" class="empty">No messages yet.</td></tr>
             {% endfor %}
           </tbody>
         </table>

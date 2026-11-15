@@ -5,8 +5,54 @@ IMAGES_DIR = os.path.join(BASE_DIR, "images")
 UPLOAD_DIR = os.path.join(BASE_DIR, "laif_app", "static", "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
+# The categories a fresh library starts with. After the first start they live
+# in the database, where the admin can rename, add and remove them.
 RESOURCE_CATEGORIES = ["E-books", "Study guides", "Sermons", "Family & life"]
-RESOURCE_EXTENSIONS = {"pdf", "doc", "docx", "ppt", "pptx", "epub", "mp3", "mp4", "zip"}
+
+# What the library accepts, grouped by what a visitor can do with it: a
+# document downloads, audio and video also play on the resource's own page.
+RESOURCE_DOCUMENTS = {
+    "pdf", "doc", "docx", "ppt", "pptx", "pps", "ppsx", "xls", "xlsx",
+    "epub", "mobi", "txt", "rtf", "odt", "odp", "zip",
+}
+RESOURCE_AUDIO = {"mp3", "m4a", "wav", "ogg", "aac"}
+RESOURCE_VIDEO = {"mp4", "m4v", "mov", "webm"}
+RESOURCE_EXTENSIONS = RESOURCE_DOCUMENTS | RESOURCE_AUDIO | RESOURCE_VIDEO
+MAX_RESOURCE_BYTES = 120 * 1024 * 1024
+
+# The church keeps Kuwait time (UTC+3, no daylight saving). "Today's"
+# devotional and Bible reading turn over at midnight there, wherever the
+# server happens to be. Override with LAIF_UTC_OFFSET_HOURS.
+DEFAULT_UTC_OFFSET_HOURS = "3"
+
+# Photographs a single project can carry.
+MAX_PROJECT_PHOTOS = 12
+
+# Devotional pages that can be uploaded in one go (a month at a time is
+# comfortable; the whole year can go up over a few rounds).
+MAX_DEVOTIONAL_BATCH = 62
+
+# The pictures on the public pages the admin can change. Each slot is
+#   key: (page, title, hint, minimum, maximum, captions?)
+# A slot whose minimum equals its maximum is a fixed set: its pictures can be
+# replaced but not added to or removed, because the layout expects that many.
+SITE_IMAGE_SLOTS = {
+    "home_hero": ("Home page", "Opening carousel",
+                  "The large pictures at the very top of the home page. With more than one they fade from one to the next.",
+                  1, 8, True),
+    "home_welcome": ("Home page", "Discover LAIF",
+                     "The three pictures beside “There is a place for you here”. The first is the tall one.",
+                     3, 3, True),
+    "home_scripture": ("Home page", "Scripture band",
+                       "The picture behind the Matthew 28:19 quotation.",
+                       1, 1, False),
+    "home_moments": ("Home page", "Moments together · Life at LAIF",
+                     "The slideshow near the bottom of the home page.",
+                     1, 12, True),
+    "about_founders": ("About page", "Our founders",
+                       "The three pictures beside the founders' story. The first is the tall one.",
+                       3, 3, True),
+}
 
 # Church projects the congregation is invited to give towards.
 PROJECT_CATEGORIES = [
@@ -103,21 +149,69 @@ OTP_RESEND_SECONDS = 45
 # How long a password-reset link stays usable.
 RESET_TTL_MINUTES = 60
 
-# Settings for one particular server live in local_settings.py, which is kept
-# out of the repository. It is optional: without it everything falls back to
-# environment variables, which is how a development machine runs.
+# Settings for one particular machine are kept out of the repository, in
+# either of two files beside this one. Both are optional and both are listed
+# in .gitignore, because they hold passwords:
+#
+#   local_settings.py   Python assignments; what DEPLOY.md sets up on a server
+#   .env                KEY=value lines; handy on a development machine
+#
+# Without either, everything falls back to environment variables.
 try:
     import local_settings as _local
 except ImportError:
     _local = None
 
 
+def _read_dotenv(path):
+    """The KEY=value pairs in a .env file, or nothing if there is no file."""
+    values = {}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[7:].strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        values[key] = value
+    return values
+
+
+_dotenv = _read_dotenv(os.path.join(BASE_DIR, ".env"))
+
+# The mail settings also answer to the names most .env files use for them.
+_ALIASES = {
+    "LAIF_SMTP_HOST": "MAIL_SERVER",
+    "LAIF_SMTP_PORT": "MAIL_PORT",
+    "LAIF_SMTP_USER": "MAIL_USERNAME",
+    "LAIF_SMTP_PASSWORD": "MAIL_PASSWORD",
+    "LAIF_SMTP_TLS": "MAIL_USE_TLS",
+    "LAIF_SMTP_SSL": "MAIL_USE_SSL",
+    "LAIF_MAIL_SENDER": "MAIL_FROM",
+}
+
+
 def _setting(name, default=""):
-    """The environment wins, then local_settings.py, then the default."""
-    if name in os.environ:
-        return os.environ[name]
-    if _local is not None and hasattr(_local, name):
-        return str(getattr(_local, name))
+    """The environment wins, then local_settings.py, then .env, then the default."""
+    names = [name] + ([_ALIASES[name]] if name in _ALIASES else [])
+    for candidate in names:
+        if candidate in os.environ:
+            return os.environ[candidate]
+    for candidate in names:
+        if _local is not None and hasattr(_local, candidate):
+            return str(getattr(_local, candidate))
+    for candidate in names:
+        if candidate in _dotenv:
+            return _dotenv[candidate]
     return default
 
 
@@ -172,6 +266,13 @@ class Config:
     # some shared hosts do on their local relay.
     SMTP_VERIFY_CERT = _flag("LAIF_SMTP_VERIFY_CERT", "1")
     MAIL_SENDER = _setting("LAIF_MAIL_SENDER", "laifoffice2020@gmail.com")
+
+    # Where contact-form messages are copied to, if anywhere. Blank means
+    # they are only kept in the admin inbox.
+    CONTACT_NOTIFY = _setting("LAIF_CONTACT_NOTIFY", "")
+
+    # Hours ahead of UTC the church's clock runs.
+    UTC_OFFSET_HOURS = float(_setting("LAIF_UTC_OFFSET_HOURS", DEFAULT_UTC_OFFSET_HOURS))
 
     # Show the passcode in the browser when no mail server is wired up.
     OTP_SHOW_IN_UI = _flag("LAIF_OTP_SHOW_IN_UI", "1")

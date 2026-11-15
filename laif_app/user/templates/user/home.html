@@ -12,8 +12,21 @@
         <a class="btn outline" href="{{ url_for('user.live') }}">Watch live</a>
       </div>
     </div>
-    <div class="hero-media">
-      <img src="/images/4C4A3475.JPG" alt="The LAIF church family at the 15th Annual Convention" fetchpriority="high" decoding="async">
+    {# One picture sits still; several fade from one to the next. #}
+    <div class="hero-media" {% if hero|length > 1 %}data-carousel data-interval="6500"{% endif %}>
+      {% for image in hero %}
+        <div class="slide {% if loop.first %}active{% endif %}">
+          <img src="{{ image_url(image.filename) }}" alt="{{ image.caption or 'The LAIF church family' }}"
+               {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+        </div>
+      {% else %}
+        <div class="slide active">
+          <img src="/images/4C4A3475.JPG" alt="The LAIF church family" fetchpriority="high" decoding="async">
+        </div>
+      {% endfor %}
+      {% if hero|length > 1 %}
+        <div class="dots hero-dots">{% for image in hero %}<span class="dot {% if loop.first %}active{% endif %}"></span>{% endfor %}</div>
+      {% endif %}
     </div>
   </div>
 </section>
@@ -39,14 +52,54 @@
       <a class="btn dark" href="{{ url_for('user.about') }}">Discover LAIF</a>
     </div>
     <div class="photo-stack">
-      <img src="/images/4C4A3651.JPG" alt="LAIF gathering" loading="lazy" decoding="async">
-      <img src="/images/pastor_Zinny.JPG" alt="Pastor Dr. Zinny Njoku" loading="lazy" decoding="async">
-      <img src="/images/4C4A3644.JPG" alt="Members of the church family" loading="lazy" decoding="async">
+      {% for image in welcome[:3] %}
+        <img src="{{ image_url(image.filename) }}" alt="{{ image.caption }}" loading="lazy" decoding="async">
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<section class="scripture" style="background-image:url('/images/4C4A3603.JPG')">
+{% if today.devotional or today.reading %}
+<section class="section tint today-section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">{{ today.weekday }} · {{ today.label }}</div>
+        <h2>Today at LAIF</h2>
+      </div>
+      <p class="intro">A word for the day and a passage to read — fresh every morning.</p>
+    </div>
+    <div class="today-grid {% if not (today.devotional and today.reading) %}single{% endif %}">
+      {% if today.devotional %}
+        <a class="today-card devotional" href="{{ url_for('user.devotional') }}">
+          {% if today.devotional.image %}
+            <span class="today-thumb"><img src="{{ image_url(today.devotional.image) }}" alt="" loading="lazy" decoding="async"></span>
+          {% endif %}
+          <span class="today-body">
+            <span class="tag">Daily devotional</span>
+            <strong>{{ today.devotional.title or "Today's devotional" }}</strong>
+            {% if today.devotional.scripture %}<em>{{ today.devotional.scripture }}</em>{% endif %}
+            {% if today.devotional.body %}<span class="today-text">{{ today.devotional.body|first_words(32) }}</span>{% endif %}
+            <span class="member-meta">Read today's devotional →</span>
+          </span>
+        </a>
+      {% endif %}
+      {% if today.reading %}
+        <a class="today-card reading" href="{{ url_for('user.read_today') }}">
+          <span class="today-body">
+            <span class="tag">Bible reading plan</span>
+            <strong>{{ today.reading }}</strong>
+            <span class="today-text">Today's passage in our journey through the Bible in a year.</span>
+            <span class="member-meta">Read today's passage →</span>
+          </span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="scripture" style="background-image:url('{{ image_url(scripture.filename if scripture else '4C4A3603.JPG') }}')">
   <div class="container">
     <blockquote>Go ye therefore, and teach all nations.</blockquote>
     <cite>Matthew 28:19 · Our mission</cite>
@@ -82,18 +135,23 @@
       </div>
       <p class="intro">Many stories, one beautiful community — conventions, children's church, worship and the everyday moments in between.</p>
     </div>
-    <div class="slider">
+    <div class="slider" data-carousel data-dots="moments-dots">
       {% for item in gallery %}
       <div class="slide {% if loop.first %}active{% endif %}">
-        <img src="/images/{{ item.file }}" alt="{{ item.caption }}" loading="{% if loop.first %}eager{% else %}lazy{% endif %}" decoding="async">
+        <img src="{{ image_url(item.filename) }}" alt="{{ item.caption }}" loading="{% if loop.first %}eager{% else %}lazy{% endif %}" decoding="async">
+        {% if item.caption %}
         <div class="slide-copy">
           <div class="eyebrow">Our family</div>
           <h3>{{ item.caption }}</h3>
         </div>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
-    <div class="dots">{% for item in gallery %}<span class="dot {% if loop.first %}active{% endif %}"></span>{% endfor %}</div>
+    {% if gallery|length > 1 %}
+      <div class="dots" id="moments-dots">{% for item in gallery %}<span class="dot {% if loop.first %}active{% endif %}"></span>{% endfor %}</div>
+    {% endif %}
+    <p class="section-more"><a href="{{ url_for('user.gallery') }}">See the photo gallery →</a></p>
   </div>
 </section>
 

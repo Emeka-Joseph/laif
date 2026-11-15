@@ -12,7 +12,8 @@
       Open an account to see everything on file for it.
     </p>
     <div class="hero-actions">
-      <a class="btn outline" href="{{ url_for('admin.dashboard') }}">← Dashboard</a>
+      <a class="btn" href="{{ url_for('admin.export_members', **export_args) }}">Export to Excel</a>
+      <a class="btn outline" href="{{ url_for('admin.cells') }}">Cell groups</a>
       <a class="btn outline" href="{{ url_for('admin.codes') }}">Invitation codes</a>
     </div>
   </div>
@@ -27,26 +28,35 @@
           <div class="eyebrow">Accounts</div>
           <h2>
             {{ members|length }} shown
-            {% if search or role != 'all' or status != 'all' %}<span class="of-total">of {{ total }}</span>{% endif %}
+            {% if filters.any %}<span class="of-total">of {{ total }}</span>{% endif %}
           </h2>
         </div>
 
         <form class="filter-bar" method="get" action="{{ url_for('admin.members') }}">
-          <input name="q" value="{{ search }}" placeholder="Search name, email, phone, skill…" aria-label="Search members">
+          <input name="q" value="{{ filters.search }}" placeholder="Search name, email, phone, code…" aria-label="Search members">
+          <select name="cell" aria-label="Filter by cell group">
+            <option value="all" {% if filters.cell == 'all' %}selected{% endif %}>Every cell group</option>
+            {% for cell in cells %}
+              <option value="{{ cell.id }}" {% if filters.cell == cell.id|string %}selected{% endif %}>{{ cell.name }}</option>
+            {% endfor %}
+            <option value="none" {% if filters.cell == 'none' %}selected{% endif %}>No cell group</option>
+          </select>
           <select name="role" aria-label="Filter by role">
-            <option value="all" {% if role == 'all' %}selected{% endif %}>Everyone</option>
-            <option value="member" {% if role == 'member' %}selected{% endif %}>Members</option>
-            <option value="admin" {% if role == 'admin' %}selected{% endif %}>Administrators</option>
+            <option value="all" {% if filters.role == 'all' %}selected{% endif %}>Everyone</option>
+            <option value="member" {% if filters.role == 'member' %}selected{% endif %}>Members</option>
+            <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>Administrators</option>
           </select>
           <select name="status" aria-label="Filter by status">
-            <option value="all" {% if status == 'all' %}selected{% endif %}>Any status</option>
-            <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
-            <option value="suspended" {% if status == 'suspended' %}selected{% endif %}>Deactivated{% if suspended_count %} ({{ suspended_count }}){% endif %}</option>
+            <option value="all" {% if filters.status == 'all' %}selected{% endif %}>Any status</option>
+            <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+            <option value="suspended" {% if filters.status == 'suspended' %}selected{% endif %}>Deactivated{% if suspended_count %} ({{ suspended_count }}){% endif %}</option>
           </select>
           <button class="btn small" type="submit">Search</button>
-          {% if search or role != 'all' or status != 'all' %}
+          {% if filters.any %}
             <a class="btn outline small" href="{{ url_for('admin.members') }}">Clear</a>
           {% endif %}
+          <a class="btn outline small" href="{{ url_for('admin.export_members', **export_args) }}"
+             title="Download {{ 'these' if filters.any else 'all' }} members as an Excel file">⭳ Excel</a>
         </form>
       </div>
 
@@ -57,6 +67,8 @@
               <th>Member</th>
               <th>Email</th>
               <th>Phone</th>
+              <th>Cell group</th>
+              <th>Invitation code</th>
               <th>Location</th>
               <th>Role</th>
               <th>Status</th>
@@ -83,6 +95,13 @@
                 </td>
                 <td><a href="mailto:{{ member.email }}">{{ member.email }}</a></td>
                 <td>{% if member.phone %}<a href="tel:{{ member.phone }}">{{ member.phone }}</a>{% else %}<span class="none">—</span>{% endif %}</td>
+                <td>
+                  {% if member.cell_group %}
+                    <a href="{{ url_for('admin.edit_cell', cell_id=member.cell_group.id) }}">{{ member.cell_group.name }}</a>
+                    {% if member.cell_group.leader %}<div class="cell-sub">{{ member.cell_group.leader }}</div>{% endif %}
+                  {% else %}<span class="none">—</span>{% endif %}
+                </td>
+                <td>{% if member.invite_code %}<code class="code-chip">{{ member.invite_code }}</code>{% else %}<span class="none">—</span>{% endif %}</td>
                 <td>{{ member.location or '—' }}</td>
                 <td><span class="badge {{ member.role }}">{{ member.role }}</span></td>
                 <td>
@@ -109,8 +128,8 @@
               </tr>
             {% else %}
               <tr>
-                <td colspan="7" class="empty">
-                  {% if search or role != 'all' or status != 'all' %}No account matches that search.{% else %}No accounts yet.{% endif %}
+                <td colspan="9" class="empty">
+                  {% if filters.any %}No account matches that search.{% else %}No accounts yet.{% endif %}
                 </td>
               </tr>
             {% endfor %}
@@ -119,6 +138,7 @@
       </div>
 
       <p class="panel-foot">
+        “Export to Excel” downloads exactly the accounts listed above, so search or filter first to export one cell group.
         Passwords are stored only as a hash and are never shown anywhere in this panel.
         A member who is locked out resets their own from the
         <a href="{{ url_for('user.forgot_password') }}">forgot password</a> page.

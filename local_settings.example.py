@@ -32,3 +32,12 @@ LAIF_SMTP_PORT = "465"
 LAIF_SMTP_USER = "office@yourdomain.org"
 LAIF_SMTP_PASSWORD = "the mailbox password"
 LAIF_MAIL_SENDER = "office@yourdomain.org"
+
+# --- Optional ------------------------------------------------------------
+# The daily devotional and Bible reading turn over at midnight church time.
+# Kuwait is 3 hours ahead of UTC; change this only if the church's clock does.
+LAIF_UTC_OFFSET_HOURS = "3"
+
+# Copy each contact-form message to this address as well as the admin inbox.
+# Leave blank to keep them in the inbox only.
+LAIF_CONTACT_NOTIFY = ""

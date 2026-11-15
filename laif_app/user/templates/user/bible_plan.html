@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Bible Reading Plan · LAIF Community{% endblock %}
+{% block description %}Read through the Bible in a year with LAIF Church — today's reading, and the whole plan month by month.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Through the Bible in a year</div>
+    <h1>Annual Bible reading plan.</h1>
+    <p>One passage a day, together as a church family. Tap any day to read the passage itself, and tick each one off as you go — this device remembers where you are.</p>
+    <div class="hero-actions">
+      {% if plan and plan.filename %}
+        <a class="btn outline" href="{{ url_for('user.download_resource', resource_id=plan.id) }}">Download the plan (PDF)</a>
+      {% endif %}
+      <a class="btn outline" href="{{ url_for('user.devotional') }}">Today's devotional</a>
+    </div>
+  </div>
+</section>
+
+{% if not plan %}
+  <section class="section">
+    <div class="container">
+      <div class="notice">
+        <strong>The reading plan for this year is on its way.</strong><br>
+        Please check back soon. In the meantime, the <a href="{{ url_for('user.devotional') }}">daily devotional</a> has a word for today.
+      </div>
+    </div>
+  </section>
+{% else %}
+
+<section class="section" data-plan data-plan-id="{{ plan.id }}" data-plan-total="{{ total }}">
+  <div class="container">
+
+    <!-- ---------- Today ---------- -->
+    <div class="plan-today">
+      <div class="plan-today-main">
+        <div class="eyebrow">{{ today.strftime('%A') }} · {{ today_label }} · Day {{ day_of_year }}</div>
+        {% if todays_reading %}
+          <h2>{{ todays_reading }}</h2>
+          <a class="btn" href="{{ url_for('user.read_passage', month=today.month, day=today.day) }}">Read today's passage →</a>
+          <label class="plan-tick big">
+            <input type="checkbox" data-plan-day="{{ todays_key }}">
+            <span>I have read today's passage</span>
+          </label>
+        {% else %}
+          <h2>No reading is set for today</h2>
+          <p>Use today to catch up on one you missed.</p>
+        {% endif %}
+      </div>
+      <div class="plan-progress">
+        <div class="plan-progress-figure"><strong data-plan-count>0</strong><span>of {{ total }} days read</span></div>
+        <div class="progress big" role="img" aria-label="Reading progress"><span data-plan-bar style="width:0%"></span></div>
+        <p>Your ticks are kept on this phone or computer only.</p>
+      </div>
+    </div>
+
+    <!-- ---------- Month picker ---------- -->
+    <div class="section-head plan-head">
+      <div>
+        <div class="eyebrow">Month by month</div>
+        <h2>{{ month_name }}</h2>
+      </div>
+      <nav class="month-tabs" aria-label="Choose a month">
+        {% for item in months %}
+          <a href="{{ url_for('user.bible_plan', month=item.number) }}#plan-month"
+             class="{% if item.number == month %}on{% endif %} {% if item.number == today.month %}this-month{% endif %}"
+             {% if item.number == month %}aria-current="page"{% endif %}>{{ item.short }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <!-- ---------- The month ---------- -->
+    <div id="plan-month">
+      {% if rows %}
+        <ol class="plan-list">
+          {% for row in rows %}
+            <li class="plan-row {% if row.today %}today{% endif %}" {% if row.today %}id="today"{% endif %}>
+              <span class="plan-date">
+                <strong>{{ row.day }}</strong>
+                <em>{{ month_name[:3] }}</em>
+              </span>
+              <a class="plan-reading" href="{{ url_for('user.read_passage', month=month, day=row.day) }}"
+                 title="Read {{ row.readings }}">
+                {{ row.readings }}
+                {% if row.today %}<span class="pill suspended">Today</span>{% endif %}
+              </a>
+              <label class="plan-tick" title="Mark {{ row.day }} {{ month_name }} as read">
+                <input type="checkbox" data-plan-day="{{ row.key }}" aria-label="Mark {{ row.day }} {{ month_name }} as read">
+                <span>Read</span>
+              </label>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <div class="notice">No readings are listed for {{ month_name }} yet.</div>
+      {% endif %}
+
+      <div class="album-nav">
+        {% if month > 1 %}
+          <a href="{{ url_for('user.bible_plan', month=month - 1) }}#plan-month">← {{ months[month - 2].name }}</a>
+        {% else %}<span></span>{% endif %}
+        {% if month < 12 %}
+          <a href="{{ url_for('user.bible_plan', month=month + 1) }}#plan-month">{{ months[month].name }} →</a>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

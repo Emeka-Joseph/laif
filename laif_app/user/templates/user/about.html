@@ -11,7 +11,7 @@
 <p class="intro">Beyond ministry, Bishop Jonathan is a Professor of Accounting, Finance and Strategy Management at the American International University, Kuwait, holding a PhD, a Doctor of Business Administration (DBA) and M.Phil in Finance from the Maastricht School of Management, an MBA and B.Sc. from the University of Nigeria, Nsukka, and Fellowships of the Institute of Chartered Accountants of Nigeria (FCA) and the Chartered Institute of Taxation of Nigeria (FCTI).</p>
 <p class="intro">Pastor Dr. Zinny is an ordained Full Pastor and Senior Pastor with a heart for discipleship, prayer, pastoral care, counselling and women's ministry. Professionally, she is an accomplished healthcare quality professional with over 25 years at Kuwait's Ministry of Health, holding a B.Sc., an MBA and a Certified Professional in Healthcare Quality (CPHQ) credential, alongside a PhD in Biblical Studies and Ministry.</p>
 </div>
-<div class="photo-stack"><img src="/images/bishop_jonathan.JPG" alt="Bishop Dr. Jonathan Njoku" loading="lazy" decoding="async"><img src="/images/pastor_Zinny.JPG" alt="Pastor Dr. Zinny Njoku" loading="lazy" decoding="async"><img src="/images/bishop_jonathan_and_pastor_zinny.JPG" alt="Bishop Jonathan and Pastor Zinny" loading="lazy" decoding="async"></div>
+<div class="photo-stack">{% for image in founders[:3] %}<img src="{{ image_url(image.filename) }}" alt="{{ image.caption }}" loading="lazy" decoding="async">{% endfor %}</div>
 </div></section>
 
 <section class="section tint"><div class="container cards">
@@ -40,94 +40,28 @@
 </div>
 </div></section>
 
-<section class="section"><div class="container">
+{% if pastors %}
+<section class="section" id="pastors"><div class="container">
 <div class="section-head"><div><div class="eyebrow">Leadership</div><h2>Meet our pastors</h2></div></div>
 <div class="pastor-grid">
-
+{% for pastor in pastors %}
 <figure class="pastor-card">
-  <img src="/images/bishop_jonathan.JPG" alt="Bishop Dr. Jonathan Njoku" loading="lazy" decoding="async">
+  {% if pastor.photo %}
+    <img src="{{ image_url(pastor.photo) }}" alt="{{ pastor.name }}" loading="lazy" decoding="async">
+  {% else %}
+    {# No photograph on file yet: the monogram keeps the row even until one is added. #}
+    <div class="portrait-fallback" aria-hidden="true"><span>{{ pastor.initials }}</span></div>
+  {% endif %}
   <figcaption>
-    <div class="eyebrow">Founder &amp; Senior Pastor</div>
-    <h3>Bishop Dr. Jonathan Njoku</h3>
-    <p>Founder &amp; General Overseer, LAIF Church.</p>
+    {% if pastor.role %}<div class="eyebrow">{{ pastor.role }}</div>{% endif %}
+    <h3>{{ pastor.name }}</h3>
+    {% if pastor.detail %}<p>{{ pastor.detail }}</p>{% endif %}
   </figcaption>
 </figure>
-
-<figure class="pastor-card">
-  <img src="/images/pastor_Zinny.JPG" alt="Pastor Dr. Zinny Njoku" loading="lazy" decoding="async">
-  <figcaption>
-    <div class="eyebrow">Co-Founder &amp; Senior Pastor</div>
-    <h3>Pastor Dr. Zinny Njoku</h3>
-    <p>Co-Founder, LAIF Church.</p>
-  </figcaption>
-</figure>
-
-<figure class="pastor-card">
-  <img src="/images/pastor_isreal_and_ayo.png" alt="Pastor Isreal and Pastor Ayo" loading="lazy" decoding="async">
-  <figcaption>
-    <div class="eyebrow">First Service · 8:30 AM</div>
-    <h3>Pastor Isreal &amp; Pastor Ayo</h3>
-    <p>Unit Pastor &amp; wife, Fellowship Hall.</p>
-  </figcaption>
-</figure>
-
-<figure class="pastor-card">
-  <!-- No photograph on file yet: the monogram keeps the row even until one is added. -->
-  <div class="portrait-fallback" aria-hidden="true"><span>DD</span></div>
-  <figcaption>
-    <div class="eyebrow">First Service, Assistant</div>
-    <h3>Deacon Darlington</h3>
-    <p>Assistant Unit Pastor, Fellowship Hall.</p>
-  </figcaption>
-</figure>
-
-<figure class="pastor-card">
-  <img src="/images/pastor_joel_and_pastor_grace.png" alt="Pastor Joel and Pastor Grace" loading="lazy" decoding="async">
-  <figcaption>
-    <div class="eyebrow">Second Service</div>
-    <h3>Pastor Joel &amp; Pastor Grace</h3>
-    <p>Unit Pastor, Hall of Love.</p>
-  </figcaption>
-</figure>
-
-<figure class="pastor-card">
-  <img src="/images/pastor_mrs_ebuka.png" alt="Pastor and Mrs. Ebuka" loading="lazy" decoding="async">
-  <figcaption>
-    <div class="eyebrow">Second Service, Assistant</div>
-    <h3>Pastor &amp; Mrs. Ebuka</h3>
-    <p>Assistant Unit Pastor, Hall of Love.</p>
-  </figcaption>
-</figure>
-
-<figure class="pastor-card">
-  <img src="/images/pastor_dcns_ralph.png" alt="Pastor and Deaconess Ralph" loading="lazy" decoding="async">
-  <figcaption>
-    <div class="eyebrow">Sunday Service</div>
-    <h3>Pastor &amp; Dcns. Ralph</h3>
-    <p>Unit Pastor, Hall of Faith.</p>
-  </figcaption>
-</figure>
-
-<figure class="pastor-card">
-  <img src="/images/pastor_patrick.png" alt="Pastor Patrick and Deaconess Audery" loading="lazy" decoding="async">
-  <figcaption>
-    <div class="eyebrow">Sunday Service, Assistant</div>
-    <h3>Pastor Patrick &amp; Dcns Audery</h3>
-    <p>Assistant Unit Pastor, Hall of Faith.</p>
-  </figcaption>
-</figure>
-
-<figure class="pastor-card">
-  <img src="/images/pastor_promise_dcns_getrude.png" alt="Pastor Promise and Deaconess Getrude" loading="lazy" decoding="async">
-  <figcaption>
-    <div class="eyebrow">Shiloh Service</div>
-    <h3>Pastor Promise &amp; Dcns Getrude</h3>
-    <p>Unit Pastor &amp; wife, Shiloh Hour.</p>
-  </figcaption>
-</figure>
-
+{% endfor %}
 </div>
 </div></section>
+{% endif %}
 
 <section class="section tint"><div class="container split">
 <div><div class="eyebrow">Belonging</div><h2>Cell groups & member care</h2><p class="intro">Every member belongs to a cell — a small unit of the church offering spiritual support, welfare assistance, fellowship and discipleship, led by a minister or worker. Cell engagement is part of how LAIF cares for every member's spiritual and physical wellbeing.</p></div>

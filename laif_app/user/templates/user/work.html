@@ -56,7 +56,7 @@
 
       {% if work.description %}
         <div class="work-story">
-          <h2>About this work</h2>
+          <h2>Details</h2>
           {% for paragraph in work.description.split('\n') %}
             {% if paragraph.strip() %}<p>{{ paragraph }}</p>{% endif %}
           {% endfor %}

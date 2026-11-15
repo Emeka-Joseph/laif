@@ -53,6 +53,13 @@
           <div><dt>Address</dt><dd>{{ member.address or '' }}{% if not member.address %}<span class="none">Not given</span>{% endif %}</dd></div>
           <div><dt>City</dt><dd>{{ member.city or '' }}{% if not member.city %}<span class="none">Not given</span>{% endif %}</dd></div>
           <div><dt>Country</dt><dd>{{ member.country or '' }}{% if not member.country %}<span class="none">Not given</span>{% endif %}</dd></div>
+          <div><dt>Cell group</dt><dd>
+            {% if member.cell_group %}
+              <a href="{{ url_for('admin.edit_cell', cell_id=member.cell_group.id) }}">{{ member.cell_group.name }}</a>{% if member.cell_group.leader %} — led by {{ member.cell_group.leader }}{% endif %}
+            {% else %}<span class="none">Not attached to a cell</span>{% endif %}
+          </dd></div>
+          <div><dt>Invitation code used</dt><dd>{% if member.invite_code %}<code class="code-chip">{{ member.invite_code }}</code>{% else %}<span class="none">Joined before codes were recorded</span>{% endif %}</dd></div>
+          <div><dt>Joined</dt><dd>{% if member.created_at %}{{ member.created_at.strftime('%d %b %Y') }}{% else %}<span class="none">Not recorded</span>{% endif %}</dd></div>
           <div><dt>Skills &amp; talents</dt><dd>{{ member.skills or '' }}{% if not member.skills %}<span class="none">None listed</span>{% endif %}</dd></div>
           <div><dt>Role</dt><dd><span class="badge {{ member.role }}">{{ member.role }}</span></dd></div>
           <div><dt>Password</dt><dd><span class="none">Stored as a hash — never shown</span></dd></div>
@@ -101,6 +108,28 @@
           <p class="dash-hint">Deleting a piece of work removes its photographs and clips from the server.</p>
         {% endif %}
       </div>
+
+      {% if member.role != 'admin' and cells %}
+      <div class="side-card">
+        <div class="eyebrow">Cell group</div>
+        <h3>{{ "Move to another cell" if member.cell_group else "Attach to a cell" }}</h3>
+        <p class="dash-hint">
+          {% if member.cell_group %}Use this when a member changes cell. They then count towards the new cell.
+          {% else %}This member is not attached to a cell group yet.{% endif %}
+        </p>
+        <form method="post" action="{{ url_for('admin.set_member_cell', user_id=member.id) }}">
+          <label>Cell group
+            <select name="cell_group_id">
+              <option value="">No cell group</option>
+              {% for cell in cells %}
+                <option value="{{ cell.id }}" {% if member.cell_group_id == cell.id %}selected{% endif %}>{{ cell.label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="btn outline small" type="submit" style="margin-top:14px">Save cell group</button>
+        </form>
+      </div>
+      {% endif %}
 
       {% if member.role != 'admin' %}
       <div class="side-card">

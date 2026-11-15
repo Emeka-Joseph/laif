@@ -6,9 +6,9 @@
   <div class="container">
     <div class="eyebrow">Admin dashboard</div>
     <h1>Member invitation codes.</h1>
-    <p>One-time access codes for new members. Each is deleted automatically the moment it is used to sign up.</p>
+    <p>Generate codes for a cell group and hand them to its leader. Each code works once, and opens with the cell's name so you can tell at a glance where a member came from.</p>
     <div class="hero-actions">
-      <a class="btn outline" href="{{ url_for('admin.dashboard') }}">← Dashboard</a>
+      <a class="btn outline" href="{{ url_for('admin.cells') }}">Cell groups</a>
       <a class="btn outline" href="{{ url_for('admin.members') }}">Registered members</a>
     </div>
   </div>
@@ -17,27 +17,100 @@
 <section class="section admin-section">
   <div class="container admin-detail">
 
-    <div class="panel">
-      <div class="panel-head">
-        <div>
-          <div class="eyebrow">Active</div>
-          <h2>{{ codes|length }} unused code{{ '' if codes|length == 1 else 's' }}</h2>
+    <div>
+      {% if fresh %}
+        <div class="panel fresh-codes">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Just generated</div>
+              <h2>{{ fresh|length }} new code{{ '' if fresh|length == 1 else 's' }} to hand out</h2>
+            </div>
+            <button class="btn outline small" type="button" data-copy-text="{{ fresh|join('\n') }}">Copy all</button>
+          </div>
+          <div class="panel-body">
+            <ul class="code-list large">
+              {% for code in fresh %}<li><code>{{ code }}</code></li>{% endfor %}
+            </ul>
+            <p class="dash-hint" style="margin-top:14px">Copy these into a message for the cell leader. They also stay in the list below until they are used.</p>
+          </div>
         </div>
-      </div>
-      <div class="table-scroll">
-        <table class="table">
-          <thead><tr><th>Code</th><th>Issued</th></tr></thead>
-          <tbody>
-            {% for code in codes %}
+      {% endif %}
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">{{ 'Used' if show == 'used' else 'Waiting to be used' }}</div>
+            <h2>{{ codes|length }} code{{ '' if codes|length == 1 else 's' }}</h2>
+          </div>
+
+          <form class="filter-bar" method="get">
+            <select name="cell" aria-label="Filter by cell group">
+              <option value="">Every cell group</option>
+              {% for group in groups %}
+                <option value="{{ group.id }}" {% if selected == group.id %}selected{% endif %}>{{ group.name }}</option>
+              {% endfor %}
+            </select>
+            <select name="show" aria-label="Used or unused">
+              <option value="unused" {% if show == 'unused' %}selected{% endif %}>Unused ({{ unused_total }})</option>
+              <option value="used" {% if show == 'used' %}selected{% endif %}>Used ({{ used_total }})</option>
+            </select>
+            <button class="btn small" type="submit">Show</button>
+          </form>
+        </div>
+
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
               <tr>
-                <td><strong>{{ code.code }}</strong></td>
-                <td>{{ code.created_at.strftime('%d %b %Y') }}</td>
+                <th>Code</th>
+                <th>Cell group</th>
+                <th>Issued</th>
+                {% if show == 'used' %}<th>Used by</th>{% else %}<th class="right">Actions</th>{% endif %}
               </tr>
-            {% else %}
-              <tr><td colspan="2" class="empty">No active codes. Generate some alongside.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {% for code in codes %}
+                <tr>
+                  <td><code class="code-chip">{{ code.code }}</code></td>
+                  <td>
+                    {% if code.cell_group %}
+                      <a href="{{ url_for('admin.edit_cell', cell_id=code.cell_group.id) }}">{{ code.cell_group.name }}</a>
+                      {% if code.cell_group.leader %}<div class="cell-sub">{{ code.cell_group.leader }}</div>{% endif %}
+                    {% else %}
+                      <span class="none">No cell (older code)</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ code.created_at.strftime('%d %b %Y') }}</td>
+                  {% if show == 'used' %}
+                    <td>
+                      {% if code.used_by_id %}
+                        <a href="{{ url_for('admin.member_detail', user_id=code.used_by_id) }}">{{ code.used_by_name or 'Member' }}</a>
+                      {% else %}
+                        {{ code.used_by_name or '—' }} <span class="cell-sub">account since removed</span>
+                      {% endif %}
+                      <div class="cell-sub">{{ code.used_at.strftime('%d %b %Y') }}</div>
+                    </td>
+                  {% else %}
+                    <td class="right">
+                      <button class="btn small danger" type="submit" form="drop-code-{{ code.id }}">Cancel</button>
+                      <form id="drop-code-{{ code.id }}" method="post"
+                            action="{{ url_for('admin.delete_code', code_id=code.id) }}"
+                            onsubmit="return confirm('Cancel code {{ code.code }}? It will no longer work for signing up.')"></form>
+                    </td>
+                  {% endif %}
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="4" class="empty">
+                    {% if show == 'used' %}No codes have been used yet.
+                    {% elif groups %}No codes waiting. Generate some alongside.
+                    {% else %}Add a cell group first, then generate its codes.{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -45,11 +118,24 @@
       <div class="side-card">
         <div class="eyebrow">New codes</div>
         <h3>Generate</h3>
-        <p class="dash-hint">Up to 25 at a time. Share one with each person you are inviting.</p>
-        <form method="post">
-          <label>Quantity<input name="quantity" type="number" value="1" min="1" max="25"></label>
-          <button class="btn" type="submit">Generate member codes</button>
-        </form>
+        {% if groups %}
+          <form method="post">
+            <label>Cell group
+              <select name="cell_group_id" required>
+                {% if not selected %}<option value="">Choose a cell group…</option>{% endif %}
+                {% for group in groups %}
+                  <option value="{{ group.id }}" {% if selected == group.id %}selected{% endif %}>{{ group.label }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>How many<input name="quantity" type="number" value="5" min="1" max="{{ max_codes }}" inputmode="numeric"></label>
+            <p class="dash-hint" style="margin-top:8px">Up to {{ max_codes }} at a time. Each looks like <code>{{ groups[0].prefix }}-482913</code> and can be used by one person.</p>
+            <button class="btn" type="submit">Generate codes</button>
+          </form>
+        {% else %}
+          <p class="dash-hint">Codes belong to a cell group, so add the cell groups and their leaders first.</p>
+          <a class="btn" href="{{ url_for('admin.cells') }}#add-cell" style="margin-top:8px">Add a cell group</a>
+        {% endif %}
       </div>
     </aside>
 

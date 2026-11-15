@@ -23,9 +23,10 @@
     <div class="nav-links">
       <a href="{{ url_for('user.home') }}">Home</a>
       <a href="{{ url_for('user.about') }}">About</a>
+      <a href="{{ url_for('user.devotional') }}">Daily Devotional</a>
+      <a href="{{ url_for('user.resources') }}">Resources</a>
       <a href="{{ url_for('user.gallery') }}">Gallery</a>
       <a href="{{ url_for('user.projects') }}">Projects</a>
-      <a href="{{ url_for('user.resources') }}">Resources</a>
       <a href="{{ url_for('user.skills') }}">Skills &amp; talents</a>
       <a href="{{ url_for('user.blog') }}">Journal</a>
       <a href="{{ url_for('user.contact') }}">Contact</a>
@@ -40,6 +41,10 @@
     </div>
   </div>
 </nav>
+
+{% if request.blueprint == 'admin' and current_user and current_user.role == 'admin' %}
+  {% include "admin/_nav.html" %}
+{% endif %}
 
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
@@ -57,6 +62,8 @@
       <h3>Explore</h3>
       <p>
         <a href="{{ url_for('user.about') }}">About us</a><br>
+        <a href="{{ url_for('user.devotional') }}">Daily devotional</a><br>
+        <a href="{{ url_for('user.bible_plan') }}">Bible reading plan</a><br>
         <a href="{{ url_for('user.gallery') }}">Gallery</a><br>
         <a href="{{ url_for('user.projects') }}">Projects &amp; giving</a><br>
         <a href="{{ url_for('user.resources') }}">Resources</a><br>

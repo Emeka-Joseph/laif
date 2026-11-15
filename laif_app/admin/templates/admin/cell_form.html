@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{{ cell.name }} · Cell groups · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Cell group</div>
+    <h1>{{ cell.name }}</h1>
+    <p>
+      {% if cell.leader %}Led by {{ cell.leader }}.{% else %}No leader recorded yet.{% endif %}
+      {{ members|length }} member{{ '' if members|length == 1 else 's' }} registered through this cell.
+    </p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('admin.cells') }}">← All cell groups</a>
+      <a class="btn outline" href="{{ url_for('admin.codes', cell=cell.id) }}">Generate codes for this cell</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container admin-detail">
+
+    <div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">Details</div>
+            <h2>Edit this cell group</h2>
+          </div>
+        </div>
+        <div class="panel-body">
+          <form method="post">
+            <div class="field-grid">
+              <label>Cell group name<input name="name" value="{{ cell.name }}" required maxlength="120"></label>
+              <label>Cell leader<input name="leader" value="{{ cell.leader or '' }}" maxlength="160" placeholder="Who leads this cell now"></label>
+              <label>Leader's phone<input name="leader_phone" type="tel" value="{{ cell.leader_phone or '' }}" maxlength="60"></label>
+              <label>Code name<input name="prefix" value="{{ cell.prefix }}" maxlength="20" style="text-transform:uppercase"></label>
+            </div>
+            <label>Notes (seen only by administrators)
+              <input name="notes" value="{{ cell.notes or '' }}" maxlength="400" placeholder="e.g. Meets on Sundays after service">
+            </label>
+            <p class="dash-hint" style="margin-top:12px">
+              A change of leader or of name applies straight away, to the members already in this cell too.
+              Changing the code name only affects codes generated from now on; ones already handed out keep working.
+            </p>
+            <button class="btn" type="submit">Save changes</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">Registered</div>
+            <h2>Members of this cell</h2>
+          </div>
+          {% if members %}<a class="btn outline small" href="{{ url_for('admin.export_members', cell=cell.id) }}">Export to Excel</a>{% endif %}
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr><th>Member</th><th>Phone</th><th>Code used</th><th>Joined</th></tr></thead>
+            <tbody>
+              {% for member in members %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('admin.member_detail', user_id=member.id) }}">{{ member.name }}</a>
+                    <div class="cell-sub">{{ member.email }}</div>
+                  </td>
+                  <td>{{ member.phone or '—' }}</td>
+                  <td>{% if member.invite_code %}<code>{{ member.invite_code }}</code>{% else %}<span class="none">—</span>{% endif %}</td>
+                  <td>{{ member.created_at.strftime('%d %b %Y') if member.created_at else '—' }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="4" class="empty">Nobody has registered with one of this cell's codes yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <aside class="admin-detail-side">
+      <div class="side-card">
+        <div class="eyebrow">Codes</div>
+        {% set unused = codes|rejectattr('is_used')|list %}
+        <h3>{{ unused|length }} unused</h3>
+        {% if unused %}
+          <ul class="code-list">
+            {% for code in unused[:30] %}<li><code>{{ code.code }}</code></li>{% endfor %}
+          </ul>
+          {% if unused|length > 30 %}<p class="dash-hint">…and {{ unused|length - 30 }} more on the codes page.</p>{% endif %}
+        {% else %}
+          <p class="dash-hint">No codes waiting to be used.</p>
+        {% endif %}
+        <a class="btn outline small" href="{{ url_for('admin.codes', cell=cell.id) }}" style="margin-top:14px">Generate more</a>
+      </div>
+
+      <div class="side-card danger-card">
+        <div class="eyebrow">Danger zone</div>
+        <h3>Delete this cell group</h3>
+        {% if members %}
+          <p class="dash-hint">This cell has members, so it cannot be deleted. If it has merged or been renamed, edit its name and leader instead.</p>
+          <button class="btn small danger" type="button" disabled>Delete cell group</button>
+        {% else %}
+          <p class="dash-hint">Removes the cell and cancels its unused codes. This cannot be undone.</p>
+          <form method="post" action="{{ url_for('admin.delete_cell', cell_id=cell.id) }}"
+                onsubmit="return confirm('Delete “{{ cell.name }}” and cancel its unused codes?')">
+            <button class="btn danger" type="submit">Delete cell group</button>
+          </form>
+        {% endif %}
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}

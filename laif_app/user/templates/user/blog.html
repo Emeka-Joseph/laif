@@ -14,7 +14,7 @@
     <div class="post-list">
       {% for post in posts %}
       <article class="post-card">
-        <img src="/images/{{ post.image or '4C4A3603.JPG' }}" alt="" loading="lazy" decoding="async">
+        <img src="{{ image_url(post.image, '4C4A3603.JPG') }}" alt="" loading="lazy" decoding="async">
         <div class="pad">
           <div class="tag">From the family</div>
           <h3>{{ post.title }}</h3>

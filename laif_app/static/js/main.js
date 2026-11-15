@@ -31,11 +31,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* ---- Gallery crossfade ---- */
-  const slides = [...document.querySelectorAll(".slide")];
-  const dots = [...document.querySelectorAll(".dot")];
-  if (slides.length > 1) {
-    let index = 0;
+  /* ---- Crossfading carousels ----
+     The home page has two: the opening pictures and "Life at LAIF". Each
+     [data-carousel] runs on its own clock with its own dots, which are
+     either inside it or named by data-dots. */
+  document.querySelectorAll("[data-carousel]").forEach((carousel) => {
+    const slides = [...carousel.querySelectorAll(".slide")];
+    if (slides.length < 2) return;
+
+    const dotHost = carousel.dataset.dots
+      ? document.getElementById(carousel.dataset.dots)
+      : carousel.querySelector(".dots");
+    const dots = dotHost ? [...dotHost.querySelectorAll(".dot")] : [];
+    const interval = parseInt(carousel.dataset.interval, 10) || 5200;
+    let index = Math.max(0, slides.findIndex((slide) => slide.classList.contains("active")));
     let timer;
 
     const show = (next) => {
@@ -46,30 +55,50 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dots[index]) dots[index].classList.add("active");
     };
 
+    const stop = () => clearInterval(timer);
     const start = () => {
       if (reduceMotion) return;
       stop();
-      timer = setInterval(() => show(index + 1), 5200);
+      timer = setInterval(() => show(index + 1), interval);
     };
-    const stop = () => clearInterval(timer);
 
     dots.forEach((dot, i) => {
       dot.style.cursor = "pointer";
       dot.setAttribute("role", "button");
+      dot.setAttribute("tabindex", "0");
       dot.setAttribute("aria-label", `Show photo ${i + 1}`);
-      dot.addEventListener("click", () => {
+      const go = () => {
         show(i);
         start();
+      };
+      dot.addEventListener("click", go);
+      dot.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          go();
+        }
       });
     });
 
-    const slider = document.querySelector(".slider");
-    if (slider) {
-      slider.addEventListener("mouseenter", stop);
-      slider.addEventListener("mouseleave", start);
-    }
+    carousel.addEventListener("mouseenter", stop);
+    carousel.addEventListener("mouseleave", start);
+
+    // A swipe moves one picture along, as a thumb expects.
+    let touchX = null;
+    carousel.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+    carousel.addEventListener("touchend", (e) => {
+      if (touchX === null) return;
+      const moved = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(moved) < 40) return;
+      show(index + (moved < 0 ? 1 : -1));
+      start();
+    }, { passive: true });
+
+    // No point turning pictures over in a tab nobody is looking at.
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
     start();
-  }
+  });
 
   /* ---- Scroll reveal ----
      Classes are added by JS so that content is never hidden when JS or
@@ -111,6 +140,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!file || !file.type.startsWith("image/")) return;
       target.src = URL.createObjectURL(file);
       target.hidden = false;
+      // On the site-pictures screen, flag the tile as changed but unsaved.
+      if (input.hasAttribute("data-mark-changed")) {
+        const tile = input.closest(".admin-photo");
+        if (tile) tile.classList.add("changed");
+      }
       const initials = document.getElementById("avatar-initials");
       if (initials) initials.hidden = true;
     });
@@ -316,5 +350,96 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
       });
     });
+  }
+
+  /* ---- Chosen files ----
+     A multi-file input only says "12 files". Listing the names lets the
+     admin see what is about to go up before pressing the button. */
+  document.querySelectorAll('input[type="file"][data-file-list]').forEach((input) => {
+    const list = document.getElementById(input.dataset.fileList);
+    if (!list) return;
+    const size = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`);
+    input.addEventListener("change", () => {
+      const files = [...(input.files || [])];
+      list.innerHTML = "";
+      list.hidden = files.length === 0;
+      files.slice(0, 12).forEach((file) => {
+        const item = document.createElement("li");
+        item.textContent = `${file.name} · ${size(file.size)}`;
+        list.appendChild(item);
+      });
+      if (files.length > 12) {
+        const more = document.createElement("li");
+        more.className = "more";
+        more.textContent = `+ ${files.length - 12} more`;
+        list.appendChild(more);
+      }
+    });
+  });
+
+  /* ---- Copy to clipboard ---- */
+  document.querySelectorAll("[data-copy-text]").forEach((btn) => {
+    const label = btn.textContent;
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copyText);
+      } catch (err) {
+        return; // No clipboard access: the text is on the page to select by hand.
+      }
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = label; }, 1800);
+    });
+  });
+
+  /* ---- A select that takes you somewhere ---- */
+  document.querySelectorAll("select[data-go]").forEach((select) => {
+    select.addEventListener("change", () => {
+      if (select.value) window.location.href = select.value;
+    });
+  });
+
+  /* ---- Bible reading plan: ticking days off ----
+     Kept in this browser's own storage, so there is nothing to sign in to
+     and nothing about anyone's reading on the server. Each plan has its own
+     record, so next year's plan starts clean. */
+  const plan = document.querySelector("[data-plan]");
+  if (plan) {
+    const key = `laif-bible-plan-${plan.dataset.planId}`;
+    const total = parseInt(plan.dataset.planTotal, 10) || 365;
+    let read;
+    try {
+      read = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+    } catch (err) {
+      read = new Set();
+    }
+
+    const boxes = [...plan.querySelectorAll("[data-plan-day]")];
+    const count = plan.querySelector("[data-plan-count]");
+    const bar = plan.querySelector("[data-plan-bar]");
+
+    const paint = () => {
+      boxes.forEach((box) => {
+        const done = read.has(box.dataset.planDay);
+        box.checked = done;
+        const row = box.closest(".plan-row");
+        if (row) row.classList.toggle("read", done);
+      });
+      if (count) count.textContent = read.size;
+      if (bar) bar.style.width = `${Math.min(100, (read.size / total) * 100)}%`;
+    };
+
+    boxes.forEach((box) => {
+      box.addEventListener("change", () => {
+        if (box.checked) read.add(box.dataset.planDay);
+        else read.delete(box.dataset.planDay);
+        try {
+          localStorage.setItem(key, JSON.stringify([...read]));
+        } catch (err) {
+          /* Private browsing: the ticks last until the page is closed. */
+        }
+        paint();
+      });
+    });
+    paint();
   }
 });

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Message from {{ message.name }} · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Message · {{ message.created_at.strftime('%d %b %Y, %H:%M') }} UTC</div>
+    <h1>{{ message.name }}</h1>
+    <p>{{ message.email }}{% if message.phone %} · {{ message.phone }}{% endif %}</p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('admin.messages') }}">← All messages</a>
+      <a class="btn" href="mailto:{{ message.email }}?subject={{ 'Re: your message to LAIF Church'|urlencode }}">Reply by email</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container admin-detail">
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">They wrote</div>
+          <h2>The message</h2>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="message-body">{{ message.message }}</div>
+      </div>
+      {% if older or newer %}
+        <p class="panel-foot message-nav">
+          {% if newer %}<a href="{{ url_for('admin.message_detail', message_id=newer.id) }}">← Newer: {{ newer.name }}</a>{% else %}<span></span>{% endif %}
+          {% if older %}<a href="{{ url_for('admin.message_detail', message_id=older.id) }}">Older: {{ older.name }} →</a>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+
+    <aside class="admin-detail-side">
+      <div class="side-card">
+        <div class="eyebrow">From</div>
+        <h3>{{ message.name }}</h3>
+        <div class="profile-contact stacked">
+          <span>✉ <a href="mailto:{{ message.email }}">{{ message.email }}</a></span>
+          {% if message.phone %}<span>📞 <a href="tel:{{ message.phone }}">{{ message.phone }}</a></span>{% endif %}
+        </div>
+        <p class="dash-hint" style="margin-top:14px">This email address was confirmed with a passcode before the message was sent.</p>
+        <form method="post" action="{{ url_for('admin.mark_message_unread', message_id=message.id) }}">
+          <button class="btn outline small" type="submit" style="margin-top:8px">Mark as unread</button>
+        </form>
+      </div>
+
+      <div class="side-card danger-card">
+        <div class="eyebrow">Danger zone</div>
+        <h3>Delete this message</h3>
+        <p class="dash-hint">Removes it from the inbox for good.</p>
+        <form method="post" action="{{ url_for('admin.delete_message', message_id=message.id) }}"
+              onsubmit="return confirm('Delete this message from {{ message.name }}?')">
+          <button class="btn danger" type="submit">Delete message</button>
+        </form>
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}

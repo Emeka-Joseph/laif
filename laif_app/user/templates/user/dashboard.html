@@ -53,7 +53,7 @@
         <div class="field-grid">
           <label>Full name<input name="name" value="{{ user.name }}" required></label>
           <label>Email address<input name="email" type="email" value="{{ user.email }}" required></label>
-          <label>Phone number<input name="phone" type="tel" value="{{ user.phone or '' }}" placeholder="+965 0000 0000"></label>
+          <label>Phone number<input name="phone" type="tel" value="{{ user.phone or '' }}" placeholder="+965 0000 0000"{% if user.role != 'admin' %} required{% endif %}></label>
           <label>City<input name="city" value="{{ user.city or '' }}" placeholder="Kuwait City"></label>
           <label>Country<input name="country" value="{{ user.country or '' }}" placeholder="Kuwait"></label>
           <label>Skills or talents<input name="skills" value="{{ user.skills or '' }}" placeholder="Photography, Catering, Music"></label>

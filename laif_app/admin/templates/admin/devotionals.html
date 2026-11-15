@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Daily devotional · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Daily devotional.</h1>
+    <p>Each devotional is filed under its day of the year. The site shows the right one each morning on its own, and the same set comes round again next year.</p>
+    <div class="hero-actions">
+      <a class="btn" href="#upload-pages">Upload pages</a>
+      <a class="btn outline" href="{{ url_for('admin.new_devotional') }}">+ Add one day</a>
+      <a class="btn outline" href="{{ url_for('user.devotional') }}">View today's</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+
+    <div class="stat-row">
+      <div class="stat-tile">
+        <span class="stat-value">{{ total }}</span>
+        <span class="stat-label">of 365 days have a devotional</span>
+      </div>
+      <a class="stat-tile {% if not todays %}warn{% endif %}"
+         href="{{ url_for('admin.edit_devotional', entry_id=todays.id) if todays else url_for('admin.new_devotional', month=today.month, day=today.day) }}">
+        <span class="stat-value">{{ today.day }} {{ month_names[today.month - 1][:3] }}</span>
+        <span class="stat-label">{{ "Today's is ready" if todays else "Nothing for today yet" }}</span>
+        <span class="stat-more">{{ 'Open →' if todays else 'Add it →' }}</span>
+      </a>
+    </div>
+
+    <!-- ---------- Upload many ---------- -->
+    <div class="panel" id="upload-pages">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">The quick way</div>
+          <h2>Upload a run of pages</h2>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('admin.upload_devotional_pages') }}" enctype="multipart/form-data">
+          <label for="devotional-pages">Devotional pages (pictures)</label>
+          <input id="devotional-pages" type="file" name="pages" accept="image/*" multiple required data-file-list="devotional-pages-list">
+          <ul class="file-list" id="devotional-pages-list" hidden></ul>
+
+          <div class="field-grid" style="margin-top:6px">
+            <label>The first page is for
+              <span class="date-pick">
+                <select name="month" aria-label="Month">
+                  {% for name in month_names %}
+                    <option value="{{ loop.index }}" {% if loop.index == today.month %}selected{% endif %}>{{ name }}</option>
+                  {% endfor %}
+                </select>
+                <select name="day" aria-label="Day">
+                  {% for number in range(1, 32) %}
+                    <option value="{{ number }}" {% if number == 1 %}selected{% endif %}>{{ number }}</option>
+                  {% endfor %}
+                </select>
+              </span>
+            </label>
+            <div>
+              <label class="check" style="margin-top:46px">
+                <input type="checkbox" name="replace" value="1">
+                Replace pages already uploaded for the same days
+              </label>
+            </div>
+          </div>
+
+          <div class="notice" style="margin-top:18px">
+            <strong>How each page finds its day.</strong>
+            Select the pages together (up to {{ max_batch }} at a time — a month or two). They are taken in file-name order and filed one day after another, starting from the day you choose above.
+            A page whose name already says its day — <code>Day 045</code>, <code>Feb 14</code> or <code>045</code> — goes to that day whatever the order.
+            So the surest way is to name the files <code>001</code> to <code>365</code>; otherwise make sure they sort in the right order. You can check and fix any of them on the calendar below.
+          </div>
+          <button class="btn" type="submit">Upload pages</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ---------- The year ---------- -->
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">The year</div>
+          <h2>What is uploaded for each day</h2>
+        </div>
+        <div class="legend">
+          <span><i class="swatch has"></i> Uploaded</span>
+          <span><i class="swatch"></i> Missing</span>
+          <span><i class="swatch today"></i> Today</span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <p class="dash-hint">Click a day to see or change its devotional; click an empty day to add one.</p>
+        <div class="year-grid">
+          {% for month in months %}
+            <div class="month-block" id="month-{{ month.number }}">
+              <div class="month-block-head">
+                <strong>{{ month.name }}</strong>
+                <span class="{{ 'done' if month.have >= month.of else '' }}">{{ month.have }}/{{ month.of }}</span>
+              </div>
+              <div class="day-grid">
+                {% for cell in month.cells %}
+                  {% if cell.entry %}
+                    <a class="day-cell has {% if cell.today %}today{% endif %}"
+                       href="{{ url_for('admin.edit_devotional', entry_id=cell.entry.id) }}"
+                       title="{{ cell.day }} {{ month.name }}{% if cell.entry.title %} — {{ cell.entry.title }}{% endif %}">{{ cell.day }}</a>
+                  {% else %}
+                    <a class="day-cell {% if cell.today %}today{% endif %}"
+                       href="{{ url_for('admin.new_devotional', month=month.number, day=cell.day) }}"
+                       title="Add {{ cell.day }} {{ month.name }}">{{ cell.day }}</a>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="dash-hint" style="margin-top:18px">29 February has no page of its own in a 365-day devotional, so in a leap year it shows the one for the 28th unless you add one.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

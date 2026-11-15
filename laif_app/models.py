@@ -6,11 +6,48 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from laif_app.extensions import db
 
 
+class CellGroup(db.Model):
+    """A cell of the church and the person who leads it.
+
+    The pastor issues invitation codes per cell and hands them to its leader,
+    so every code — and every member who signs up with one — points back to
+    the cell it was issued for.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    leader = db.Column(db.String(160), default="")
+    leader_phone = db.Column(db.String(60), default="")
+    # The word that opens every code issued for this cell, e.g. SHILOH in
+    # SHILOH-482913. Kept apart from the name so the admin can shorten it.
+    prefix = db.Column(db.String(20), nullable=False, default="")
+    notes = db.Column(db.String(400), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    @property
+    def label(self):
+        return f"{self.name} · {self.leader}" if self.leader else self.name
+
+
 class AccessCode(db.Model):
+    """A one-time invitation. Used codes are kept, marked, as a record."""
+
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(32), unique=True, nullable=False)
     kind = db.Column(db.String(20), nullable=False, default="member")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    cell_group_id = db.Column(db.Integer, db.ForeignKey("cell_group.id"), nullable=True)
+    # Plain integers rather than a foreign key: the record of who used a code
+    # should outlive the account, and must never block deleting it.
+    used_by_id = db.Column(db.Integer, nullable=True)
+    used_by_name = db.Column(db.String(120), default="")
+    used_at = db.Column(db.DateTime, nullable=True)
+    cell_group = db.relationship(
+        "CellGroup", backref=db.backref("codes", lazy=True, cascade="all, delete-orphan"))
+
+    @property
+    def is_used(self):
+        return self.used_at is not None
 
 
 class User(db.Model):
@@ -35,6 +72,13 @@ class User(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     deactivated_at = db.Column(db.DateTime, nullable=True)
     deactivated_reason = db.Column(db.String(300), default="")
+    # Which cell the member came in through, and the code they used. The code
+    # is copied here because it is what the pastor recognises at a glance.
+    cell_group_id = db.Column(db.Integer, db.ForeignKey("cell_group.id"), nullable=True)
+    invite_code = db.Column(db.String(40), default="")
+    # NULL on accounts that predate the column.
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    cell_group = db.relationship("CellGroup", backref=db.backref("members", lazy=True))
 
     @property
     def active(self):
@@ -82,15 +126,75 @@ class Comment(db.Model):
     post = db.relationship("Post", backref=db.backref("comments", lazy=True, cascade="all, delete-orphan"))
 
 
+class ResourceCategory(db.Model):
+    """A shelf in the resource library. Resources point at it by name."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), unique=True, nullable=False)
+    position = db.Column(db.Integer, default=0)
+
+
 class Resource(db.Model):
+    """Something in the library: a file, a link, or both.
+
+    `description` is the short write-up on the card; `body` is the longer
+    text shown once the card is opened. A resource flagged as the Bible plan
+    also has its PDF read into BiblePlanDay rows.
+    """
+
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(180), nullable=False)
     category = db.Column(db.String(80), nullable=False)
     description = db.Column(db.String(400), default="")
+    body = db.Column(db.Text, default="")
+    cover = db.Column(db.String(255), default="")
     filename = db.Column(db.String(255), nullable=True)
     original_name = db.Column(db.String(255), nullable=True)
     link = db.Column(db.String(500), nullable=True)
+    is_bible_plan = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    @property
+    def extension(self):
+        name = self.filename or ""
+        return name.rsplit(".", 1)[1].lower() if "." in name else ""
+
+    @property
+    def available(self):
+        return bool(self.filename or self.link)
+
+
+class BiblePlanDay(db.Model):
+    """One day's reading, lifted out of the uploaded plan."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    resource_id = db.Column(db.Integer, db.ForeignKey("resource.id"), nullable=False)
+    month = db.Column(db.Integer, nullable=False)
+    day = db.Column(db.Integer, nullable=False)
+    readings = db.Column(db.String(400), nullable=False, default="")
+    resource = db.relationship(
+        "Resource",
+        backref=db.backref("plan_days", lazy=True, cascade="all, delete-orphan"),
+    )
+
+
+class Devotional(db.Model):
+    """The devotional for one day of the year.
+
+    Keyed by month and day rather than a full date, so a 365-day devotional
+    is uploaded once and comes round again each year on its own.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    month = db.Column(db.Integer, nullable=False)
+    day = db.Column(db.Integer, nullable=False)
+    title = db.Column(db.String(220), default="")
+    scripture = db.Column(db.String(200), default="")
+    body = db.Column(db.Text, default="")
+    image = db.Column(db.String(255), default="")
+    original_name = db.Column(db.String(255), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 class ContactMessage(db.Model):
@@ -100,6 +204,39 @@ class ContactMessage(db.Model):
     phone = db.Column(db.String(60), default="")
     message = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # NULL until an administrator opens it.
+    read_at = db.Column(db.DateTime, nullable=True)
+
+    @property
+    def is_read(self):
+        return self.read_at is not None
+
+
+class EmailCheck(db.Model):
+    """A passcode proving a visitor owns the address they typed.
+
+    The contact form is open to people with no account, so there is no User
+    to hang an OtpChallenge on; this is the same idea without one.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(160), nullable=False)
+    purpose = db.Column(db.String(40), nullable=False, default="contact")
+    code_hash = db.Column(db.String(255), nullable=False)
+    attempts = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    verified_at = db.Column(db.DateTime, nullable=True)
+
+    @property
+    def expired(self):
+        return datetime.utcnow() >= self.expires_at
+
+    def set_code(self, code):
+        self.code_hash = generate_password_hash(code)
+
+    def check_code(self, code):
+        return check_password_hash(self.code_hash, code)
 
 
 class PortfolioWork(db.Model):
@@ -284,6 +421,11 @@ class Project(db.Model):
         return self.status == "completed"
 
     @property
+    def gallery(self):
+        """Every photograph, the cover first."""
+        return sorted(self.photos, key=lambda p: (p.filename != self.image, p.position, p.id))
+
+    @property
     def progress(self):
         """How far along the appeal is, 0-100, or None when it has no target."""
         if not self.target:
@@ -299,6 +441,59 @@ class Project(db.Model):
         if not self.target:
             return None
         return max(0, float(self.target) - float(self.raised or 0))
+
+
+class ProjectImage(db.Model):
+    """One photograph of a project. `Project.image` names the cover."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
+    filename = db.Column(db.String(255), nullable=False)
+    position = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    project = db.relationship(
+        "Project",
+        backref=db.backref("photos", lazy=True, order_by="ProjectImage.id",
+                           cascade="all, delete-orphan"),
+    )
+
+
+class SiteImage(db.Model):
+    """A picture on one of the public pages that the admin can change.
+
+    `slot` says where it appears (see SITE_IMAGE_SLOTS). `filename` is either
+    an upload or one of the photographs the site shipped with; image_url()
+    works out which.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    slot = db.Column(db.String(40), nullable=False, index=True)
+    filename = db.Column(db.String(255), nullable=False)
+    caption = db.Column(db.String(200), default="")
+    position = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class Pastor(db.Model):
+    """One card under "Meet our pastors" on the About page."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(160), nullable=False)
+    role = db.Column(db.String(160), default="")       # the small line above the name
+    detail = db.Column(db.String(400), default="")     # the line beneath it
+    photo = db.Column(db.String(255), default="")
+    position = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    _TITLES = {"pastor", "bishop", "dr", "deacon", "deaconess", "dcns", "mrs",
+               "mr", "rev", "and", "elder", "evangelist"}
+
+    @property
+    def initials(self):
+        """A monogram for a card with no photograph, skipping titles."""
+        words = [w for w in self.name.replace("&", " ").split()
+                 if w[:1].isalpha() and w.rstrip(".").lower() not in self._TITLES]
+        return "".join(w[0] for w in words[:2]).upper() or "?"
 
 
 class GalleryAlbum(db.Model):

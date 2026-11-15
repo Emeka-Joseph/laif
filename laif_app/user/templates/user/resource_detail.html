@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ resource.title }} · Resources · LAIF Community{% endblock %}
+{% block description %}{{ resource.description or resource.title ~ ' — from the LAIF Church resource library.' }}{% endblock %}
+{% block content %}
+
+{% set file_url = url_for('user.view_resource', resource_id=resource.id) if resource.filename else '' %}
+{% set download_url = url_for('user.download_resource', resource_id=resource.id) %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">{{ resource.category }}</div>
+    <h1>{{ resource.title }}</h1>
+    {% if resource.description %}<p>{{ resource.description }}</p>{% endif %}
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('user.resources') }}">← All resources</a>
+      {% if is_live_plan %}
+        <a class="btn" href="{{ url_for('user.bible_plan') }}">Open the reading plan</a>
+      {% endif %}
+      {% if current_user and current_user.role == 'admin' %}
+        <a class="btn outline" href="{{ url_for('admin.edit_resource', resource_id=resource.id) }}">Edit this resource</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container work-detail">
+
+    <div class="work-detail-main">
+      {# Audio and video play here; a PDF can be read here; anything else downloads. #}
+      {% if kind == 'video' %}
+        <video class="resource-player" src="{{ file_url }}" controls playsinline preload="metadata"
+               {% if resource.cover %}poster="{{ image_url(resource.cover) }}"{% endif %}></video>
+      {% elif resource.cover %}
+        <img class="project-hero-image resource-cover" src="{{ image_url(resource.cover) }}" alt="{{ resource.title }}" decoding="async">
+      {% endif %}
+
+      {% if kind == 'audio' %}
+        <div class="audio-box">
+          <div class="eyebrow">Listen</div>
+          <audio src="{{ file_url }}" controls preload="metadata"></audio>
+        </div>
+      {% endif %}
+
+      {% if resource.body %}
+        <div class="work-story">
+          <h2>About this resource</h2>
+          {% for paragraph in resource.body.split('\n') %}
+            {% if paragraph.strip() %}<p>{{ paragraph }}</p>{% endif %}
+          {% endfor %}
+        </div>
+      {% elif not resource.cover and kind not in ('audio', 'video') and resource.description %}
+        <div class="work-story" style="margin-top:0">
+          <h2>About this resource</h2>
+          <p>{{ resource.description }}</p>
+        </div>
+      {% endif %}
+
+      {% if not resource.available %}
+        <div class="notice" style="margin-top:26px">This resource is being prepared and will be available here soon.</div>
+      {% endif %}
+    </div>
+
+    <aside class="work-detail-side">
+      <div class="side-card">
+        <div class="eyebrow">Get it</div>
+        <h3>
+          {% if kind == 'audio' %}Listen or download
+          {% elif kind == 'video' %}Watch or download
+          {% elif resource.filename %}Read or download
+          {% elif resource.link %}Open this resource
+          {% else %}Coming soon{% endif %}
+        </h3>
+
+        {% if resource.filename %}
+          {% if resource.extension == 'pdf' %}
+            <a class="btn full" href="{{ file_url }}" target="_blank" rel="noopener">Read online</a>
+            <a class="btn outline full" href="{{ download_url }}" style="margin-top:10px">Download PDF</a>
+          {% else %}
+            <a class="btn full" href="{{ download_url }}">Download {{ resource.extension|upper }}</a>
+          {% endif %}
+          <dl class="giving-list file-facts">
+            <div><dt>Format</dt><dd>{{ resource.extension|upper }}{% if size %} · {{ size }}{% endif %}</dd></div>
+            {% if resource.created_at %}<div><dt>Added</dt><dd>{{ resource.created_at.strftime('%d %B %Y') }}</dd></div>{% endif %}
+          </dl>
+        {% endif %}
+
+        {% if resource.link %}
+          <a class="btn {{ 'outline' if resource.filename else '' }} full" href="{{ resource.link }}" target="_blank" rel="noopener noreferrer"
+             {% if resource.filename %}style="margin-top:10px"{% endif %}>{{ 'Also available online ↗' if resource.filename else 'Open ↗' }}</a>
+        {% endif %}
+
+        {% if not resource.available %}
+          <p class="dash-hint">Nothing to open just yet.</p>
+        {% endif %}
+      </div>
+
+      {% if others %}
+        <div class="side-card">
+          <div class="eyebrow">More in {{ resource.category }}</div>
+          <ul class="work-nav">
+            {% for other in others %}
+              <li><a href="{{ url_for('user.resource_detail', resource_id=other.id) }}">{{ other.title }} →</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}

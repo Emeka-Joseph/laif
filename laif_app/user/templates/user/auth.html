@@ -1,1 +1,55 @@
-{% extends "base.html" %}{% block title %}{{ "Sign in" if mode=="login" else "Join LAIF" }} · LAIF{% endblock %}{% block content %}<div class="form-wrap"><div class="eyebrow">{{ "Welcome back" if mode=="login" else "Join the family" }}</div><h2>{{ "Sign in to LAIF" if mode=="login" else "Create your profile" }}</h2><form method="post">{% if mode!="login" %}<label>Full name<input name="name" required></label>{% endif %}<label>Email address<input name="email" type="email" required></label>{% if mode!="login" %}<label>Invitation code<input name="code" required placeholder="Issued by LAIF admin"></label><label>Skills or talents<input name="skills" placeholder="e.g. Photography, Catering, Music"></label><label>Short bio<textarea name="bio"></textarea></label>{% endif %}<label>Password<input name="password" type="password" required minlength="8"></label><button class="btn" style="margin-top:22px" type="submit">{{ "Sign in" if mode=="login" else "Create account" }}</button></form>{% if mode=="login" %}<p class="meta"><a style="color:var(--crimson)" href="{{ url_for('user.forgot_password') }}">Forgot your password?</a></p><p>New member? <a style="color:var(--crimson)" href="{{ url_for('user.signup') }}">Create a profile</a></p>{% else %}<p>Already registered? <a style="color:var(--crimson)" href="{{ url_for('user.login') }}">Sign in</a></p>{% endif %}</div>{% endblock %}
+{% extends "base.html" %}
+{% block title %}{{ "Sign in" if mode == "login" else "Join LAIF" }} · LAIF{% endblock %}
+{% block content %}
+
+{# `form` carries back what was typed when a sign-up was rejected, so nobody
+   has to fill the whole thing in again over one mistake. #}
+{% macro kept(field) -%}{{ form[field] if form else '' }}{%- endmacro %}
+
+<div class="form-wrap">
+  <div class="eyebrow">{{ "Welcome back" if mode == "login" else "Join the family" }}</div>
+  <h2>{{ "Sign in to LAIF" if mode == "login" else "Create your profile" }}</h2>
+
+  <form method="post">
+    {% if mode != "login" %}
+      <label>Full name<input name="name" value="{{ kept('name') }}" required maxlength="120" autocomplete="name"></label>
+    {% endif %}
+
+    <label>Email address
+      <input name="email" type="email" value="{{ kept('email') }}" required autocomplete="email" inputmode="email">
+    </label>
+
+    {% if mode != "login" %}
+      <label>Phone number
+        <input name="phone" type="tel" value="{{ kept('phone') }}" required minlength="7" maxlength="40"
+               autocomplete="tel" inputmode="tel" placeholder="+965 0000 0000">
+      </label>
+      <label>Invitation code
+        <input name="code" value="{{ kept('code') }}" required autocomplete="off" autocapitalize="characters"
+               spellcheck="false" placeholder="e.g. SHILOH-482913" style="text-transform:uppercase">
+      </label>
+      <p class="dash-hint" style="margin-top:8px">Given to you by your cell leader. Each code works once.</p>
+      <label>Skills or talents
+        <input name="skills" value="{{ kept('skills') }}" maxlength="255" placeholder="e.g. Photography, Catering, Music">
+      </label>
+      <label>Short bio<textarea name="bio">{{ kept('bio') }}</textarea></label>
+    {% endif %}
+
+    <label>Password
+      <input name="password" type="password" required minlength="8"
+             autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}">
+    </label>
+    {% if mode != "login" %}<p class="dash-hint" style="margin-top:8px">At least 8 characters.</p>{% endif %}
+
+    <button class="btn" style="margin-top:22px" type="submit">{{ "Sign in" if mode == "login" else "Create account" }}</button>
+  </form>
+
+  {% if mode == "login" %}
+    <p class="meta"><a href="{{ url_for('user.forgot_password') }}">Forgot your password?</a></p>
+    <p>New member? <a href="{{ url_for('user.signup') }}">Create a profile</a></p>
+  {% else %}
+    <p>Already registered? <a href="{{ url_for('user.login') }}">Sign in</a></p>
+  {% endif %}
+</div>
+
+{% endblock %}

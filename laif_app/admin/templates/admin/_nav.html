@@ -1,0 +1,31 @@
+{# The admin's own menu, shown under the site navigation on every admin page.
+   Each entry lists the endpoints that count as "being in" that section, so
+   the right one stays lit on its add/edit screens too. It scrolls sideways
+   on a phone rather than wrapping into a wall of links. #}
+{% set here = request.endpoint or '' %}
+{% set sections = [
+  ('Overview', 'admin.dashboard', ['admin.dashboard']),
+  ('Members', 'admin.members', ['admin.members', 'admin.member_detail']),
+  ('Cell groups', 'admin.cells', ['admin.cells', 'admin.edit_cell']),
+  ('Invitation codes', 'admin.codes', ['admin.codes']),
+  ('Messages', 'admin.messages', ['admin.messages', 'admin.message_detail']),
+  ('Devotional', 'admin.devotionals', ['admin.devotionals', 'admin.new_devotional', 'admin.edit_devotional']),
+  ('Resources', 'admin.resources', ['admin.resources', 'admin.new_resource', 'admin.edit_resource']),
+  ('Bible plan', 'admin.bible_plan', ['admin.bible_plan']),
+  ('Journal', 'admin.posts', ['admin.posts', 'admin.new_post', 'admin.edit_post']),
+  ('Site pictures', 'admin.site_images', ['admin.site_images']),
+  ('Pastors', 'admin.pastors', ['admin.pastors', 'admin.new_pastor', 'admin.edit_pastor']),
+  ('Projects', 'admin.projects', ['admin.projects', 'admin.new_project', 'admin.edit_project']),
+  ('Bank accounts', 'admin.accounts', ['admin.accounts', 'admin.new_account', 'admin.edit_account']),
+  ('Gallery', 'admin.albums', ['admin.albums', 'admin.new_album', 'admin.edit_album']),
+] %}
+<nav class="admin-bar" aria-label="Admin sections">
+  <div class="container admin-bar-inner">
+    {% for label, endpoint, owns in sections %}
+      <a href="{{ url_for(endpoint) }}" {% if here in owns %}class="on" aria-current="page"{% endif %}>
+        {{- label -}}
+        {% if endpoint == 'admin.messages' and unread_messages %}<span class="count">{{ unread_messages }}</span>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+</nav>

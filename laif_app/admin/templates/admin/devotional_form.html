@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if entry else "Add" }} devotional · LAIF Admin{% endblock %}
+{% block content %}
+
+{# `form` carries back what was typed when a submission was rejected. #}
+{% macro value(field) -%}
+  {{ form[field] if form else (entry[field] if entry and entry[field] else '') }}
+{%- endmacro %}
+
+<div class="form-wrap wide">
+  <div class="eyebrow">Daily devotional</div>
+  <h2>{{ "Edit this devotional" if entry else "Add a devotional" }}</h2>
+  <p class="intro">A devotional can be a picture of the page, written text, or both. Where there is both, the picture is shown first with the text beneath it.</p>
+
+  <form method="post" enctype="multipart/form-data">
+    <label>The day it is for
+      <span class="date-pick">
+        <select name="month" aria-label="Month">
+          {% for name in month_names %}
+            <option value="{{ loop.index }}" {% if loop.index == month %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+        <select name="day" aria-label="Day">
+          {% for number in range(1, 32) %}
+            <option value="{{ number }}" {% if number == day %}selected{% endif %}>{{ number }}</option>
+          {% endfor %}
+        </select>
+      </span>
+    </label>
+    <p class="dash-hint" style="margin-top:8px">It appears on this date every year, so there is no year to choose.</p>
+
+    <label for="devotional-image">The devotional page (picture)</label>
+    <input id="devotional-image" type="file" name="image" accept="image/*" data-preview="devotional-image-preview">
+    <p class="dash-hint" style="margin-top:8px">JPG, PNG or WebP, up to {{ max_upload_mb }}MB{% if optimizing %} — resized for the web automatically{% endif %}.</p>
+    {% if entry and entry.image %}
+      <div class="avatar-row">
+        <img id="devotional-image-preview" class="avatar-preview page" src="{{ image_url(entry.image) }}" alt="Current page">
+        <div>
+          <p class="dash-hint">The current page{% if entry.original_name %} ({{ entry.original_name }}){% endif %}. Choose a new file above to replace it.</p>
+          <label class="check"><input type="checkbox" name="remove_image" value="1"> Remove the picture</label>
+        </div>
+      </div>
+    {% else %}
+      <img id="devotional-image-preview" class="avatar-preview page" hidden alt="Chosen page" style="margin-top:12px">
+    {% endif %}
+
+    <div class="field-grid">
+      <label>Title<input name="title" value="{{ value('title') }}" maxlength="220" placeholder="e.g. A New Page, A Faithful God"></label>
+      <label>Bible text<input name="scripture" value="{{ value('scripture') }}" maxlength="200" placeholder="e.g. Isaiah 43:18-19"></label>
+    </div>
+
+    <label>The devotional in text
+      <textarea name="body" rows="14" placeholder="Type or paste the devotional. Leave a blank line between paragraphs. A short line on its own in capitals — PRAYER, DECLARATION — is shown as a heading.">{{ value('body') }}</textarea>
+    </label>
+    <p class="dash-hint" style="margin-top:8px">Optional when there is a picture, but worth adding: text is easier to read on a phone, and it lets people search and share.</p>
+
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn" type="submit">{{ "Save changes" if entry else "Save devotional" }}</button>
+      <a class="btn outline" href="{{ url_for('admin.devotionals') }}">Cancel</a>
+      {% if entry %}
+        <a class="btn outline" href="{{ url_for('user.devotional_day', month=entry.month, day=entry.day) }}" target="_blank" rel="noopener">Preview</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if entry %}
+    <hr class="rule">
+    <form method="post" action="{{ url_for('admin.delete_devotional', entry_id=entry.id) }}"
+          onsubmit="return confirm('Delete this devotional? Its picture is removed too.')">
+      <button class="btn small danger" type="submit" style="margin-top:0">Delete this devotional</button>
+    </form>
+  {% endif %}
+</div>
+
+{% endblock %}

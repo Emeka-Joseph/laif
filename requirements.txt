@@ -14,3 +14,8 @@ PyMySQL==1.1.1
 # ready-built wheel for Python 3.9, so nothing is compiled on the server.
 # If the install fails, uploads still work — they are just stored full size.
 Pillow==11.3.0
+
+# Reads the days out of the annual Bible reading plan when it is uploaded as
+# a PDF. Pure Python, so nothing is compiled on the server. If the install
+# fails, the plan can still be typed or pasted in from the admin panel.
+pypdf==5.9.0

@@ -21,7 +21,24 @@
   <div class="container work-detail">
 
     <div class="work-detail-main">
-      {% if project.image %}
+      {% set photos = project.gallery %}
+      {% if photos|length > 1 %}
+        {# Several photographs: a browsable grid, the cover leading. #}
+        <div class="gallery showcase project-gallery" data-lightbox>
+          {% for photo in photos %}
+            {% set src = url_for('static', filename='uploads/' ~ photo.filename) %}
+            <figure class="tile {% if loop.first %}lead{% endif %}">
+              <button type="button" class="tile-open" data-kind="image" data-src="{{ src }}"
+                      data-title="{{ project.title }}" data-caption=""
+                      aria-label="Open photograph {{ loop.index }} of {{ photos|length }}">
+                <img src="{{ src }}" alt="{{ project.title }} — photograph {{ loop.index }}"
+                     {% if not loop.first %}loading="lazy"{% endif %} decoding="async">
+              </button>
+            </figure>
+          {% endfor %}
+        </div>
+        <p class="dash-hint" style="margin-top:14px">{{ photos|length }} photographs — click any to open it full size.</p>
+      {% elif project.image %}
         <img class="project-hero-image"
              src="{{ url_for('static', filename='uploads/' ~ project.image) }}"
              alt="{{ project.title }}" decoding="async">

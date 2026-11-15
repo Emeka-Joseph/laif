@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Messages · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Messages.</h1>
+    <p>
+      Everything sent through the contact page — {{ total }} message{{ '' if total == 1 else 's' }}{% if unread %}, {{ unread }} not yet read{% endif %}.
+      Every sender confirmed their email address with a passcode before writing.
+    </p>
+    <div class="hero-actions">
+      <a class="btn {{ '' if show == 'all' else 'outline' }}" href="{{ url_for('admin.messages') }}">All messages</a>
+      <a class="btn {{ '' if show == 'unread' else 'outline' }}" href="{{ url_for('admin.messages', show='unread') }}">Unread{% if unread %} ({{ unread }}){% endif %}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">Inbox</div>
+          <h2>{{ messages|length }} {{ 'unread ' if show == 'unread' else '' }}message{{ '' if messages|length == 1 else 's' }}</h2>
+        </div>
+      </div>
+
+      {% if messages %}
+        <ul class="inbox">
+          {% for message in messages %}
+            <li class="{{ '' if message.is_read else 'unread' }}">
+              <a class="inbox-row" href="{{ url_for('admin.message_detail', message_id=message.id) }}">
+                <span class="inbox-from">
+                  {% if not message.is_read %}<span class="dot-new" aria-label="Unread"></span>{% endif %}
+                  <strong>{{ message.name }}</strong>
+                  <em>{{ message.email }}</em>
+                </span>
+                <span class="inbox-text">{{ message.message|first_words(28) }}</span>
+                <time>{{ message.created_at.strftime('%d %b %Y') }}</time>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="panel-body">
+          <p class="empty">{{ 'Nothing unread — you are all caught up.' if show == 'unread' else 'No messages yet.' }}</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

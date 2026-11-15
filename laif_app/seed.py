@@ -1,17 +1,76 @@
 from flask import current_app
 from sqlalchemy import inspect, text
 
-from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS
+from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS, RESOURCE_CATEGORIES
 from laif_app.extensions import db
 from laif_app.models import (
     BankAccount,
+    Pastor,
     PortfolioItem,
     PortfolioWork,
     Post,
+    Project,
+    ProjectImage,
     Resource,
+    ResourceCategory,
+    SiteImage,
     SiteSetting,
     User,
 )
+
+# The pictures the public pages were built with. They become the starting
+# contents of each slot, after which the admin's choices take over.
+DEFAULT_SITE_IMAGES = {
+    "home_hero": [
+        ("4C4A3475.JPG", "The LAIF church family at the 15th Annual Convention"),
+    ],
+    "home_welcome": [
+        ("4C4A3651.JPG", "LAIF gathering"),
+        ("pastor_Zinny.JPG", "Pastor Dr. Zinny Njoku"),
+        ("4C4A3644.JPG", "Members of the church family"),
+    ],
+    "home_scripture": [
+        ("4C4A3603.JPG", ""),
+    ],
+    # Wide shots only: these files carry no EXIF rotation, so they crop
+    # predictably in the landscape slideshow frame.
+    "home_moments": [
+        ("4C4A3603.JPG", "Gathered in worship"),
+        ("4C4A3166.JPG", "Our children's church"),
+        ("4C4A3594.JPG", "Celebrating together"),
+        ("4C4A3473.JPG", "The 15th Annual Convention"),
+        ("4C4A3222.JPG", "Fellowship after service"),
+        ("4C4A3778.JPG", "One family, many nations"),
+    ],
+    "about_founders": [
+        ("bishop_jonathan.JPG", "Bishop Dr. Jonathan Njoku"),
+        ("pastor_Zinny.JPG", "Pastor Dr. Zinny Njoku"),
+        ("bishop_jonathan_and_pastor_zinny.JPG", "Bishop Jonathan and Pastor Zinny"),
+    ],
+}
+
+# (name, role, detail, photo) — the leadership as it stood when the list
+# became editable.
+DEFAULT_PASTORS = [
+    ("Bishop Dr. Jonathan Njoku", "Founder & Senior Pastor",
+     "Founder & General Overseer, LAIF Church.", "bishop_jonathan.JPG"),
+    ("Pastor Dr. Zinny Njoku", "Co-Founder & Senior Pastor",
+     "Co-Founder, LAIF Church.", "pastor_Zinny.JPG"),
+    ("Pastor Isreal & Pastor Ayo", "First Service · 8:30 AM",
+     "Unit Pastor & wife, Fellowship Hall.", "pastor_isreal_and_ayo.png"),
+    ("Deacon Darlington", "First Service, Assistant",
+     "Assistant Unit Pastor, Fellowship Hall.", ""),
+    ("Pastor Joel & Pastor Grace", "Second Service",
+     "Unit Pastor, Hall of Love.", "pastor_joel_and_pastor_grace.png"),
+    ("Pastor & Mrs. Ebuka", "Second Service, Assistant",
+     "Assistant Unit Pastor, Hall of Love.", "pastor_mrs_ebuka.png"),
+    ("Pastor & Dcns. Ralph", "Sunday Service",
+     "Unit Pastor, Hall of Faith.", "pastor_dcns_ralph.png"),
+    ("Pastor Patrick & Dcns Audery", "Sunday Service, Assistant",
+     "Assistant Unit Pastor, Hall of Faith.", "pastor_patrick.png"),
+    ("Pastor Promise & Dcns Getrude", "Shiloh Service",
+     "Unit Pastor & wife, Shiloh Hour.", "pastor_promise_dcns_getrude.png"),
+]
 
 
 def sync_columns():
@@ -108,12 +167,74 @@ def carry_over_giving_details():
     db.session.commit()
 
 
+def _once(key):
+    """True the first time it is asked about `key`, and never again.
+
+    Starting content is put in once. Without a marker, an admin who removed
+    every pastor (or emptied a slideshow) would find them all back after the
+    next restart.
+    """
+    marker = f"seeded_{key}"
+    if SiteSetting.get(marker):
+        return False
+    SiteSetting.put(marker, "1")
+    return True
+
+
+def seed_resource_categories():
+    """Move the library's categories from the source code into the database."""
+    if not _once("resource_categories"):
+        return
+    names = list(RESOURCE_CATEGORIES)
+    # Anything already filed under a category this list does not know.
+    for (name,) in db.session.query(Resource.category).distinct():
+        if name and name not in names:
+            names.append(name)
+    for position, name in enumerate(names):
+        if not ResourceCategory.query.filter_by(name=name).first():
+            db.session.add(ResourceCategory(name=name[:80], position=position))
+    db.session.commit()
+
+
+def seed_site_images():
+    """Fill each picture slot with what the page showed before it was editable."""
+    for slot, pictures in DEFAULT_SITE_IMAGES.items():
+        if not _once(f"site_images_{slot}"):
+            continue
+        for position, (filename, caption) in enumerate(pictures):
+            db.session.add(SiteImage(slot=slot, filename=filename, caption=caption, position=position))
+    db.session.commit()
+
+
+def seed_pastors():
+    if not _once("pastors"):
+        return
+    for position, (name, role, detail, photo) in enumerate(DEFAULT_PASTORS):
+        db.session.add(Pastor(name=name, role=role, detail=detail, photo=photo, position=position))
+    db.session.commit()
+
+
+def backfill_project_photos():
+    """Give each project's single cover picture a place in its new gallery."""
+    changed = False
+    for project in Project.query.filter(Project.image != "").all():
+        if project.image and not project.photos:
+            db.session.add(ProjectImage(project_id=project.id, filename=project.image))
+            changed = True
+    if changed:
+        db.session.commit()
+
+
 def seed():
     db.create_all()
     sync_columns()
     backfill_works()
     activate_existing_accounts()
     carry_over_giving_details()
+    seed_resource_categories()
+    seed_site_images()
+    seed_pastors()
+    backfill_project_photos()
     if not User.query.filter_by(role="admin").first():
         admin_user = User(
             name="LAIF Administrator",

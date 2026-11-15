@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Pastors · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Meet our pastors.</h1>
+    <p>The leadership shown on the About page. When someone is transferred, travels or steps down, change their card here — photograph, name and details — or remove it.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.new_pastor') }}">+ Add a pastor</a>
+      <a class="btn outline" href="{{ url_for('user.about') }}#pastors" target="_blank" rel="noopener">View on the About page</a>
+      <a class="btn outline" href="{{ url_for('admin.site_images') }}">Other site pictures</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">In the order shown</div>
+          <h2>{{ pastors|length }} card{{ '' if pastors|length == 1 else 's' }}</h2>
+        </div>
+        <a class="btn outline small" href="{{ url_for('admin.new_pastor') }}">+ Add a pastor</a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Pastor</th><th>Role</th><th>Details</th><th>Order</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for pastor in pastors %}
+              <tr id="pastor-{{ pastor.id }}">
+                <td>
+                  <a class="thumb-row" href="{{ url_for('admin.edit_pastor', pastor_id=pastor.id) }}">
+                    {% if pastor.photo %}
+                      <img class="thumb portrait" src="{{ image_url(pastor.photo) }}" alt="" loading="lazy">
+                    {% else %}
+                      <span class="thumb portrait empty">{{ pastor.initials }}</span>
+                    {% endif %}
+                    <span>{{ pastor.name }}</span>
+                  </a>
+                  {% if not pastor.photo %}<div class="cell-sub warn">No photograph yet</div>{% endif %}
+                </td>
+                <td>{{ pastor.role or '—' }}</td>
+                <td>{{ pastor.detail or '—' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <form method="post" action="{{ url_for('admin.move_pastor', pastor_id=pastor.id) }}">
+                      <input type="hidden" name="direction" value="up">
+                      <button class="btn outline small" type="submit" {% if loop.first %}disabled{% endif %} aria-label="Move {{ pastor.name }} up">↑</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.move_pastor', pastor_id=pastor.id) }}">
+                      <input type="hidden" name="direction" value="down">
+                      <button class="btn outline small" type="submit" {% if loop.last %}disabled{% endif %} aria-label="Move {{ pastor.name }} down">↓</button>
+                    </form>
+                  </div>
+                </td>
+                <td class="right">
+                  <div class="row-actions">
+                    <a class="btn outline small" href="{{ url_for('admin.edit_pastor', pastor_id=pastor.id) }}">Edit</a>
+                    <button class="btn small danger" type="submit" form="drop-pastor-{{ pastor.id }}">Remove</button>
+                  </div>
+                  <form id="drop-pastor-{{ pastor.id }}" method="post"
+                        action="{{ url_for('admin.delete_pastor', pastor_id=pastor.id) }}"
+                        onsubmit="return confirm('Remove {{ pastor.name }} from the About page?')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty">No pastors listed. <a href="{{ url_for('admin.new_pastor') }}">Add the first.</a></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

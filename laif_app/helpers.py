@@ -12,9 +12,13 @@ from config import (
     LINK_SCHEMES,
     MAX_IMAGE_BYTES,
     MAX_IMAGE_SOURCE_BYTES,
+    MAX_RESOURCE_BYTES,
     MAX_VIDEO_BYTES,
     MEDIA_EXTENSIONS,
+    RESOURCE_AUDIO,
+    RESOURCE_DOCUMENTS,
     RESOURCE_EXTENSIONS,
+    RESOURCE_VIDEO,
     UPLOAD_DIR,
     VIDEO_EXTENSIONS,
 )
@@ -315,3 +319,71 @@ def giving_options():
         name, symbol = currency_info(code)
         options.append({"code": code, "name": name, "symbol": symbol, "accounts": groups[code]})
     return options
+
+
+# ---------------------------------------------------------------------------
+# Pictures that may be an upload or one the site shipped with
+# ---------------------------------------------------------------------------
+
+
+def image_url(name, fallback=""):
+    """The address of a picture, wherever it lives.
+
+    A journal post, a pastor's portrait and the pictures on the home page all
+    began as files in images/ and can now be replaced by an upload. Both are
+    stored as a bare file name, so this looks in the uploads folder first and
+    falls back to the church photographs.
+    """
+    name = name or fallback
+    if not name:
+        return ""
+    if os.path.exists(os.path.join(UPLOAD_DIR, name)):
+        return url_for("static", filename="uploads/" + name)
+    return url_for("user.church_image", filename=name)
+
+
+# ---------------------------------------------------------------------------
+# Library files
+# ---------------------------------------------------------------------------
+
+
+def resource_kind(filename):
+    """"audio", "video" or "document" for a library file, None if not allowed."""
+    ext = file_extension(filename or "")
+    if ext in RESOURCE_AUDIO:
+        return "audio"
+    if ext in RESOURCE_VIDEO:
+        return "video"
+    if ext in RESOURCE_DOCUMENTS:
+        return "document"
+    return None
+
+
+def save_resource_file(storage):
+    """Validate and store a library upload.
+
+    Returns (filename, original_name, error_message). The type is judged by
+    the extension alone: browsers report a PDF's content type in several
+    different ways (or not at all, from some phones), and refusing on that
+    basis turns away perfectly good files.
+    """
+    if not storage or not storage.filename:
+        return None, None, None
+
+    original = os.path.basename(storage.filename.replace("\\", "/")).strip()
+    if not resource_kind(original):
+        accepted = ", ".join(sorted(ext.upper() for ext in RESOURCE_EXTENSIONS))
+        ext = file_extension(original)
+        what = f"“.{ext}” files are" if ext else "A file with no extension is"
+        return None, None, f"{what} not accepted in the library. Accepted formats: {accepted}."
+
+    size = upload_size(storage)
+    if size == 0:
+        return None, None, "That file arrived empty. Please choose it again and re-upload."
+    if size > MAX_RESOURCE_BYTES:
+        return None, None, (f"That file is {human_size(size)}; the library takes files up to "
+                            f"{MAX_RESOURCE_BYTES // (1024 * 1024)}MB.")
+
+    filename = f"{secrets.token_hex(8)}.{file_extension(original)}"
+    storage.save(os.path.join(UPLOAD_DIR, filename))
+    return filename, original[:255], None

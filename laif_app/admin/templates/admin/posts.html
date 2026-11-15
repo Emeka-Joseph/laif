@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Journal posts · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Journal posts.</h1>
+    <p>Stories, teaching and encouragement published on the Journal page.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.new_post') }}">+ New post</a>
+      <a class="btn outline" href="{{ url_for('user.blog') }}">View the Journal</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">Published</div>
+          <h2>{{ posts|length }} post{{ '' if posts|length == 1 else 's' }}</h2>
+        </div>
+        <a class="btn outline small" href="{{ url_for('admin.new_post') }}">+ New post</a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Post</th><th>Author</th><th>Published</th><th>Response</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for post in posts %}
+              <tr>
+                <td>
+                  <a class="thumb-row" href="{{ url_for('user.post_detail', post_id=post.id) }}">
+                    <img class="thumb" src="{{ image_url(post.image, '4C4A3603.JPG') }}" alt="" loading="lazy">
+                    <span>{{ post.title }}</span>
+                  </a>
+                </td>
+                <td>{{ post.author.name }}</td>
+                <td>{{ post.created_at.strftime('%d %b %Y') }}</td>
+                <td>{{ post.likes or 0 }} like{{ '' if post.likes == 1 else 's' }} · {{ post.comments|length }} comment{{ '' if post.comments|length == 1 else 's' }}</td>
+                <td class="right">
+                  <div class="row-actions">
+                    <a class="btn outline small" href="{{ url_for('admin.edit_post', post_id=post.id) }}">Edit</a>
+                    <button class="btn small danger" type="submit" form="drop-post-{{ post.id }}">Delete</button>
+                  </div>
+                  <form id="drop-post-{{ post.id }}" method="post"
+                        action="{{ url_for('admin.delete_post', post_id=post.id) }}"
+                        onsubmit="return confirm('Delete “{{ post.title }}”?')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty">No posts yet. <a href="{{ url_for('admin.new_post') }}">Write the first one.</a></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
