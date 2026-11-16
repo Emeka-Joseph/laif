@@ -19,14 +19,18 @@
   </div>
 </section>
 
-<section class="section" data-plan data-plan-id="{{ plan.id }}" data-plan-total="{{ total }}">
+<section class="section" data-plan data-plan-id="{{ plan.id }}" data-plan-total="{{ total }}"
+         data-plan-tick="{{ url_for('user.tick_plan') }}"
+         {% if synced %}data-plan-synced data-plan-read='{{ read_keys|tojson }}'{% endif %}>
   <div class="container work-detail devotional-layout">
 
     <div class="work-detail-main">
       {% if sections %}
         {% if sections|length > 1 %}
-          <nav class="chapter-jump" aria-label="Chapters in this reading">
-            {% for section in sections %}<a href="#{{ section.anchor }}">{{ section.heading }}</a>{% endfor %}
+          {# Stays pinned under the menu while reading, so any chapter is
+             one tap away without scrolling back to the top. #}
+          <nav class="chapter-jump" aria-label="Chapters in this reading" data-chapter-bar>
+            {% for section in sections %}<a href="#{{ section.anchor }}" data-chapter="{{ section.anchor }}">{{ section.heading }}</a>{% endfor %}
           </nav>
         {% endif %}
 
@@ -48,6 +52,12 @@
           <input type="checkbox" data-plan-day="{{ key }}">
           <span>I have read {{ "today's passage" if is_today else "this passage" }}</span>
         </label>
+        <p class="plan-status" data-plan-status role="status" aria-live="polite"></p>
+        {% if synced %}
+          <p class="dash-hint tick-note">Saved to your record as {{ reader_name }} — it follows you to any device.</p>
+        {% else %}
+          <p class="dash-hint tick-note">This tick stays on this device. <a class="text-link" href="{{ url_for('user.bible_plan') }}#join">Join the plan</a> with your name and email to keep your reading on every device.</p>
+        {% endif %}
 
         <div class="album-nav">
           {% if previous %}

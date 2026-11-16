@@ -100,6 +100,50 @@
       </div>
     {% endif %}
 
+    <!-- ---------- Who is following ---------- -->
+    <div class="panel" id="readers">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">Following the plan</div>
+          <h2>{{ readers|length }} reader{{ '' if readers|length == 1 else 's' }}</h2>
+        </div>
+        {% if readers %}<a class="btn outline small" href="{{ url_for('admin.export_plan_readers') }}">Export to Excel</a>{% endif %}
+      </div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Reader</th><th>Days read</th><th>Last ticked</th><th>Joined</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for row in readers %}
+              <tr>
+                <td>
+                  <strong class="plain">{{ row.reader.name }}</strong>
+                  <div class="cell-sub"><a href="mailto:{{ row.reader.email }}">{{ row.reader.email }}</a></div>
+                </td>
+                <td>
+                  <strong class="figure">{{ row.days }}</strong>
+                  {% if found %}<div class="cell-sub">of {{ found }}</div>{% endif %}
+                </td>
+                <td>{{ row.latest.strftime('%d %b %Y') if row.latest else '—' }}</td>
+                <td>{{ row.reader.created_at.strftime('%d %b %Y') if row.reader.created_at else '—' }}</td>
+                <td class="right">
+                  <button class="btn small danger" type="submit" form="drop-reader-{{ row.reader.id }}">Remove</button>
+                  <form id="drop-reader-{{ row.reader.id }}" method="post"
+                        action="{{ url_for('admin.delete_plan_reader', reader_id=row.reader.id) }}"
+                        onsubmit="return confirm('Remove {{ row.reader.name }} from the reading plan? Their ticks are deleted too.')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty">Nobody has joined the reading plan yet. Visitors join from the Bible reading plan page with their name and email.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="panel-foot">
+        Readers join with a name and an email only — no password — and need not be church members. Signed-in members appear here once they tick a day.
+        “Days read” counts the plan in use now.
+      </p>
+    </div>
+
   </div>
 </section>
 

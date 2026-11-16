@@ -399,23 +399,38 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* ---- Bible reading plan: ticking days off ----
-     Kept in this browser's own storage, so there is nothing to sign in to
-     and nothing about anyone's reading on the server. Each plan has its own
-     record, so next year's plan starts clean. */
+     Two ways of remembering. Someone who has joined the plan (or is signed
+     in as a member) has each tick sent to the server, so it is there on
+     every device they use. Anyone else has their ticks kept in this
+     browser's own storage. Each plan has its own record, so next year's
+     plan starts clean. */
   const plan = document.querySelector("[data-plan]");
   if (plan) {
     const key = `laif-bible-plan-${plan.dataset.planId}`;
     const total = parseInt(plan.dataset.planTotal, 10) || 365;
-    let read;
-    try {
-      read = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
-    } catch (err) {
-      read = new Set();
+    const synced = plan.hasAttribute("data-plan-synced");
+
+    const stored = () => {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+      } catch (err) {
+        return new Set();
+      }
+    };
+
+    let read = stored();
+    if (synced) {
+      try {
+        read = new Set(JSON.parse(plan.dataset.planRead || "[]"));
+      } catch (err) {
+        read = new Set();
+      }
     }
 
     const boxes = [...plan.querySelectorAll("[data-plan-day]")];
     const count = plan.querySelector("[data-plan-count]");
     const bar = plan.querySelector("[data-plan-bar]");
+    const status = plan.querySelector("[data-plan-status]");
 
     const paint = () => {
       boxes.forEach((box) => {
@@ -428,18 +443,133 @@ document.addEventListener("DOMContentLoaded", () => {
       if (bar) bar.style.width = `${Math.min(100, (read.size / total) * 100)}%`;
     };
 
+    let statusTimer;
+    const say = (text, bad) => {
+      if (!status) return;
+      status.textContent = text;
+      status.classList.toggle("bad", Boolean(bad));
+      clearTimeout(statusTimer);
+      if (!bad) statusTimer = setTimeout(() => { status.textContent = ""; }, 2600);
+    };
+
+    const send = (days, isRead) =>
+      fetch(plan.dataset.planTick, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days, read: isRead }),
+      }).then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      });
+
+    // Ticks made on this device before joining are carried into the record,
+    // then the local copy is cleared so there is one source of truth.
+    if (synced) {
+      const earlier = [...stored()].filter((day) => !read.has(day));
+      const forget = () => {
+        try {
+          localStorage.removeItem(key);
+        } catch (err) {
+          /* nothing to clear */
+        }
+      };
+      if (earlier.length) {
+        earlier.forEach((day) => read.add(day));
+        send(earlier, true)
+          .then((data) => {
+            read = new Set(data.read);
+            forget();
+            paint();
+          })
+          .catch(() => { /* kept locally; tried again on the next visit */ });
+      } else {
+        forget();
+      }
+    }
+
     boxes.forEach((box) => {
       box.addEventListener("change", () => {
-        if (box.checked) read.add(box.dataset.planDay);
-        else read.delete(box.dataset.planDay);
-        try {
-          localStorage.setItem(key, JSON.stringify([...read]));
-        } catch (err) {
-          /* Private browsing: the ticks last until the page is closed. */
-        }
+        const day = box.dataset.planDay;
+        const nowRead = box.checked;
+        if (nowRead) read.add(day);
+        else read.delete(day);
         paint();
+
+        if (!synced) {
+          try {
+            localStorage.setItem(key, JSON.stringify([...read]));
+          } catch (err) {
+            /* Private browsing: the ticks last until the page is closed. */
+          }
+          return;
+        }
+
+        send([day], nowRead)
+          .then((data) => {
+            read = new Set(data.read);
+            paint();
+            say(nowRead ? "Saved to your record." : "Removed from your record.");
+          })
+          .catch(() => {
+            // Put the box back as it was: better than showing a tick that
+            // has not actually been recorded.
+            if (nowRead) read.delete(day);
+            else read.add(day);
+            paint();
+            say("That could not be saved. Check your connection and try again.", true);
+          });
       });
     });
     paint();
+  }
+
+  /* ---- Chapters in a reading ----
+     The row of chapter buttons stays pinned under the menu (that part is
+     CSS). This lights up the chapter being read and keeps its button in
+     view when the row is wider than a phone. */
+  const chapterBar = document.querySelector("[data-chapter-bar]");
+  if (chapterBar) {
+    const links = [...chapterBar.querySelectorAll("[data-chapter]")];
+    const chapters = links
+      .map((link) => document.getElementById(link.dataset.chapter))
+      .filter(Boolean);
+    let lit = null;
+
+    const light = (id) => {
+      if (id === lit) return;
+      lit = id;
+      let current = null;
+      links.forEach((link) => {
+        const on = link.dataset.chapter === id;
+        link.classList.toggle("on", on);
+        if (on) {
+          link.setAttribute("aria-current", "true");
+          current = link;
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+      if (!current) return;
+      const left = current.offsetLeft - (chapterBar.clientWidth - current.offsetWidth) / 2;
+      chapterBar.scrollTo({ left: Math.max(0, left), behavior: reduceMotion ? "auto" : "smooth" });
+    };
+
+    // The chapter being read is the last one whose start has passed up
+    // under the pinned row.
+    const update = () => {
+      const line = chapterBar.getBoundingClientRect().bottom + 28;
+      let current = chapters[0];
+      chapters.forEach((chapter) => {
+        if (chapter.getBoundingClientRect().top <= line) current = chapter;
+      });
+      if (current) light(current.id);
+    };
+
+    // Run straight from the scroll event: it is a handful of measurements,
+    // and browsers already deliver scroll events once per frame.
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
   }
 });

@@ -36,6 +36,8 @@ from laif_app.models import (
     ContactMessage,
     Devotional,
     Pastor,
+    PlanProgress,
+    PlanReader,
     Resource,
     ResourceCategory,
     SiteImage,
@@ -610,6 +612,8 @@ def delete_resource(resource_id):
     title = resource.title
     delete_upload(resource.filename)
     delete_upload(resource.cover)
+    # Ticks made against this plan mean nothing once it has gone.
+    PlanProgress.query.filter_by(resource_id=resource.id).delete()
     db.session.delete(resource)
     db.session.commit()
     flash(f"“{title}” has been removed from the library.", "success")
@@ -712,7 +716,8 @@ def bible_plan():
                   "like “January 1: Genesis 1-3”.", "error")
             return render_template("admin/bible_plan.html", plan=plan,
                                    plan_text=request.form.get("plan_text", ""),
-                                   coverage=_plan_coverage([]), found=0)
+                                   coverage=_plan_coverage([]), found=0,
+                                   readers=plan_readers(plan))
         _store_plan(plan, days)
         _retire_other_plans(plan)
         db.session.commit()
@@ -722,7 +727,58 @@ def bible_plan():
     days = _plan_days(plan)
     return render_template("admin/bible_plan.html", plan=plan,
                            plan_text=bibleplan.plan_as_text(days),
-                           coverage=_plan_coverage(days), found=len(days))
+                           coverage=_plan_coverage(days), found=len(days),
+                           readers=plan_readers(plan))
+
+
+def plan_readers(plan):
+    """Everyone following the plan, the most devoted first.
+
+    Each row carries how many days of the plan in use they have ticked and
+    when they last ticked one.
+    """
+    ticks = {}
+    if plan:
+        counted = (db.session.query(PlanProgress.reader_id, db.func.count(PlanProgress.id),
+                                    db.func.max(PlanProgress.read_at))
+                   .filter(PlanProgress.resource_id == plan.id)
+                   .group_by(PlanProgress.reader_id))
+        ticks = {reader_id: (count, latest) for reader_id, count, latest in counted}
+    rows = [{"reader": reader,
+             "days": ticks.get(reader.id, (0, None))[0],
+             "latest": ticks.get(reader.id, (0, None))[1]}
+            for reader in PlanReader.query.all()]
+    rows.sort(key=lambda row: (-row["days"], row["reader"].name.lower()))
+    return rows
+
+
+@admin_bp.route("/bible-plan/readers.xlsx")
+@admin_required
+def export_plan_readers():
+    """Everyone following the plan, as an Excel file."""
+    plan = active_plan()
+    headings = ["No.", "Name", "Email", "Days read", "Last ticked", "Joined"]
+    rows = [[number, row["reader"].name, row["reader"].email, row["days"],
+             row["latest"].strftime("%d %b %Y") if row["latest"] else "",
+             row["reader"].created_at.strftime("%d %b %Y") if row["reader"].created_at else ""]
+            for number, row in enumerate(plan_readers(plan), start=1)]
+    stamp = daily.church_today().strftime("%Y-%m-%d")
+    return Response(
+        xlsx.workbook(headings, rows, sheet_name="Bible plan readers"),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="laif-bible-plan-readers-{stamp}.xlsx"'},
+    )
+
+
+@admin_bp.post("/bible-plan/readers/<int:reader_id>/delete")
+@admin_required
+def delete_plan_reader(reader_id):
+    reader = db.get_or_404(PlanReader, reader_id)
+    name = reader.name
+    db.session.delete(reader)      # their ticks go with them
+    db.session.commit()
+    flash(f"{name} has been removed from the reading plan, along with their ticks.", "success")
+    return redirect(url_for("admin.bible_plan") + "#readers")
 
 
 def _plan_days(plan):

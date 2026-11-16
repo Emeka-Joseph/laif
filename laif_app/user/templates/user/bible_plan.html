@@ -7,7 +7,7 @@
   <div class="container">
     <div class="eyebrow">Through the Bible in a year</div>
     <h1>Annual Bible reading plan.</h1>
-    <p>One passage a day, together as a church family. Tap any day to read the passage itself, and tick each one off as you go — this device remembers where you are.</p>
+    <p>One passage a day, together as a church family. Tap any day to read the passage itself, and tick each one off as you go.</p>
     <div class="hero-actions">
       {% if plan and plan.filename %}
         <a class="btn outline" href="{{ url_for('user.download_resource', resource_id=plan.id) }}">Download the plan (PDF)</a>
@@ -28,7 +28,9 @@
   </section>
 {% else %}
 
-<section class="section" data-plan data-plan-id="{{ plan.id }}" data-plan-total="{{ total }}">
+<section class="section" data-plan data-plan-id="{{ plan.id }}" data-plan-total="{{ total }}"
+         data-plan-tick="{{ url_for('user.tick_plan') }}"
+         {% if synced %}data-plan-synced data-plan-read='{{ read_keys|tojson }}'{% endif %}>
   <div class="container">
 
     <!-- ---------- Today ---------- -->
@@ -50,9 +52,42 @@
       <div class="plan-progress">
         <div class="plan-progress-figure"><strong data-plan-count>0</strong><span>of {{ total }} days read</span></div>
         <div class="progress big" role="img" aria-label="Reading progress"><span data-plan-bar style="width:0%"></span></div>
-        <p>Your ticks are kept on this phone or computer only.</p>
+        {% if synced %}
+          <p>Reading as <strong>{{ reader_name }}</strong>. Your ticks are saved to your record and follow you to any phone or computer.</p>
+          {% if reader_joined %}
+            <form method="post" action="{{ url_for('user.leave_plan') }}">
+              <button class="link-button on-dark" type="submit">Not {{ reader_name.split()[0] }}? Sign out of the plan</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <p>Your ticks are kept on this phone or computer only. <a class="on-dark-link" href="#join">Join the plan</a> to keep them on every device.</p>
+        {% endif %}
+        <p class="plan-status" data-plan-status role="status" aria-live="polite"></p>
       </div>
     </div>
+
+    {% if not synced %}
+    <!-- ---------- Join ---------- -->
+    <div class="plan-join" id="join">
+      <div class="plan-join-copy">
+        <div class="eyebrow">Read along with us</div>
+        <h2>Join the reading plan</h2>
+        <p class="intro">Everyone is welcome, whether or not you attend LAIF. Give your name and email and every day you tick is saved for you. Open the plan on another phone or computer, enter the same email, and you carry on exactly where you left off.</p>
+        <p class="dash-hint">No password and no code to enter. Anything you have already ticked on this device is kept.</p>
+      </div>
+      <form class="plan-join-form" method="post" action="{{ url_for('user.join_plan') }}">
+        <input type="hidden" name="next" value="{{ url_for('user.bible_plan', month=month) }}">
+        <label>Your name
+          <input name="name" maxlength="120" autocomplete="name" placeholder="e.g. Grace Mensah">
+        </label>
+        <label>Email address
+          <input name="email" type="email" required maxlength="160" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        </label>
+        <button class="btn" type="submit">Join the plan</button>
+        <p class="dash-hint">Already joined on another device? Enter the same email — your name is not needed again.</p>
+      </form>
+    </div>
+    {% endif %}
 
     <!-- ---------- Month picker ---------- -->
     <div class="section-head plan-head">

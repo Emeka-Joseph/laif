@@ -4,12 +4,16 @@ Both are keyed by month and day (see laif_app/daily.py), and both take "today"
 from the church's clock rather than the server's.
 """
 
-from flask import flash, redirect, render_template, request, url_for
+import re
+from datetime import datetime
+
+from flask import flash, jsonify, redirect, render_template, request, session, url_for
+from sqlalchemy.exc import IntegrityError
 
 from laif_app import daily, scripture
 from laif_app.extensions import db
 from laif_app.helpers import current_user
-from laif_app.models import BiblePlanDay, Devotional, Resource
+from laif_app.models import BiblePlanDay, Devotional, PlanProgress, PlanReader, Resource
 from laif_app.user import user_bp
 
 _MONTH_LENGTHS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -169,6 +173,7 @@ def bible_plan():
         plan=plan,
         rows=rows,
         total=total,
+        **_reader_context(plan),
         month=month,
         month_name=daily.MONTHS[month - 1],
         months=[{"number": n, "name": daily.MONTHS[n - 1], "short": daily.MONTH_ABBR[n - 1]}
@@ -217,6 +222,7 @@ def read_passage(month, day):
         "user/read_passage.html",
         plan=plan,
         reading=reading,
+        **_reader_context(plan),
         sections=scripture.passage(reading),
         links=scripture.gateway_links(reading),
         month=month,
@@ -230,6 +236,157 @@ def read_passage(month, day):
         following=neighbours.get("following"),
         label=daily.label,
     )
+
+
+# ---------------------------------------------------------------------------
+# Following the plan: a reader's ticks, kept for them across devices
+# ---------------------------------------------------------------------------
+#
+# Anyone can follow the plan, church member or not, by giving a name and an
+# email address. There is no password and no passcode: the only thing kept is
+# which days have been ticked, so the email alone is enough to bring them up
+# on another phone or computer. A signed-in member needs none of this — their
+# ticks are filed under their account's email automatically.
+#
+# Somebody who never joins loses nothing: their ticks stay in their own
+# browser, as before, and are carried into their record if they join later.
+
+_READER_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+_TICK_KEY = re.compile(r"^(\d{1,2})-(\d{1,2})$")
+
+
+def current_reader(create=False):
+    """Whoever's ticks this visitor is keeping, or None.
+
+    A reader who joined with their email comes first; failing that, a
+    signed-in member, whose record is only made once they tick something.
+    """
+    reader_id = session.get("reader_id")
+    reader = db.session.get(PlanReader, reader_id) if reader_id else None
+    if reader:
+        return reader
+    session.pop("reader_id", None)
+
+    user = current_user()
+    if not user:
+        return None
+    reader = PlanReader.query.filter_by(email=user.email).first()
+    if not reader and create:
+        reader = PlanReader(name=user.name, email=user.email)
+        db.session.add(reader)
+        db.session.flush()
+    return reader
+
+
+def _read_keys(reader, plan):
+    """The days of this plan a reader has ticked, as "month-day" keys."""
+    if not reader or not plan:
+        return []
+    rows = PlanProgress.query.filter_by(reader_id=reader.id, resource_id=plan.id)
+    return sorted((f"{row.month}-{row.day}" for row in rows),
+                  key=lambda key: tuple(int(part) for part in key.split("-")))
+
+
+def _reader_context(plan):
+    """What the plan pages need to know about who is reading."""
+    reader = current_reader()
+    user = current_user()
+    joined = bool(session.get("reader_id") and reader)
+    return {
+        # Ticks go to the server for a joined reader or a signed-in member.
+        "synced": bool(reader or user),
+        "reader_name": reader.name if reader else (user.name if user else ""),
+        "reader_email": reader.email if reader else (user.email if user else ""),
+        "reader_joined": joined,          # joined by email, so can sign out of the plan
+        "read_keys": _read_keys(reader, plan),
+    }
+
+
+def _safe_next(target, fallback):
+    """Only ever send someone back to a page on this site."""
+    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        return target
+    return fallback
+
+
+@user_bp.post("/bible-plan/join")
+def join_plan():
+    """Join with a name and an email — or come back with the same email."""
+    back = _safe_next(request.form.get("next"), url_for("user.bible_plan"))
+    name = re.sub(r"\s+", " ", request.form.get("name", "")).strip()[:120]
+    email = request.form.get("email", "").strip().lower()[:160]
+
+    if not _READER_EMAIL.match(email):
+        flash("Please enter a valid email address to join the reading plan.", "error")
+        return redirect(url_for("user.bible_plan") + "#join")
+
+    reader = PlanReader.query.filter_by(email=email).first()
+    if reader:
+        greeting = f"Welcome back, {reader.name.split()[0]}. Your reading is up to date on this device."
+    elif not name:
+        flash("Please add your name as well — it is only needed the first time.", "error")
+        return redirect(url_for("user.bible_plan") + "#join")
+    else:
+        reader = PlanReader(name=name, email=email)
+        db.session.add(reader)
+        greeting = (f"You are in, {name.split()[0]}. Your reading is now saved — use this same "
+                    "email on any other phone or computer to carry on where you left off.")
+    reader.last_seen_at = datetime.utcnow()
+    db.session.commit()
+    session["reader_id"] = reader.id
+    session.permanent = True      # stay joined on this device between visits
+    flash(greeting, "success")
+    return redirect(back)
+
+
+@user_bp.post("/bible-plan/leave")
+def leave_plan():
+    """Stop keeping ticks under this email on this device. Nothing is deleted."""
+    session.pop("reader_id", None)
+    flash("You are signed out of the reading plan on this device. Your reading is still "
+          "saved — enter your email again to pick it back up.", "info")
+    return redirect(url_for("user.bible_plan"))
+
+
+@user_bp.post("/bible-plan/tick")
+def tick_plan():
+    """Mark days read or unread. Called by the page as boxes are ticked.
+
+    Takes {"days": ["1-1", "1-2"], "read": true} and answers with every day
+    now ticked, so the page can show exactly what is on record.
+    """
+    plan = active_plan()
+    reader = current_reader(create=True)
+    if not plan or not reader:
+        return jsonify(ok=False, error="not-joined"), 401
+
+    data = request.get_json(silent=True) or {}
+    days = data.get("days")
+    if not isinstance(days, list):
+        return jsonify(ok=False, error="bad-request"), 400
+    mark_read = bool(data.get("read", True))
+
+    wanted = set()
+    for key in days[:400]:
+        match = _TICK_KEY.match(str(key))
+        if match and daily.valid_day(int(match.group(1)), int(match.group(2))):
+            wanted.add((int(match.group(1)), int(match.group(2))))
+
+    existing = {(row.month, row.day): row for row in
+                PlanProgress.query.filter_by(reader_id=reader.id, resource_id=plan.id)}
+    for month, day in wanted:
+        if mark_read and (month, day) not in existing:
+            db.session.add(PlanProgress(reader_id=reader.id, resource_id=plan.id, month=month, day=day))
+        elif not mark_read and (month, day) in existing:
+            db.session.delete(existing[(month, day)])
+    reader.last_seen_at = datetime.utcnow()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # The same tick arrived twice at once (two tabs, a double tap). The
+        # day is recorded either way, so this is not an error to report.
+        db.session.rollback()
+    return jsonify(ok=True, read=_read_keys(reader, plan))
 
 
 def today_summary():

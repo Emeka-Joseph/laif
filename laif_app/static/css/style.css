@@ -2677,7 +2677,27 @@ a.day-cell.has:hover { background: var(--crimson); border-color: var(--crimson);
 
 /* ---------- A day's reading, written out ---------- */
 
-.chapter-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
+/* The chapter buttons stay pinned just under the menu for the whole of the
+   reading, in a single row that scrolls sideways if there are many. 70px is
+   the height the menu settles to once the page has been scrolled. */
+.chapter-jump {
+  position: sticky;
+  top: 70px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 26px;
+  padding: 12px 2px;
+  background: rgba(251, 248, 241, .95);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chapter-jump::-webkit-scrollbar { display: none; }
 .chapter-jump a {
   padding: 7px 14px;
   border: 1px solid var(--line);
@@ -2687,10 +2707,13 @@ a.day-cell.has:hover { background: var(--crimson); border-color: var(--crimson);
   font-weight: 600;
   color: var(--navy);
 }
+.chapter-jump a { flex: none; white-space: nowrap; transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease); }
 .chapter-jump a:hover { border-color: var(--crimson); color: var(--crimson); }
+.chapter-jump a.on, .chapter-jump a.on:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
 
 .scripture-text { max-width: 68ch; }
-.chapter { scroll-margin-top: 100px; }
+/* Clear of the menu and the pinned chapter row when jumped to. */
+.chapter { scroll-margin-top: 146px; }
 .chapter + .chapter { margin-top: 46px; padding-top: 38px; border-top: 1px solid var(--line); }
 .scripture-text .chapter h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; color: var(--navy); margin: 0 0 20px; }
 
@@ -2731,6 +2754,41 @@ a.plan-reading { color: var(--ink); }
 a.plan-reading:hover { color: var(--crimson); }
 .plan-today .btn { margin: 0 12px 12px 0; }
 .reading-card .btn.outline { margin-right: 6px; }
+
+/* ---------- Joining the reading plan ---------- */
+
+.plan-join {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+  padding: clamp(24px, 3.6vw, 40px);
+  margin-bottom: clamp(40px, 6vw, 64px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-md);
+  scroll-margin-top: 100px;
+}
+.plan-join h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 8px 0 12px; }
+.plan-join .intro { margin: 0 0 10px; }
+.plan-join-form label:first-of-type { margin-top: 0; }
+.plan-join-form .btn { margin-top: 20px; }
+.plan-join-form .dash-hint { margin-top: 12px; }
+
+.plan-progress form { margin: 8px 0 0; }
+.link-button.on-dark { color: #f4d9a8; font-size: .82rem; }
+.link-button.on-dark:hover { color: #fff; }
+.on-dark-link { color: #f4d9a8; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.on-dark-link:hover { color: #fff; }
+.plan-today .plan-progress p strong { color: #fff; }
+
+.plan-status { min-height: 1.3em; margin: 8px 0 0; font-size: .84rem; font-weight: 600; color: var(--green); }
+.plan-today .plan-status { color: #cfe5c2; }
+.plan-status.bad, .plan-today .plan-status.bad { color: #ffb4b4; }
+.work-detail-main .plan-status.bad { color: var(--crimson); }
+.tick-note { margin-top: 4px; }
+.table strong.plain { font-family: var(--body); letter-spacing: 0; font-weight: 600; }
 
 /* ---------- Responsive: the new pieces, and a pass over the old ---------- */
 
@@ -2781,6 +2839,7 @@ a.plan-reading:hover { color: var(--crimson); }
   .devotional-layout { grid-template-columns: minmax(0, 1fr); }
   .today-grid { grid-template-columns: 1fr; }
   .plan-today { grid-template-columns: 1fr; gap: 26px; }
+  .plan-join { grid-template-columns: minmax(0, 1fr); }
   .coverage { grid-template-columns: repeat(6, 1fr); }
   .inbox-row { grid-template-columns: minmax(0, 1fr) auto; }
   .inbox-text { grid-column: 1 / -1; grid-row: 2; }
@@ -2851,6 +2910,9 @@ a.plan-reading:hover { color: var(--crimson); }
   .plan-row .plan-tick span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .plan-tick.big { width: 100%; justify-content: center; }
   .plan-today .btn { width: 100%; margin-right: 0; }
+  .plan-join-form .btn { width: 100%; }
+  .chapter-jump { padding: 10px 0; }
+  .chapter-jump a { padding: 7px 12px; }
   .plan-tick.done-tick { width: 100%; justify-content: center; }
   .verses li { font-size: 1.08rem; padding-left: 2em; }
   .plan-tick input { width: 26px; height: 26px; }

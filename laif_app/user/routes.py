@@ -457,6 +457,11 @@ def login():
             return render_template("user/auth.html", mode="login")
         if user and user.active and user.check_password(request.form.get("password", "")):
             session["user_id"] = user.id
+            # A member's reading-plan ticks are filed under their own account,
+            # so a plan sign-in left on this device steps aside (and with it
+            # the long-lived cookie that sign-in uses).
+            session.pop("reader_id", None)
+            session.permanent = False
             landing = url_for("admin.dashboard") if user.role == "admin" else url_for("user.dashboard")
             return redirect(request.args.get("next") or landing)
         flash("Email or password not recognised.", "error")

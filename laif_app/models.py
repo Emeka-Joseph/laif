@@ -178,6 +178,41 @@ class BiblePlanDay(db.Model):
     )
 
 
+class PlanReader(db.Model):
+    """Someone following the Bible reading plan, member of the church or not.
+
+    Deliberately light: a name and an email address, with no password and no
+    passcode, because all it guards is which days a person has ticked off.
+    The email is what brings their ticks up on a second device.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(160), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_seen_at = db.Column(db.DateTime, nullable=True)
+
+
+class PlanProgress(db.Model):
+    """One day of the plan a reader has ticked as read."""
+
+    __table_args__ = (
+        db.UniqueConstraint("reader_id", "resource_id", "month", "day", name="uq_plan_progress_day"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    reader_id = db.Column(db.Integer, db.ForeignKey("plan_reader.id"), nullable=False, index=True)
+    # The plan the tick belongs to, so a new year's plan starts clean.
+    resource_id = db.Column(db.Integer, nullable=False, index=True)
+    month = db.Column(db.Integer, nullable=False)
+    day = db.Column(db.Integer, nullable=False)
+    read_at = db.Column(db.DateTime, default=datetime.utcnow)
+    reader = db.relationship(
+        "PlanReader",
+        backref=db.backref("progress", lazy=True, cascade="all, delete-orphan"),
+    )
+
+
 class Devotional(db.Model):
     """The devotional for one day of the year.
 
