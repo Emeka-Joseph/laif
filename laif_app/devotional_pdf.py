@@ -222,6 +222,115 @@ def plan(pages, month=0):
 
 
 # ---------------------------------------------------------------------------
+# The words on the page, for the Listen button
+# ---------------------------------------------------------------------------
+#
+# The browser also sends every line of each page in the order the PDF was
+# written — normally the order it is meant to be read, column by column —
+# with each line's text size and height on the page. That is enough to put
+# the lines back into paragraphs: a new paragraph starts where the text size
+# changes, where there is a gap, or where the text jumps back up the page to
+# a new column.
+
+# Words a letter-spaced heading ("M E M O RY V E R S E") is likely made of.
+_HEADING_WORDS = sorted({
+    "MEMORY", "VERSE", "VERSES", "WORD", "WORDS", "OF", "TRUTH", "PRAYER", "PRAYERS", "DECLARATION",
+    "DECLARATIONS", "CALL", "TO", "ACTION", "MESSAGE", "MAIN", "BIBLE", "TEXT", "TODAY'S", "TODAY’S",
+    "TODAY", "READING", "CONFESSION", "CONFESSIONS", "REFLECTION", "THOUGHT", "THOUGHTS", "FOR", "THE",
+    "DAY", "APPLICATION", "FURTHER", "KEY", "POINT", "POINTS", "LESSON", "LESSONS", "STUDY", "SCRIPTURE",
+    "PRAISE", "WORSHIP", "THANKSGIVING", "AFFIRMATION", "AFFIRMATIONS", "INSIGHT", "CHALLENGE",
+    "NUGGET", "GOLDEN", "TAKE", "AWAY", "TAKEAWAY", "HYMN", "SONG", "PROPHETIC", "DECREE", "DECREES",
+    "FOOD", "DAILY", "DEVOTIONAL", "QUOTE", "AND", "A", "IN", "MY", "YOUR", "HIS", "PRESENCE", "PERSONAL",
+    "BIBLE", "PLAN", "QUESTION", "QUESTIONS", "MEDITATION", "CONFESS", "DECLARE", "PRAY", "ACT", "NOTE",
+}, key=len, reverse=True)
+_SPACED_TOKEN = re.compile(r"^[A-Z’'&]{1,3}$")
+_MAX_SPOKEN = 20000
+
+
+def _unspace(line):
+    """ "WO R D O F TRU T H" -> "WORD OF TRUTH", when the letters are spaced out."""
+    tokens = line.split()
+    if len(tokens) < 3 or line != line.upper() or sum(1 for t in tokens if _SPACED_TOKEN.match(t)) < len(tokens) * 0.6:
+        return line
+    letters = "".join(tokens)
+    words, at = [], 0
+    while at < len(letters):
+        for word in _HEADING_WORDS:
+            if letters.startswith(word, at):
+                words.append(word)
+                at += len(word)
+                break
+        else:
+            return letters          # an unknown word: at least read it as one
+    return " ".join(words)
+
+
+def _tidy(line):
+    line = re.sub(r"\s*[✦✧★☆•●◆◇▪■|]+\s*", ", ", line)
+    line = re.sub(r"\bDAY\s+0*(\d+)\b", r"Day \1", line, flags=re.I)
+    line = re.sub(r"\s+", " ", line).strip(" ,")
+    return _unspace(line)
+
+
+def _is_heading(line):
+    letters = re.sub(r"[^A-Za-z]", "", line)
+    return (len(letters) >= 4 and line[:1].isalpha() and letters == letters.upper()
+            and len(line.split()) <= 6 and len(line) <= 48)
+
+
+def speech_from_lines(pages):
+    """The page's words as paragraphs, ready to be read aloud.
+
+    `pages` is a list (one per page) of lists of {"t": text, "s": size,
+    "y": height on the page}, in the PDF's own order. Returns plain text with
+    a blank line between paragraphs, or "" when there are no words.
+    """
+    paragraphs = []
+    for lines in pages or []:
+        current, previous = [], None
+        for raw in lines or []:
+            if not isinstance(raw, dict):
+                continue
+            text = _tidy(str(raw.get("t") or "")[:2000])
+            if not text or re.fullmatch(r"\d{1,4}", text):
+                continue                                     # empty, or a page number
+            try:
+                size = float(raw.get("s") or 0)
+                y = float(raw.get("y") or 0)
+            except (TypeError, ValueError):
+                size = y = 0.0
+            if current and current[-1].endswith("-") and text[:1].isdigit():
+                current[-1] += text                                    # "43:18-" + "19 (KJV)"
+                previous["y"] = y
+                continue
+            heading = _is_heading(text)
+            starts_new = previous is None or heading or previous["heading"]
+            if previous is not None and not starts_new:
+                tall = max(size, previous["size"], 1.0)
+                starts_new = (abs(size - previous["size"]) > 1.5      # a different kind of text
+                              or y > previous["y"] + 2               # back up the page: a new column
+                              or previous["y"] - y > tall * 1.9)     # a gap: a new paragraph
+            if starts_new and current:
+                paragraphs.append(current)
+                current = []
+            current.append(text)
+            previous = {"size": size, "y": y, "heading": heading}
+        if current:
+            paragraphs.append(current)
+
+    out = []
+    for lines in paragraphs:
+        paragraph = " ".join(lines)
+        paragraph = re.sub(r"(\w)- (\w)", r"\1\2", paragraph)          # a word broken at the line end
+        if _is_heading(paragraph):
+            paragraph = paragraph.capitalize()
+        if paragraph and paragraph[-1] not in ".!?:;,…\"”’)":
+            paragraph += "."
+        out.append(paragraph)
+    return "\n\n".join(out)[:_MAX_SPOKEN]
+
+
+# ---------------------------------------------------------------------------
 # A day that runs onto a second page
 # ---------------------------------------------------------------------------
 

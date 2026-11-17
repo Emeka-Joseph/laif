@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let doc = null;
   let fileName = "";
   let texts = [];
+  let spoken = [];          // every line of each page, for the Listen button
   let thumbs = [];
   let plan = null;
   let ready = false;        // every page read, so the plan can be asked for
@@ -96,6 +97,36 @@ document.addEventListener("DOMContentLoaded", () => {
       .filter(Boolean);
   };
 
+  // Every line in the order the PDF was written, which is normally the order
+  // it is read, column by column; with each line's text size and height on
+  // the page, so the server can put the lines back into paragraphs.
+  const streamLines = (content) => {
+    const lines = [];
+    let current = null;
+    const finish = () => {
+      if (current && current.t.trim()) {
+        lines.push({ t: current.t.replace(/\s+/g, " ").trim(), s: Math.round(current.s * 10) / 10, y: Math.round(current.y) });
+      }
+      current = null;
+    };
+    content.items.forEach((item) => {
+      if (item.str) {
+        const y = item.transform[5];
+        const near = Math.max(2, (item.height || 10) * 0.6);
+        if (current && current.t.trim() && Math.abs(y - current.y) > near) finish();
+        if (!current) current = { t: "", s: 0, y };
+        current.t += item.str;
+        current.s = Math.max(current.s, item.height || 0);
+      }
+      if (item.hasEOL) {
+        if (current) current.t += " ";
+        if (current && current.t.trim()) finish();
+      }
+    });
+    finish();
+    return lines;
+  };
+
   const draw = async (page, width, quality) => {
     const natural = page.getViewport({ scale: 1 });
     let scale = width / natural.width;
@@ -124,6 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
     plan = null;
     ready = false;
     texts = [];
+    spoken = [];
     thumbs = [];
     list.hidden = true;
     list.innerHTML = "";
@@ -180,11 +212,13 @@ document.addEventListener("DOMContentLoaded", () => {
         say(`Reading page ${number} of ${opened.numPages}…`);
         setProgress(number - 1, opened.numPages);
         const page = await opened.getPage(number);
-        const lines = linesOf(await page.getTextContent());
+        const content = await page.getTextContent();
+        const lines = linesOf(content);
         const drawn = await draw(page, THUMB_WIDTH, 0.72);
         page.cleanup();
         if (ticket !== reading) return;
         texts.push(lines.slice(0, TOP_LINES).join("\n"));
+        spoken.push(streamLines(content));
         thumbs.push({ src: drawn.canvas.toDataURL("image/jpeg", 0.72), width: drawn.canvas.width, height: drawn.canvas.height });
         drawn.canvas.width = drawn.canvas.height = 0;
       }
@@ -290,6 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
     body.append("scripture", day.scripture || "");
     body.append("source", fileName);
     body.append("pages", day.where);
+    body.append("spoken_lines", JSON.stringify(day.pages.map((index) => spoken[index] || [])));
     if (replaceBox.checked) body.append("replace", "1");
     for (const index of day.pages) {
       const page = await doc.getPage(index + 1);

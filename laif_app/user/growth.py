@@ -10,7 +10,7 @@ from datetime import datetime
 from flask import flash, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import IntegrityError
 
-from laif_app import daily, scripture
+from laif_app import daily, listen, scripture
 from laif_app.extensions import db
 from laif_app.helpers import current_user
 from laif_app.models import BiblePlanDay, Devotional, PlanProgress, PlanReader, Resource
@@ -115,13 +115,18 @@ def _show_devotional(month, day):
         "day": today.day if number == today.month else (1 if number > today.month else _last_day(number)),
     } for number in range(1, 13)]
 
+    entry = devotional_for(month, day)
+    weekday = today.strftime("%A") if is_today else ""
+    reading = reading_for(month, day)
     return render_template(
         "user/devotional.html",
-        entry=devotional_for(month, day),
+        entry=entry,
+        listen_script=listen.devotional_script(entry, daily.label(month, day), is_today, weekday),
+        listen_then=url_for("user.listen_reading", month=month, day=day) if reading else "",
         month=month,
         day=day,
         when=daily.label(month, day),
-        weekday=today.strftime("%A") if is_today else "",
+        weekday=weekday,
         year=today.year,
         day_number=daily.day_number(month, day),
         is_today=is_today,
@@ -131,7 +136,7 @@ def _show_devotional(month, day):
         strip=strip,
         months=months,
         month_name=daily.MONTHS[month - 1],
-        reading=reading_for(month, day),
+        reading=reading,
         label=daily.label,
     )
 
@@ -218,12 +223,14 @@ def read_passage(month, day):
                 neighbours[name] = when
                 break
 
+    sections = scripture.passage(reading)
     return render_template(
         "user/read_passage.html",
         plan=plan,
         reading=reading,
         **_reader_context(plan),
-        sections=scripture.passage(reading),
+        sections=sections,
+        listen_script=listen.reading_script(reading, daily.label(month, day), sections),
         links=scripture.gateway_links(reading),
         month=month,
         day=day,
@@ -236,6 +243,21 @@ def read_passage(month, day):
         following=neighbours.get("following"),
         label=daily.label,
     )
+
+
+@user_bp.route("/bible-plan/read/<int:month>/<int:day>/listen.json")
+def listen_reading(month, day):
+    """A day's reading as words to be read aloud.
+
+    The devotional page asks for this so that, with one tap, the Listen button
+    can go straight on from the devotional into the day's Bible reading.
+    """
+    plan = active_plan()
+    reading = reading_for(month, day) if plan and daily.valid_day(month, day) else None
+    script = listen.reading_script(reading, daily.label(month, day), scripture.passage(reading)) if reading else None
+    if not script:
+        return jsonify(ok=False), 404
+    return jsonify(ok=True, **script)
 
 
 # ---------------------------------------------------------------------------

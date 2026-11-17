@@ -12,6 +12,9 @@
       {% if entry and entry.scripture %} · {{ entry.scripture }}{% endif %}
     </p>
     <div class="hero-actions">
+      {% if listen_script %}
+        <button type="button" class="btn listen-start" data-listen-start hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Listen</button>
+      {% endif %}
       {% if previous %}
         <a class="btn outline" href="{{ url_for('user.devotional_day', month=previous[0], day=previous[1]) }}">← {{ label(previous[0], previous[1]) }}</a>
       {% endif %}
@@ -22,6 +25,12 @@
         <a class="btn outline" href="{{ url_for('user.devotional_day', month=following[0], day=following[1]) }}">{{ label(following[0], following[1]) }} →</a>
       {% endif %}
     </div>
+    {% if listen_script and listen_then %}
+      <label class="listen-then" data-listen-then-option hidden>
+        <input type="checkbox" data-listen-then checked>
+        Then go straight on to {{ "today’s" if is_today else "the day’s" }} Bible reading, {{ reading }}
+      </label>
+    {% endif %}
   </div>
 </section>
 
@@ -58,9 +67,9 @@
                 {% if text %}
                   {# A short line all in capitals — PRAYER, DECLARATION — is a heading. #}
                   {% if text == text.upper() and text|length < 48 and text != text.lower() %}
-                    <h3>{{ text|title }}</h3>
+                    <h3 id="devotional-line-{{ loop.index0 }}">{{ text|title }}</h3>
                   {% else %}
-                    <p>{{ text }}</p>
+                    <p id="devotional-line-{{ loop.index0 }}">{{ text }}</p>
                   {% endif %}
                 {% endif %}
               {% endfor %}
@@ -125,4 +134,10 @@
   </div>
 </section>
 
+{% include "user/_listen.html" %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if listen_script %}<script src="{{ url_for('static', filename='js/listen.js') }}"></script>{% endif %}
 {% endblock %}

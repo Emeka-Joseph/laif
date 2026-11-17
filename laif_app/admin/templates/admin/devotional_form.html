@@ -54,6 +54,12 @@
     </label>
     <p class="dash-hint" style="margin-top:8px">Optional when there is a picture, but worth adding: text is easier to read on a phone, and it lets people search and share.</p>
 
+    <details class="spoken-box" {% if value('spoken') %}open{% endif %}>
+      <summary>Words for the Listen button{% if value('spoken') %} — read off the PDF page{% endif %}</summary>
+      <textarea name="spoken" rows="12" placeholder="Filled in by itself when the day comes from the devotional PDF. Visitors who tap Listen hear these words; the text above is read instead when this is empty.">{{ value('spoken') }}</textarea>
+      <p class="dash-hint" style="margin-top:8px">Not shown on the page — only read aloud. Correct a word the voice gets wrong, or leave a blank line between paragraphs for a pause.</p>
+    </details>
+
     <div class="hero-actions" style="margin-top:24px">
       <button class="btn" type="submit">{{ "Save changes" if entry else "Save devotional" }}</button>
       <a class="btn outline" href="{{ url_for('admin.devotionals') }}">Cancel</a>

@@ -1,0 +1,35 @@
+{# The Listen player, shared by the devotional and the Bible reading pages.
+   `listen_script` is what is read (laif_app/listen.py); static/js/listen.js
+   speaks it with the visitor's own device voice. Hidden until the script
+   finds that the browser can speak. #}
+{% if listen_script %}
+<script type="application/json" id="listen-script">{{ listen_script|tojson }}</script>
+<div class="listen-bar" data-listen-bar hidden {% if listen_then %}data-then="{{ listen_then }}"{% endif %} role="region" aria-label="Reading aloud">
+  <div class="container listen-inner">
+    <div class="listen-controls">
+      <button type="button" class="listen-btn" data-listen-prev aria-label="Back a little">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg>
+      </button>
+      <button type="button" class="listen-btn main" data-listen-toggle aria-label="Pause">
+        <svg class="when-playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        <svg class="when-paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+      </button>
+      <button type="button" class="listen-btn" data-listen-next aria-label="Skip ahead">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM14.5 12 5 19V5z"/></svg>
+      </button>
+    </div>
+    <div class="listen-now">
+      <span class="listen-label" data-listen-label>Reading aloud</span>
+      <span class="listen-text" data-listen-text aria-live="off"></span>
+      <span class="listen-progress"><span data-listen-progress></span></span>
+    </div>
+    <div class="listen-options">
+      <button type="button" class="listen-speed" data-listen-speed aria-label="Reading speed">1×</button>
+      <select class="listen-voice" data-listen-voice aria-label="Voice"></select>
+      <button type="button" class="listen-btn small" data-listen-stop aria-label="Stop reading aloud">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}

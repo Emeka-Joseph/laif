@@ -8,6 +8,9 @@
     <div class="eyebrow">{{ "Today's reading" if is_today else "Bible reading" }} · {{ when }} · Day {{ day_number }}</div>
     <h1>{{ reading }}</h1>
     <div class="hero-actions">
+      {% if listen_script %}
+        <button type="button" class="btn listen-start" data-listen-start hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Listen</button>
+      {% endif %}
       {% if previous %}
         <a class="btn outline" href="{{ url_for('user.read_passage', month=previous[0], day=previous[1]) }}">← {{ label(previous[0], previous[1]) }}</a>
       {% endif %}
@@ -37,10 +40,10 @@
         <article class="scripture-text">
           {% for section in sections %}
             <section class="chapter" id="{{ section.anchor }}">
-              <h2>{{ section.heading }}</h2>
+              <h2 id="{{ section.anchor }}-title">{{ section.heading }}</h2>
               <ol class="verses">
                 {% for number, text in section.verses %}
-                  <li value="{{ number }}"><sup>{{ number }}</sup>{{ text }}</li>
+                  <li value="{{ number }}" id="{{ section.anchor }}-v{{ number }}"><sup>{{ number }}</sup>{{ text }}</li>
                 {% endfor %}
               </ol>
             </section>
@@ -99,4 +102,10 @@
   </div>
 </section>
 
+{% include "user/_listen.html" %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if listen_script %}<script src="{{ url_for('static', filename='js/listen.js') }}"></script>{% endif %}
 {% endblock %}

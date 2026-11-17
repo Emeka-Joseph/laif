@@ -6,6 +6,7 @@ public pages, the pastors on the About page, the contact inbox and the member
 export. Accounts, projects, bank accounts and gallery albums are in routes.py.
 """
 
+import json
 import os
 import random
 import re
@@ -898,6 +899,8 @@ def _read_devotional(entry, form, files):
     entry.title = form.get("title", "").strip()[:220]
     entry.scripture = form.get("scripture", "").strip()[:200]
     entry.body = body
+    if "spoken" in form:
+        entry.spoken = form.get("spoken", "").strip()[:20000] or None
     return None
 
 
@@ -1119,6 +1122,14 @@ def save_devotional_pdf_day():
         value = request.form.get(field, "").strip()[:limit]
         if value and (replacing or not getattr(entry, field)):
             setattr(entry, field, value)
+    # Every line of the page, for the Listen button.
+    try:
+        pages = json.loads(request.form.get("spoken_lines") or "[]")
+    except ValueError:
+        pages = []
+    spoken = devotional_pdf.speech_from_lines(pages if isinstance(pages, list) else [])
+    if spoken and (replacing or not entry.spoken):
+        entry.spoken = spoken
     db.session.commit()
     return jsonify(ok=True, status="replaced" if replacing else "added", label=daily.label(*when))
 

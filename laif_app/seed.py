@@ -1,5 +1,5 @@
 from flask import current_app
-from sqlalchemy import inspect, text
+from sqlalchemy import LargeBinary, Text, inspect, text
 
 from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS, RESOURCE_CATEGORIES
 from laif_app.extensions import db
@@ -94,12 +94,21 @@ def sync_columns():
                 continue
             column_type = column.type.compile(dialect)
             default = ""
+            fill = None
             if column.default is not None and not callable(getattr(column.default, "arg", None)):
-                default = f" DEFAULT {column.default.arg!r}"
+                if isinstance(column.type, (Text, LargeBinary)):
+                    # MySQL in strict mode refuses a DEFAULT on TEXT and BLOB
+                    # columns, and would stop the site starting. Add the column
+                    # bare and give the existing rows the value instead.
+                    fill = column.default.arg
+                else:
+                    default = f" DEFAULT {column.default.arg!r}"
             statement = (
                 f"ALTER TABLE {table.name} ADD COLUMN {column.name} {column_type} NULL{default}"
             )
             db.session.execute(text(statement))
+            if fill is not None:
+                db.session.execute(text(f"UPDATE {table.name} SET {column.name} = :value"), {"value": fill})
             db.session.commit()
 
 

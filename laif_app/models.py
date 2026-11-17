@@ -230,6 +230,10 @@ class Devotional(db.Model):
     body = db.Column(db.Text, default="")
     image = db.Column(db.String(255), default="")
     original_name = db.Column(db.String(255), default="")
+    # What the Listen button reads: the words on the devotional's page, read
+    # off the PDF when it was uploaded. Empty for a page that came as a
+    # photograph, which has no words to read.
+    spoken = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
