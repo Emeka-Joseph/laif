@@ -1160,6 +1160,10 @@ a.stat-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); b
   box-shadow: var(--shadow-sm);
 }
 
+/* The preview waits, hidden, until a picture is chosen. `display: grid`
+   above would otherwise beat the hidden attribute and show an empty frame. */
+.avatar-preview[hidden] { display: none; }
+
 .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
 
 .avatar-initials, .member-avatar span, .profile-avatar span {
