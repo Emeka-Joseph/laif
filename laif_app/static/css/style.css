@@ -2401,6 +2401,45 @@ a.day-cell.has:hover { background: var(--crimson); border-color: var(--crimson);
 .day-grid.public { gap: 6px; }
 .day-grid.public .day-cell { min-height: 34px; font-size: .82rem; }
 
+/* ---------- Devotional from a PDF (admin) ---------- */
+
+.pdf-status { margin: 16px 0 0; font-size: .95rem; line-height: 1.6; color: var(--ink); }
+.pdf-status:empty { display: none; }
+.pdf-status.error { color: var(--crimson); font-weight: 600; }
+.pdf-status small { display: block; margin-top: 4px; font-size: .86rem; color: var(--muted); }
+.pdf-actions { margin-top: 14px; }
+.pdf-actions .btn { margin: 0; }
+.pdf-days {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 4px 4px 4px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 18px 14px;
+  max-height: 760px;
+  overflow-y: auto;
+}
+.pdf-day { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: .8rem; line-height: 1.45; }
+.pdf-day img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sand);
+  box-shadow: var(--shadow-sm);
+}
+.pdf-day strong { font-family: var(--display); font-size: 1rem; font-weight: 500; color: var(--navy); }
+.pdf-day .pill { align-self: flex-start; padding: 3px 9px; font-size: .66rem; }
+.pdf-title { color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pdf-meta { color: var(--muted); overflow-wrap: anywhere; }
+.pdf-day.keep img, .pdf-day.out img { opacity: .45; }
+.pdf-day.out strong { color: var(--crimson); }
+.pill.add, .pill.done { background: rgba(76, 122, 46, .13); color: var(--green); }
+.pill.replace { background: rgba(194, 152, 74, .18); color: #8a6a24; }
+.pill.keep { background: var(--sand-deep); color: var(--muted); }
+.pill.out, .pill.failed { background: rgba(168, 31, 45, .1); color: var(--crimson); }
+
 /* ---------- Inbox ---------- */
 
 .inbox { list-style: none; margin: 0; padding: 0; }

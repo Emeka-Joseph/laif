@@ -8,7 +8,8 @@
     <h1>Daily devotional.</h1>
     <p>Each devotional is filed under its day of the year. The site shows the right one each morning on its own, and the same set comes round again next year.</p>
     <div class="hero-actions">
-      <a class="btn" href="#upload-pages">Upload pages</a>
+      <a class="btn" href="#from-pdf">Fill from a PDF</a>
+      <a class="btn outline" href="#upload-pages">Upload pictures</a>
       <a class="btn outline" href="{{ url_for('admin.new_devotional') }}">+ Add one day</a>
       <a class="btn outline" href="{{ url_for('user.devotional') }}">View today's</a>
     </div>
@@ -31,12 +32,66 @@
       </a>
     </div>
 
+    <!-- ---------- From the PDF ---------- -->
+    <div class="panel" id="from-pdf">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">The quickest way</div>
+          <h2>Fill a month from the devotional PDF</h2>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form data-devotional-pdf
+              data-library="{{ url_for('static', filename='vendor/pdfjs/pdf.min.js') }}"
+              data-worker="{{ url_for('static', filename='vendor/pdfjs/pdf.worker.min.js') }}"
+              data-plan="{{ url_for('admin.plan_devotional_pdf') }}"
+              data-day="{{ url_for('admin.save_devotional_pdf_day') }}"
+              data-done="{{ url_for('admin.finish_devotional_pdf') }}"
+              data-max-pages="{{ max_pdf_pages }}">
+          <label for="devotional-pdf">The devotional PDF — a month, or the whole year</label>
+          <input id="devotional-pdf" type="file" name="pdf" accept="application/pdf,.pdf" required>
+
+          <div class="field-grid" style="margin-top:6px">
+            <label>Put the pages into
+              <select name="month">
+                <option value="0" selected>The dates printed on the pages</option>
+                {% for name in month_names %}
+                  <option value="{{ loop.index }}">{{ name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <div>
+              <label class="check" style="margin-top:46px">
+                <input type="checkbox" name="replace" value="1">
+                Replace pages already uploaded for the same days
+              </label>
+            </div>
+          </div>
+
+          <p class="pdf-status" data-pdf-status role="status" aria-live="polite"></p>
+          <div class="progress" data-pdf-progress hidden><span style="width:0"></span></div>
+          <div class="pdf-actions">
+            <button class="btn" type="submit" data-pdf-fill disabled>Fill the days</button>
+          </div>
+          <ol class="pdf-days" data-pdf-days hidden></ol>
+
+          <div class="notice" style="margin-top:18px">
+            <strong>How it works.</strong>
+            Choose the PDF and this page reads it at once — nothing is saved yet. Each page goes to the date printed at its top, so “DAY 001 · January 1” goes to 1 January, and a day that runs onto a second page keeps both, one under the other.
+            You will see every page with the day it is going to; then click <em>Fill</em>. Each day keeps a picture of its page exactly as it looks in the PDF, and its title and Bible text are read off the top.
+            <br><br>
+            To put one month's pages on another month — to try them out, say — choose that month above. The pages keep their day numbers, and a day the month does not have, like 31 November, is left out.
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- ---------- Upload many ---------- -->
     <div class="panel" id="upload-pages">
       <div class="panel-head">
         <div>
-          <div class="eyebrow">The quick way</div>
-          <h2>Upload a run of pages</h2>
+          <div class="eyebrow">Or, from pictures</div>
+          <h2>Upload a run of page pictures</h2>
         </div>
       </div>
       <div class="panel-body">
@@ -124,4 +179,8 @@
   </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/devotional-pdf.js') }}"></script>
 {% endblock %}

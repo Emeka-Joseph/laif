@@ -11,7 +11,7 @@ import random
 import re
 from datetime import datetime
 
-from flask import Response, flash, redirect, render_template, request, url_for
+from flask import Response, flash, jsonify, redirect, render_template, request, url_for
 
 from config import (
     MAX_DEVOTIONAL_BATCH,
@@ -19,7 +19,7 @@ from config import (
     SITE_IMAGE_SLOTS,
     UPLOAD_DIR,
 )
-from laif_app import bibleplan, daily, xlsx
+from laif_app import bibleplan, daily, devotional_pdf, xlsx
 from laif_app.admin import admin_bp
 from laif_app.extensions import db
 from laif_app.helpers import (
@@ -851,6 +851,7 @@ def devotionals():
         todays=Devotional.query.filter_by(month=today.month, day=today.day).first(),
         month_names=daily.MONTHS,
         max_batch=MAX_DEVOTIONAL_BATCH,
+        max_pdf_pages=MAX_PDF_PAGES,
     )
 
 
@@ -1036,6 +1037,130 @@ def upload_devotional_pages():
         flash("Nothing was uploaded.", "info")
     anchor = f"#month-{first[0]}" if first else ""
     return redirect(url_for("admin.devotionals") + anchor)
+
+
+# A devotional book as a PDF. The admin's browser draws each page as a
+# picture (static/js/devotional-pdf.js); the server only plans where the pages
+# go, then files the pictures one day at a time. See laif_app/devotional_pdf.py.
+
+MAX_PDF_PAGES = 400        # a year and a little over: covers, introductions
+MAX_PAGES_PER_DAY = 4      # a day that runs onto more pages than this is not a day
+
+
+@admin_bp.post("/devotionals/pdf/plan")
+@admin_required
+def plan_devotional_pdf():
+    """Where each page of the PDF will go, before anything is uploaded.
+
+    Takes {"pages": [text of each page], "month": 0-12, "replace": bool}.
+    """
+    data = request.get_json(silent=True) or {}
+    pages = data.get("pages")
+    try:
+        month = int(data.get("month") or 0)
+    except (TypeError, ValueError):
+        month = -1
+    if not isinstance(pages, list) or not pages or not 0 <= month <= 12:
+        return jsonify(ok=False, error="Nothing could be read from that file."), 400
+    if len(pages) > MAX_PDF_PAGES:
+        return jsonify(ok=False, error=f"That PDF has {len(pages)} pages. Please upload up to "
+                                       f"{MAX_PDF_PAGES} at a time — a month, or a year."), 400
+
+    result = devotional_pdf.plan([str(page or "")[:4000] for page in pages], month)
+    if result["error"]:
+        return jsonify(ok=False, error=result["error"])
+
+    replace = bool(data.get("replace"))
+    have = {(entry.month, entry.day) for entry in Devotional.query.filter(Devotional.image != "")}
+    for day in result["days"]:
+        taken = (day["month"], day["day"]) in have
+        day["action"] = ("replace" if replace else "keep") if taken else "add"
+    return jsonify(ok=True, **result)
+
+
+@admin_bp.post("/devotionals/pdf/day")
+@admin_required
+def save_devotional_pdf_day():
+    """File one day's page picture(s), drawn from the PDF by the browser."""
+    when = _read_day(request.form)
+    uploads = [f for f in request.files.getlist("page") if f and f.filename]
+    if not when or not uploads or len(uploads) > MAX_PAGES_PER_DAY:
+        return jsonify(ok=False, error="That page did not arrive whole."), 400
+
+    entry = Devotional.query.filter_by(month=when[0], day=when[1]).first()
+    replacing = bool(entry and entry.image)
+    if replacing and not request.form.get("replace"):
+        return jsonify(ok=True, status="kept", label=daily.label(*when))
+
+    # Stacked pages are saved ready for the web, and left at full size: the
+    # usual shrink to 2400px tall would make two pages' text too small to read.
+    stitched = None
+    if len(uploads) > 1:
+        stitched = devotional_pdf.stitch([upload.stream for upload in uploads], UPLOAD_DIR)
+    if stitched:
+        filename = stitched
+    else:
+        _, filename, error = save_media(uploads[0], kinds=("image",))
+        if error:
+            return jsonify(ok=False, error=error), 400
+
+    if entry:
+        delete_upload(entry.image)
+    else:
+        entry = Devotional(month=when[0], day=when[1])
+        db.session.add(entry)
+    source = request.form.get("source", "").strip() or "PDF"
+    pages = request.form.get("pages", "").strip()
+    entry.image = filename
+    entry.original_name = (f"{source} — {pages}" if pages else source)[:255]
+    # The words read off the page fill in what is blank, or replace what came
+    # from the old page; a title typed in by hand on a text-only day is kept.
+    for field, limit in (("title", 220), ("scripture", 200)):
+        value = request.form.get(field, "").strip()[:limit]
+        if value and (replacing or not getattr(entry, field)):
+            setattr(entry, field, value)
+    db.session.commit()
+    return jsonify(ok=True, status="replaced" if replacing else "added", label=daily.label(*when))
+
+
+@admin_bp.post("/devotionals/pdf/done")
+@admin_required
+def finish_devotional_pdf():
+    """Report a finished PDF upload, and send the admin back to the calendar."""
+    data = request.get_json(silent=True) or {}
+
+    def count(key):
+        try:
+            return max(0, int(data.get(key) or 0))
+        except (TypeError, ValueError):
+            return 0
+
+    added, replaced, kept, failed = count("added"), count("replaced"), count("kept"), count("failed")
+    span = str(data.get("span") or "")[:80]
+    source = str(data.get("source") or "the PDF")[:120]
+    if added or replaced:
+        parts = []
+        if added:
+            parts.append(f"{_plural(added, 'day')} filled")
+        if replaced:
+            parts.append(f"{_plural(replaced, 'day')} replaced")
+        flash(f"{' and '.join(parts)} from {source}{', ' + span if span else ''}. "
+              "Each day's page is a picture of the PDF page — open any day below to check it.", "success")
+    if kept:
+        flash(f"{_plural(kept, 'day')} already had a page and "
+              f"{'was' if kept == 1 else 'were'} left as {'it was' if kept == 1 else 'they were'}. "
+              "Tick “replace” to overwrite them.", "info")
+    if failed:
+        flash(f"{_plural(failed, 'day')} could not be saved. Choose the PDF again to retry — "
+              "the days already done can be kept.", "error")
+    if not (added or replaced or kept or failed):
+        flash("Nothing was uploaded.", "info")
+    try:
+        month = int(data.get("month") or 0)
+    except (TypeError, ValueError):
+        month = 0
+    anchor = f"#month-{month}" if 1 <= month <= 12 else ""
+    return jsonify(ok=True, redirect=url_for("admin.devotionals") + anchor)
 
 
 # ---------------------------------------------------------------------------
