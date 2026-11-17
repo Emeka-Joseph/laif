@@ -38,6 +38,11 @@
         <span class="stat-label">Unused invitation codes</span>
         <span class="stat-more">Generate →</span>
       </a>
+      <a class="stat-tile" href="{{ url_for('admin.branches') }}">
+        <span class="stat-value">{{ stats.branches }}</span>
+        <span class="stat-label">Branches on the website{% if stats.branches_hidden %} · {{ stats.branches_hidden }} hidden{% endif %}</span>
+        <span class="stat-more">Manage →</span>
+      </a>
       <a class="stat-tile {% if stats.unread %}warn{% endif %}" href="{{ url_for('admin.messages') }}">
         <span class="stat-value">{{ stats.unread }}</span>
         <span class="stat-label">Unread messages · {{ stats.messages }} in all</span>

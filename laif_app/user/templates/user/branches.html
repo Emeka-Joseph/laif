@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Branches · LAIF Community{% endblock %}
+{% block description %}Find a LAIF Church branch near you — addresses, contacts, service times and special programmes.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">One family, many places</div>
+    <h1>Our branches.</h1>
+    <p>Wherever you are, there is a LAIF family to worship with. Choose a branch to see where it meets, when its services are and what is coming up.</p>
+    {% if current_user and current_user.role == 'admin' %}
+      <div class="hero-actions"><a class="btn outline" href="{{ url_for('admin.branches') }}">Manage branches</a></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {% if rows %}
+      <div class="work-grid branch-grid">
+        {% for row in rows %}
+          {% set branch = row.branch %}
+          <a class="work-card branch-card" href="{{ url_for('user.branch_detail', branch_id=branch.id, slug=branch.slug) }}">
+            <div class="work-card-media">
+              {% if branch.photo %}
+                <img src="{{ image_url(branch.photo) }}" alt="{{ branch.name }}" loading="lazy" decoding="async">
+              {% else %}
+                <span class="branch-face"><b>{{ branch.initials }}</b><i>{{ branch.country or branch.city }}</i></span>
+              {% endif %}
+              {% if branch.is_headquarters %}<span class="work-count project-flag urgent">Headquarters</span>{% endif %}
+            </div>
+            <div class="work-card-body">
+              {% if branch.location %}<div class="tag">{{ branch.location }}</div>{% endif %}
+              <h3>{{ branch.name }}</h3>
+              {% if branch.pastor %}<p class="work-meta branch-pastor">{{ branch.pastor }}</p>{% endif %}
+              {% if branch.services %}
+                <ul class="branch-times">
+                  {% for service in branch.services[:3] %}
+                    <li><strong>{{ service.day or service.name }}</strong>{% if service.time %} · {{ service.time }}{% endif %}{% if service.day %} <span>{{ service.name }}</span>{% endif %}</li>
+                  {% endfor %}
+                  {% if branch.services|length > 3 %}<li class="more">+ {{ branch.services|length - 3 }} more</li>{% endif %}
+                </ul>
+              {% endif %}
+              {% if row.upcoming %}
+                <p class="branch-next">Next: <strong>{{ row.upcoming[0].title }}</strong> · {{ row.upcoming[0].when }}</p>
+              {% endif %}
+              <span class="member-meta">Visit this branch →</span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="notice">Details of our branches are on their way. In the meantime, <a href="{{ url_for('user.contact') }}">get in touch</a> and we will point you to the nearest one.</div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}

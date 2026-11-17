@@ -5,6 +5,8 @@ from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS, RESOURCE_CATEGORIES
 from laif_app.extensions import db
 from laif_app.models import (
     BankAccount,
+    Branch,
+    BranchService,
     Pastor,
     PortfolioItem,
     PortfolioWork,
@@ -214,6 +216,42 @@ def seed_pastors():
     db.session.commit()
 
 
+def seed_branches():
+    """Start the Branches page with what the site already says.
+
+    Kuwait gets the address, contacts and service times already published on
+    the home and contact pages. The headquarters, Ghana and the USA, which the
+    About page names, are added hidden, with only their country, for the
+    office to complete and switch on — no details are made up for them.
+    """
+    if not _once("branches") or Branch.query.first():
+        return
+    kuwait = Branch(
+        name="LAIF Kuwait", city="Kuwait City", country="Kuwait",
+        address="National Evangelical Church Kuwait (NECK) Compound",
+        phone="+965 6633 2846", whatsapp="+965 6633 2846", email="laifoffice2020@gmail.com",
+        pastor="Bishop Dr. Jonathan Njoku & Pastor Dr. Zinny Njoku",
+        about=("Worship services in Kuwait are held at the NECK Compound, Kuwait City, within the "
+               "framework of Kuwait's laws.\nCall or SMS +965 6633 2846 to register for a training class, "
+               "or to let us know you are coming — someone from the welcome team will look out for you."),
+        is_active=True, position=1,
+    )
+    kuwait.services = [
+        BranchService(name="First Service", day="Friday", time="8:30 AM", venue="Fellowship Hall", position=0),
+        BranchService(name="Second Service", day="Friday", time="9:00 AM", venue="Hall of Love", position=1),
+        BranchService(name="Shiloh Hour", day="Friday", time="", venue="Hall of Faith", position=2),
+        BranchService(name="Sunday Celebration Service", day="Sunday", time="7:30 AM", venue="Hall of Faith", position=3),
+    ]
+    db.session.add_all([
+        Branch(name="LAIF Headquarters", city="Imo State", country="Nigeria",
+               is_headquarters=True, is_active=False, position=0),
+        kuwait,
+        Branch(name="LAIF Ghana", country="Ghana", is_active=False, position=2),
+        Branch(name="LAIF USA", country="United States of America", is_active=False, position=3),
+    ])
+    db.session.commit()
+
+
 def backfill_project_photos():
     """Give each project's single cover picture a place in its new gallery."""
     changed = False
@@ -234,6 +272,7 @@ def seed():
     seed_resource_categories()
     seed_site_images()
     seed_pastors()
+    seed_branches()
     backfill_project_photos()
     if not User.query.filter_by(role="admin").first():
         admin_user = User(

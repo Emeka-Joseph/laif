@@ -28,6 +28,7 @@ from laif_app.helpers import (
 from laif_app.models import (
     AccessCode,
     BankAccount,
+    Branch,
     CellGroup,
     Comment,
     ContactMessage,
@@ -91,6 +92,8 @@ def dashboard():
             "unread": ContactMessage.query.filter(ContactMessage.read_at.is_(None)).count(),
             "devotionals": Devotional.query.count(),
             "projects": Project.query.filter_by(status="active").count(),
+            "branches": Branch.query.filter(Branch.is_active.isnot(False)).count(),
+            "branches_hidden": Branch.query.filter(Branch.is_active.is_(False)).count(),
             "albums": GalleryAlbum.query.count(),
             "suspended": User.query.filter_by(is_active=False).count(),
         },

@@ -163,18 +163,36 @@ document.addEventListener("DOMContentLoaded", () => {
     if (limit < 2) return;
     add.hidden = false;
 
+    const clear = (row) => {
+      row.querySelectorAll("input, textarea").forEach((input) => {
+        input.value = "";
+        input.removeAttribute("required");
+      });
+      row.querySelectorAll("select").forEach((select) => { select.selectedIndex = 0; });
+    };
+
     add.addEventListener("click", () => {
       const rows = group.querySelectorAll(".repeat-row");
       if (rows.length >= limit) return;
       const row = first.cloneNode(true);
-      row.querySelectorAll("input").forEach((input) => {
-        input.value = "";
-        input.removeAttribute("required");
-      });
+      clear(row);
       rows[rows.length - 1].after(row);
       if (rows.length + 1 >= limit) add.hidden = true;
       const focusTarget = row.querySelector("input");
       if (focusTarget) focusTarget.focus();
+    });
+
+    // A row's own remove button takes it out; the last row is emptied
+    // instead, so there is always one to type into. With JS off the
+    // buttons stay hidden and an emptied row is simply ignored on save.
+    group.querySelectorAll("[data-repeat-remove]").forEach((button) => { button.hidden = false; });
+    group.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-repeat-remove]");
+      if (!button) return;
+      const row = button.closest(".repeat-row");
+      if (group.querySelectorAll(".repeat-row").length > 1) row.remove();
+      else clear(row);
+      add.hidden = false;
     });
   });
 

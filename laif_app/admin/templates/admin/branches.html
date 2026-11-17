@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Branches · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Branches.</h1>
+    <p>Each branch's address, contacts, services and special programmes, as visitors see them on the Branches page. Change anything at any time — it is live as soon as you save.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.new_branch') }}">+ Create a branch</a>
+      <a class="btn outline" href="{{ url_for('user.branches') }}" target="_blank" rel="noopener">View the Branches page</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">In the order shown</div>
+          <h2>{{ rows|length }} branch{{ '' if rows|length == 1 else 'es' }}</h2>
+        </div>
+        <a class="btn outline small" href="{{ url_for('admin.new_branch') }}">+ Create a branch</a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Branch</th><th>Services</th><th>Upcoming programmes</th><th>On the website</th><th>Order</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+              {% set branch = row.branch %}
+              <tr>
+                <td>
+                  <a class="thumb-row" href="{{ url_for('admin.edit_branch', branch_id=branch.id) }}">
+                    {% if branch.photo %}
+                      <img class="thumb" src="{{ image_url(branch.photo) }}" alt="" loading="lazy">
+                    {% else %}
+                      <span class="thumb empty">{{ branch.initials }}</span>
+                    {% endif %}
+                    <span>{{ branch.name }}</span>
+                  </a>
+                  <div class="cell-sub">
+                    {{ branch.location or 'No city or country yet' }}
+                    {% if branch.is_headquarters %} · <strong class="plain">Headquarters</strong>{% endif %}
+                  </div>
+                </td>
+                <td>{{ branch.services|length }}</td>
+                <td>{{ row.upcoming }}</td>
+                <td>
+                  {% if branch.is_active %}<span class="pill active">Shown</span>
+                  {% else %}<span class="pill paused">Hidden</span>{% endif %}
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <form method="post" action="{{ url_for('admin.move_branch', branch_id=branch.id) }}">
+                      <input type="hidden" name="direction" value="up">
+                      <button class="btn outline small" type="submit" {% if loop.first %}disabled{% endif %} aria-label="Move {{ branch.name }} up">↑</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.move_branch', branch_id=branch.id) }}">
+                      <input type="hidden" name="direction" value="down">
+                      <button class="btn outline small" type="submit" {% if loop.last %}disabled{% endif %} aria-label="Move {{ branch.name }} down">↓</button>
+                    </form>
+                  </div>
+                </td>
+                <td class="right">
+                  <div class="row-actions">
+                    <a class="btn outline small" href="{{ url_for('admin.edit_branch', branch_id=branch.id) }}">Edit</a>
+                    <a class="btn outline small" href="{{ url_for('user.branch_detail', branch_id=branch.id, slug=branch.slug) }}" target="_blank" rel="noopener">{{ 'View' if branch.is_active else 'Preview' }}</a>
+                    <button class="btn small danger" type="submit" form="drop-branch-{{ branch.id }}">Delete</button>
+                  </div>
+                  <form id="drop-branch-{{ branch.id }}" method="post"
+                        action="{{ url_for('admin.delete_branch', branch_id=branch.id) }}"
+                        onsubmit="return confirm('Delete {{ branch.name }} with all its services and programmes? This cannot be undone. To take it off the website for now, untick “Show on the website” instead.')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="empty">No branches yet. <a href="{{ url_for('admin.new_branch') }}">Create the first one.</a></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="panel-foot">A hidden branch stays off the website until you tick “Show on the website” on its page — useful while its details are still being gathered.</p>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

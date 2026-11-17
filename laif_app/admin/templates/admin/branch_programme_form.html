@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ programme.title }} · {{ branch.name }} · LAIF Admin{% endblock %}
+{% block content %}
+
+<div class="form-wrap wide">
+  <div class="eyebrow">{{ branch.name }} · Special programme</div>
+  <h2>Edit “{{ programme.title }}”</h2>
+
+  <form method="post" enctype="multipart/form-data">
+    {% include "admin/_programme_fields.html" %}
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn" type="submit">Save changes</button>
+      <a class="btn outline" href="{{ url_for('admin.edit_branch', branch_id=branch.id) }}#programmes">Cancel</a>
+    </div>
+  </form>
+
+  <hr class="rule">
+  <form method="post" action="{{ url_for('admin.delete_branch_programme', programme_id=programme.id) }}"
+        onsubmit="return confirm('Remove “{{ programme.title }}”?')">
+    <button class="btn small danger" type="submit" style="margin-top:0">Remove this programme</button>
+  </form>
+</div>
+
+{% endblock %}

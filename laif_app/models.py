@@ -1,5 +1,7 @@
 import json
+import re
 from datetime import datetime
+from urllib.parse import quote_plus
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -476,6 +478,133 @@ class Project(db.Model):
         if not self.target:
             return None
         return max(0, float(self.target) - float(self.raised or 0))
+
+
+class Branch(db.Model):
+    """One of the church's branches, with everything a visitor needs to find it.
+
+    Its weekly services and its special programmes hang off it; all of it is
+    kept up to date by the office from the admin panel. A branch that is not
+    `is_active` stays off the public pages, which lets the office prepare one
+    before it is announced.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(160), nullable=False)
+    city = db.Column(db.String(120), default="")
+    country = db.Column(db.String(120), default="")
+    address = db.Column(db.Text, default="")
+    map_link = db.Column(db.String(500), default="")
+    phone = db.Column(db.String(60), default="")
+    whatsapp = db.Column(db.String(60), default="")
+    email = db.Column(db.String(160), default="")
+    pastor = db.Column(db.String(200), default="")
+    about = db.Column(db.Text, default="")
+    photo = db.Column(db.String(255), default="")
+    is_headquarters = db.Column(db.Boolean, default=False)
+    is_active = db.Column(db.Boolean, default=True)
+    position = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    @property
+    def slug(self):
+        """The readable part of the branch's web address, e.g. "laif-kuwait"."""
+        return re.sub(r"[^a-z0-9]+", "-", (self.name or "").lower()).strip("-") or "branch"
+
+    @property
+    def location(self):
+        return ", ".join(part for part in (self.city, self.country) if part)
+
+    @property
+    def map_url(self):
+        """Directions: the admin's own map link, else a search for the address."""
+        if self.map_link:
+            return self.map_link
+        place = ", ".join(part for part in (self.address, self.city, self.country) if part)
+        if not place:
+            return ""
+        return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(re.sub(r"\s+", " ", place))
+
+    @property
+    def whatsapp_url(self):
+        digits = re.sub(r"\D", "", self.whatsapp or "")
+        return f"https://wa.me/{digits}" if len(digits) >= 7 else ""
+
+    @property
+    def phone_link(self):
+        """The number as a tel: link wants it — digits and a leading plus."""
+        number = re.sub(r"[^\d+]", "", self.phone or "")
+        return number if len(re.sub(r"\D", "", number)) >= 5 else ""
+
+    @property
+    def initials(self):
+        words = [w for w in re.findall(r"[A-Za-z]+", self.name or "") if w.lower() not in {"laif", "the", "of", "branch", "church"}]
+        return "".join(w[0] for w in words[:2]).upper() or "L"
+
+    def upcoming_programmes(self, today):
+        """Programmes that have not finished yet, soonest first."""
+        return sorted((p for p in self.programmes if not p.is_past(today)),
+                      key=lambda p: (p.starts_on, p.id))
+
+
+class BranchService(db.Model):
+    """A regular meeting at a branch: "Sunday Service, Sunday, 7:30 AM"."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=False)
+    name = db.Column(db.String(160), nullable=False)
+    day = db.Column(db.String(80), default="")      # "Sunday", "Every Friday", "First Saturday"
+    time = db.Column(db.String(80), default="")     # "7:30 AM – 10:00 AM"
+    venue = db.Column(db.String(160), default="")   # "Hall of Faith"
+    position = db.Column(db.Integer, default=0)
+    branch = db.relationship(
+        "Branch",
+        backref=db.backref("services", lazy=True, order_by="BranchService.position",
+                           cascade="all, delete-orphan"),
+    )
+
+
+class BranchProgramme(db.Model):
+    """A special programme at a branch — a convention, a crusade, a retreat."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    starts_on = db.Column(db.Date, nullable=False)
+    ends_on = db.Column(db.Date, nullable=True)     # blank for a one-day programme
+    time = db.Column(db.String(80), default="")
+    venue = db.Column(db.String(160), default="")
+    description = db.Column(db.Text, default="")
+    image = db.Column(db.String(255), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    branch = db.relationship(
+        "Branch",
+        backref=db.backref("programmes", lazy=True, order_by="BranchProgramme.starts_on",
+                           cascade="all, delete-orphan"),
+    )
+
+    @property
+    def last_day(self):
+        return self.ends_on or self.starts_on
+
+    def is_past(self, today):
+        return self.last_day < today
+
+    def is_on(self, today):
+        return self.starts_on <= today <= self.last_day
+
+    @property
+    def when(self):
+        """The dates, written the short way: "20 – 22 Nov 2026"."""
+        start, end = self.starts_on, self.ends_on
+        if not end or end == start:
+            return f"{start:%a} {start.day} {start:%b %Y}"
+        if (start.year, start.month) == (end.year, end.month):
+            return f"{start.day} – {end.day} {end:%b %Y}"
+        if start.year == end.year:
+            return f"{start.day} {start:%b} – {end.day} {end:%b %Y}"
+        return f"{start.day} {start:%b %Y} – {end.day} {end:%b %Y}"
 
 
 class ProjectImage(db.Model):

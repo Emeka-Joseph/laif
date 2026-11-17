@@ -4,3 +4,4 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin", template_folder="te
 
 from laif_app.admin import routes  # noqa: E402,F401
 from laif_app.admin import content  # noqa: E402,F401
+from laif_app.admin import branches  # noqa: E402,F401

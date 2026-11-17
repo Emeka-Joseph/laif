@@ -1,0 +1,26 @@
+{# The fields of a special programme, shared by the add and edit forms.
+   Expects `programme` (None when adding) and `today`. #}
+<label>Title<input name="title" value="{{ programme.title if programme else '' }}" required maxlength="200" placeholder="e.g. Annual Convention 2026"></label>
+<div class="field-grid">
+  <label>Starts on<input name="starts_on" type="date" required value="{{ programme.starts_on.isoformat() if programme else today.isoformat() }}"></label>
+  <label>Ends on (if more than one day)<input name="ends_on" type="date" value="{{ programme.ends_on.isoformat() if programme and programme.ends_on else '' }}"></label>
+  <label>Time<input name="time" value="{{ programme.time if programme else '' }}" maxlength="80" placeholder="e.g. 6:00 PM daily"></label>
+  <label>Venue<input name="venue" value="{{ programme.venue if programme else '' }}" maxlength="160" placeholder="e.g. Hall of Love"></label>
+</div>
+<label>Details
+  <textarea name="description" rows="5" placeholder="What it is, who is ministering, anything people should bring or know.">{{ programme.description if programme else '' }}</textarea>
+</label>
+<label for="programme-image-{{ programme.id if programme else 'new' }}">Flyer or picture (optional)</label>
+<input id="programme-image-{{ programme.id if programme else 'new' }}" type="file" name="image" accept="image/*"
+       data-preview="programme-preview-{{ programme.id if programme else 'new' }}">
+{% if programme and programme.image %}
+  <div class="avatar-row">
+    <img id="programme-preview-{{ programme.id }}" class="avatar-preview page" src="{{ image_url(programme.image) }}" alt="Current picture">
+    <div>
+      <p class="dash-hint">The current picture. Choose a new file above to replace it.</p>
+      <label class="check"><input type="checkbox" name="remove_image" value="1"> Remove the picture</label>
+    </div>
+  </div>
+{% else %}
+  <img id="programme-preview-{{ programme.id if programme else 'new' }}" class="avatar-preview page" hidden alt="Chosen picture" style="margin-top:12px">
+{% endif %}
