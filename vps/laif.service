@@ -1,6 +1,9 @@
 # systemd service: keeps the site running, starts it when the server boots,
 # and restarts it if it ever stops. Copy to /etc/systemd/system/laif.service
 # (DEPLOY-VPS.md, step 7).
+#
+# Gunicorn is started through the virtualenv's python (a link to the system's
+# own /usr/bin/python3), which SELinux on AlmaLinux lets systemd run.
 
 [Unit]
 Description=LAIF Community website (Gunicorn)
@@ -12,7 +15,7 @@ User=laif
 Group=laif
 WorkingDirectory=/srv/laif
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/srv/laif/venv/bin/gunicorn --config /srv/laif/vps/gunicorn.conf.py app:application
+ExecStart=/srv/laif/venv/bin/python -m gunicorn --config /srv/laif/vps/gunicorn.conf.py app:application
 ExecReload=/bin/kill -s HUP $MAINPID
 Restart=always
 RestartSec=5

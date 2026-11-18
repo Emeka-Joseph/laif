@@ -16,8 +16,12 @@ mysqldump --single-transaction --routines laifdb | gzip > "$DEST/laifdb-$STAMP.s
 # Uploaded pictures, devotional pages and resources.
 tar -czf "$DEST/uploads-$STAMP.tar.gz" -C /srv/laif/laif_app/static uploads
 
-# The settings file, so the server can be rebuilt exactly.
-cp /srv/laif/local_settings.py "$DEST/local_settings-$STAMP.py"
-chmod 600 "$DEST"/local_settings-*.py
+# The settings file(s), so the server can be rebuilt exactly. Readable by
+# root only: they hold the passwords.
+for name in local_settings.py .env; do
+    if [ -f "/srv/laif/$name" ]; then
+        install -m 600 "/srv/laif/$name" "$DEST/settings-$STAMP-$name"
+    fi
+done
 
 find "$DEST" -type f -mtime +14 -delete
