@@ -3156,16 +3156,29 @@ a.plan-reading:hover { color: var(--crimson); }
   font: 600 .95rem/1 var(--body);
   cursor: pointer;
 }
-.listen-voice {
+/* The site's form rules turn a focused select white; in the dark bar that
+   left white words on white. Pinned here for every state, and the list that
+   drops open is drawn dark too (color-scheme), with its options spelled out
+   for browsers that ignore that. */
+.listen-bar .listen-voice,
+.listen-bar .listen-voice:focus,
+.listen-bar .listen-voice:hover {
+  width: auto;
   max-width: 190px;
   height: 44px;
+  margin: 0;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .22);
-  background: var(--navy-deep);
+  border: 1px solid rgba(255, 255, 255, .28);
+  background-color: #13263b;
   color: #fff;
+  color-scheme: dark;
   padding: 0 14px;
   font: 500 .85rem/1 var(--body);
+  box-shadow: none;
 }
+.listen-bar .listen-voice:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(194, 152, 74, .3); }
+.listen-bar .listen-voice option { background-color: #13263b; color: #fff; }
+.listen-bar .listen-voice option:checked { background-color: var(--crimson); color: #fff; }
 .listen-voice[hidden] { display: none; }
 
 /* Room at the foot of the page so the bar never hides the last lines. */
@@ -3180,6 +3193,7 @@ body.listen-open { padding-bottom: 104px; }
   .listen-inner { flex-wrap: wrap; gap: 10px 14px; justify-content: space-between; }
   .listen-now { order: -1; flex-basis: 100%; }
   .listen-text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .95rem; }
-  .listen-voice { max-width: 120px; }
+  /* 16px so a phone does not zoom in when the list is opened. */
+  .listen-bar .listen-voice, .listen-bar .listen-voice:focus, .listen-bar .listen-voice:hover { max-width: 150px; font-size: 16px; }
   body.listen-open { padding-bottom: 190px; }
 }

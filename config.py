@@ -281,3 +281,11 @@ class Config:
     # server: the fallbacks are published in the repository.
     ADMIN_EMAIL = _setting("LAIF_ADMIN_EMAIL", DEFAULT_ADMIN_EMAIL)
     ADMIN_PASSWORD = _setting("LAIF_ADMIN_PASSWORD", DEFAULT_ADMIN_PASSWORD)
+
+    # On a VPS the app sits behind Nginx, which receives the visitor's https
+    # request and passes it on over plain http. Set this to 1 there, and the
+    # app trusts Nginx's word for the real address and scheme — so links in
+    # emails (password resets) and share links come out as https://. Leave it
+    # off on cPanel, where nothing in front sets those headers and a visitor
+    # could forge them.
+    BEHIND_PROXY = _flag("LAIF_BEHIND_PROXY", "0")

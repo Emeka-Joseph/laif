@@ -41,3 +41,8 @@ LAIF_UTC_OFFSET_HOURS = "3"
 # Copy each contact-form message to this address as well as the admin inbox.
 # Leave blank to keep them in the inbox only.
 LAIF_CONTACT_NOTIFY = ""
+
+# --- VPS only (DEPLOY-VPS.md) --------------------------------------------
+# "1" when Nginx sits in front of the app, so links come out as https://.
+# Leave "0" on cPanel shared hosting.
+LAIF_BEHIND_PROXY = "0"

@@ -1,0 +1,23 @@
+# systemd service: keeps the site running, starts it when the server boots,
+# and restarts it if it ever stops. Copy to /etc/systemd/system/laif.service
+# (DEPLOY-VPS.md, step 7).
+
+[Unit]
+Description=LAIF Community website (Gunicorn)
+After=network.target mariadb.service
+Wants=mariadb.service
+
+[Service]
+User=laif
+Group=laif
+WorkingDirectory=/srv/laif
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/laif/venv/bin/gunicorn --config /srv/laif/vps/gunicorn.conf.py app:application
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=5
+# New files (uploads) readable by Nginx, writable only by the site.
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target
