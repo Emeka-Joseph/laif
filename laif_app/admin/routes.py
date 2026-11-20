@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
@@ -68,6 +69,64 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("admin.login"))
+
+
+_EMAIL_SHAPE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+@admin_bp.route("/account", methods=["GET", "POST"])
+@admin_required
+def account():
+    """The signed-in administrator's own name, sign-in email and password.
+
+    Every change asks for the current password first: the passcode that
+    guards a member's profile goes to the address on file, which is no use
+    when that address is the very thing being replaced.
+    """
+    user = current_user()
+    form = None
+    if request.method == "POST":
+        form = {
+            "name": request.form.get("name", "").strip()[:120],
+            "email": request.form.get("email", "").strip().lower()[:160],
+        }
+        new_password = request.form.get("new_password", "")
+        error = None
+        if not user.check_password(request.form.get("current_password", "")):
+            error = "The current password is not right, so nothing was changed."
+        elif not form["name"]:
+            error = "The name cannot be empty."
+        elif not _EMAIL_SHAPE.fullmatch(form["email"]):
+            error = "Please enter a full email address, such as office@yourdomain.org."
+        elif form["email"] != user.email and User.query.filter_by(email=form["email"]).first():
+            error = "Another account already uses that email address."
+        elif new_password and len(new_password) < 8:
+            error = "Choose a new password of at least 8 characters."
+        elif new_password and new_password != request.form.get("confirm_password", ""):
+            error = "The two new passwords do not match."
+        if error:
+            flash(error, "error")
+        else:
+            changed = []
+            if form["name"] != user.name:
+                user.name = form["name"]
+                changed.append("name")
+            if form["email"] != user.email:
+                user.email = form["email"]
+                changed.append("sign-in email")
+            if new_password:
+                user.set_password(new_password)
+                # A reset link mailed earlier must not outlive a new password.
+                user.reset_token = None
+                user.reset_sent_at = None
+                changed.append("password")
+            if changed:
+                db.session.commit()
+                flash("Saved: " + ", ".join(changed) + ".", "success")
+            else:
+                flash("Nothing to change - your details are the same.", "info")
+            return redirect(url_for("admin.account"))
+    return render_template("admin/account.html", user=user, form=form)
 
 
 @admin_bp.route("/dashboard")
