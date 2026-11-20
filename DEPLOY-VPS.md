@@ -116,12 +116,13 @@ At the `MariaDB [(none)]>` prompt paste these lines — first change
 `CHOOSE-A-STRONG-PASSWORD` to a real password and write it down:
 
 ```sql
-CREATE DATABASE laifdb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'laif'@'localhost' IDENTIFIED BY 'CHOOSE-A-STRONG-PASSWORD';
+CREATE DATABASE IF NOT EXISTS laifdb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER USER 'laif'@'localhost' IDENTIFIED BY 'mYREALPASSWORD';
 GRANT ALL PRIVILEGES ON laifdb.* TO 'laif'@'localhost';
 FLUSH PRIVILEGES;
-EXIT;
+SHOW DATABASES;
 ```
+
 
 ## 4. Put the site on the server
 
@@ -237,7 +238,7 @@ chown -R laif:laif /srv/laif/laif_app/static/uploads
 When the app starts in the next step it brings this copy up to the new
 release by itself — new tables, new columns, the starting content — and keeps
 every member, post and photo. (Anything added on the old site after this
-export is brought across again on switch-over day, step 9.)
+export is brought across again just before the domain is switched, step 9.)
 
 ## 7. Check, then start the app
 
@@ -275,100 +276,93 @@ systemctl restart nginx
 appears (without the padlock yet). Sign in at `http://104.207.67.43/admin/login`
 and look around — the members, the devotionals, the pictures — before the
 domain is switched.
+ 
+## 9. Point the domain at the VPS
 
-## 9. Switch-over day: point the domain at the VPS
-
-### a. Bring the latest data across
-
-If anything was added on the old site since step 6 (a new member, a post),
-export `laifdb.sql` and `uploads.zip` again as in step 6, send them with the
-same `scp` line, and then in the server window:
+**Do this only after `http://104.207.67.43` shows the site properly** (step 8).
+From now on, make changes on the new site only. If something was added on the
+old site after the export in step 6, repeat step 6 first (stop the app with
+`systemctl stop laif`, drop and recreate the database as below, import again,
+then `systemctl start laif`):
 
 ```bash
-systemctl stop laif
 mysql -e "DROP DATABASE laifdb; CREATE DATABASE laifdb CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql laifdb < /root/laifdb.sql
-unzip -o /root/uploads.zip -d /srv/laif/laif_app/static/
-chown -R laif:laif /srv/laif/laif_app/static/uploads
-systemctl start laif
 ```
 
-From here on, make changes on the new site only.
+### a. Change the domain's records (in your browser, at Namecheap)
 
-### b. Find where the domain's records are kept
+1. **Domain List** → **Manage** beside `laifchurchglobal.org`.
+2. In the **NAMESERVERS** box choose **Namecheap BasicDNS** (if it says
+   something else) and click the green tick.
+3. Open the **Advanced DNS** tab. Under **Host Records** delete everything
+   listed (the parking page, URL redirect, any CNAME or AAAA records).
+4. **Add New Record** twice, saving each with the green tick:
 
-Namecheap → **Domain List** → **Manage** beside `laifchurchglobal.org` →
-look at **NAMESERVERS**:
+| Type | Host | Value |
+|---|---|---|
+| A Record | `@` | `104.207.67.43` |
+| A Record | `www` | `104.207.67.43` |
 
-- **Namecheap BasicDNS** → the records are on the **Advanced DNS** tab.
-- **Custom DNS** with `dns1.namecheaphosting.com` / `dns2.namecheaphosting.com`
-  → the records are in the **old cPanel → Zone Editor → Manage**.
+This assumes the church has no mailboxes on the domain yet. If some exist on
+the old hosting, move them first (see the last section), or they stop working.
 
-Write down the IP the `@` A record shows now (the record for the bare
-domain, `laifchurchglobal.org.` in cPanel). That is the **old server's IP**;
-you need it just below.
+### b. Wait until both names point here
 
-### c. Keep email where it is — check this first
+It usually takes 5 to 60 minutes, sometimes a few hours. Check in PowerShell
+**on your computer**, one line at a time:
 
-Church email (any `@laifchurchglobal.org` mailboxes) must not follow the
-website to the VPS, which has no mail server. Look at the **MX** record (on
-Namecheap's Advanced DNS tab it sits lower down, under **MAIL SETTINGS**):
+```powershell
+ipconfig /flushdns
+```
+```powershell
+nslookup laifchurchglobal.org
+```
+```powershell
+nslookup www.laifchurchglobal.org
+```
 
-- It points to an outside service (`…privateemail.com`, `…google.com`,
-  `…outlook.com`): email does not depend on this switch. Go on to **d**.
-- It points to **`mail.laifchurchglobal.org`**: look at the `mail` record.
-  An **A** record with the old server's IP is fine. A **CNAME** pointing to
-  `laifchurchglobal.org` would follow the website — delete it and add an
-  **A** record: host `mail`, value the old server's IP.
-- It points to **`laifchurchglobal.org`** itself: first add an **A** record
-  `mail` → the old server's IP (unless one is there), then change the MX
-  value to `mail.laifchurchglobal.org`.
-
-Do the same for `webmail` if it is a CNAME of the domain. Leave the TXT
-records (SPF and the like) as they are.
-
-### d. Point the website at the VPS
-
-- The **A** record for `@` → `104.207.67.43`.
-- `www`: an **A** record → `104.207.67.43`; a **CNAME** to
-  `laifchurchglobal.org` → leave it, it follows `@`.
-- Delete any **AAAA** records for `@` or `www`: they would keep sending some
-  visitors to the old server.
-
-The change spreads within minutes to a few hours. At
-<https://dnschecker.org> both `laifchurchglobal.org` and
-`www.laifchurchglobal.org` should show `104.207.67.43`, and the MX check
-should show what it showed before. Send a test message to a church mailbox
-to be sure email still arrives.
+Both must show `104.207.67.43` under "Address". Otherwise wait 15 minutes and
+repeat. Do not go on before they do.
 
 ## 10. Switch on https
 
-Once both names show the new IP:
+In the server window:
 
 ```bash
 certbot --nginx -d laifchurchglobal.org -d www.laifchurchglobal.org --redirect --agree-tos --register-unsafely-without-email
+```
+
+Answer **Y** if it asks about sharing your email. After "Congratulations", one
+line at a time:
+
+```bash
 systemctl enable --now certbot-renew.timer
+```
+```bash
 certbot renew --dry-run
 ```
 
-The padlock is on, and plain `http://` now redirects to `https://`. The
-certificate lasts three months and the timer renews it by itself; the dry run
-proves that it can. (No email address is needed: Let's Encrypt no longer
-sends expiry reminders, which is what the address was for.)
+The dry run must end with *all simulated renewals succeeded*. Now open
+**https://laifchurchglobal.org**: the padlock shows and plain `http://`
+jumps to `https://`. The certificate lasts three months and the timer renews
+it by itself.
 
 ## 11. Nightly backups
 
-On a User-Responsible VPS nobody backs up for you.
+On a User-Responsible VPS nobody backs up for you. In the server window, one
+line at a time:
 
 ```bash
 echo '30 2 * * * root bash /srv/laif/vps/backup.sh' > /etc/cron.d/laif-backup
+```
+```bash
 bash /srv/laif/vps/backup.sh && ls -lh /srv/backups
 ```
 
-Every night at 02:30 (server time) the database, the uploads and the settings
-are saved to `/srv/backups`, keeping two weeks. Now and then copy them to your
-own computer — a backup that lives only on the server is lost with the server.
-**On your computer:**
+The last line must list three files: the database, the uploads and the
+settings. Every night at 02:30 (server time) they are saved to `/srv/backups`,
+keeping two weeks. Now and then copy them to your own computer — a backup that
+lives only on the server is lost with the server. **On your computer:**
 
 ```powershell
 scp -r root@104.207.67.43:/srv/backups $env:USERPROFILE\Desktop\laif-backups
@@ -409,7 +403,7 @@ dnf -y update && reboot
 | **`bind() to 0.0.0.0:80 failed (98: Address already in use)`** from Nginx | Another web server came with the image: `systemctl disable --now httpd`, then `systemctl restart nginx`. |
 | **`Unknown collation: 'utf8mb4_0900_ai_ci'`** when importing | The old host ran MySQL 8. `sed -i 's/utf8mb4_0900_ai_ci/utf8mb4_unicode_ci/g' /root/laifdb.sql` and import again. |
 | **`Access denied for user 'laif'`** | The password in `local_settings.py` is not the one from step 3. |
-| **certbot fails for www** | `www` does not show the new IP yet (step 9d); wait and run it again. |
+| **certbot fails for www** | `www` does not show the new IP yet (step 9b); wait and run it again. |
 | **"Request Entity Too Large"** on a big upload | The `client_max_body_size` line is missing; repeat step 8. |
 | **Passcode emails do not arrive** | `cd /srv/laif && sudo -u laif venv/bin/python check_deploy.py` names the mail problem. |
 | **Links in emails start with `http://`** | `LAIF_BEHIND_PROXY = "1"` is missing from `local_settings.py`; add it, then `systemctl restart laif`. |
@@ -446,13 +440,13 @@ password somewhere safe anyway, for the VPS Panel's console.
 Wait until the VPS has run the site for a few days, then check two things —
 cancelling the shared hosting removes everything that still lives on it:
 
-1. **Email.** If the MX check in step 9c pointed at the old server, the church
-   mailboxes live on the shared hosting. Move them first (for example to
-   Namecheap Private Email), or keep the hosting for email.
-2. **The domain's records.** If they are kept in the old cPanel's Zone Editor
-   (step 9b), switch the domain to **Namecheap BasicDNS** first and enter the
-   records again on the **Advanced DNS** tab: `@` and `www` → `104.207.67.43`,
-   plus whatever the email needs.
+1. **Email.** If the church has mailboxes on the shared hosting, they stop
+   working when it is cancelled (and when the domain's records were replaced
+   in step 9). Move them first (for example to Namecheap Private Email), or
+   keep the hosting for email.
+2. **Other addresses on the domain.** Anything other than the website (a
+   `mail.` or `webmail.` name, say) was removed from the records in step 9
+   and has to be added again on the **Advanced DNS** tab if it is still used.
 
 Take one last phpMyAdmin export and a download of the old site's files before
 the hosting goes.
