@@ -11,7 +11,7 @@
 <p class="intro">Beyond ministry, Bishop Jonathan is a Professor of Accounting, Finance and Strategy Management at the American International University, Kuwait, holding a PhD, a Doctor of Business Administration (DBA) and M.Phil in Finance from the Maastricht School of Management, an MBA and B.Sc. from the University of Nigeria, Nsukka, and Fellowships of the Institute of Chartered Accountants of Nigeria (FCA) and the Chartered Institute of Taxation of Nigeria (FCTI).</p>
 <p class="intro">Pastor Dr. Zinny is an ordained Full Pastor and Senior Pastor with a heart for discipleship, prayer, pastoral care, counselling and women's ministry. Professionally, she is an accomplished healthcare quality professional with over 25 years at Kuwait's Ministry of Health, holding a B.Sc., an MBA and a Certified Professional in Healthcare Quality (CPHQ) credential, alongside a PhD in Biblical Studies and Ministry.</p>
 </div>
-<div class="photo-stack">{% for image in founders[:3] %}<img src="{{ image_url(image.filename) }}" alt="{{ image.caption }}" loading="lazy" decoding="async">{% endfor %}</div>
+<div class="photo-stack">{% for image in founders[:3] %}<figure class="fit" style="--photo:url('{{ image_url(image.filename) }}')"><img src="{{ image_url(image.filename) }}" alt="{{ image.caption }}" loading="lazy" decoding="async"></figure>{% endfor %}</div>
 </div></section>
 
 <section class="section tint"><div class="container cards">

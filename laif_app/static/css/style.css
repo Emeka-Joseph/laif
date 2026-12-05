@@ -212,10 +212,13 @@ p { text-wrap: pretty; }
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  transition: height .3s var(--ease);
 }
 
-.nav.scrolled .nav-inner { height: 70px; }
+/* The bar keeps one height when the page scrolls. It used to shrink to 70px
+   past the first 12px of scroll; being in the page's flow, that moved the
+   page up 14px, which could take the scroll back under 12px, which grew the
+   bar again — the bar flickered between the two heights near the top. Only
+   the shadow and the line beneath change now, and they move nothing. */
 
 .brand {
   display: inline-flex;
@@ -474,17 +477,18 @@ p { text-wrap: pretty; }
 
 .photo-stack { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
 
-.photo-stack img {
+.photo-stack > * {
+  margin: 0;
   width: 100%;
   height: 232px;
-  object-fit: cover;
   border-radius: var(--r-md);
   box-shadow: var(--shadow-md);
   transition: transform .5s var(--ease), box-shadow .5s var(--ease);
 }
 
-.photo-stack img:first-child { height: 480px; grid-row: span 2; }
-.photo-stack img:hover { transform: translateY(-5px) scale(1.012); box-shadow: var(--shadow-lg); }
+.photo-stack > img { object-fit: cover; }
+.photo-stack > :first-child { height: 480px; grid-row: span 2; }
+.photo-stack > :hover { transform: translateY(-5px) scale(1.012); box-shadow: var(--shadow-lg); }
 
 /* ---------- Leadership portraits ---------- */
 
@@ -1694,8 +1698,8 @@ body.lightbox-open { overflow: hidden; }
   .hero-strip .cell { border-left: 0; border-top: 1px solid var(--line); }
   .hero-strip .cell:first-child { border-top: 0; }
   .photo-stack { grid-template-columns: 1fr 1fr; }
-  .photo-stack img { height: 180px; }
-  .photo-stack img:first-child { height: 300px; grid-column: span 2; grid-row: auto; }
+  .photo-stack > * { height: 180px; }
+  .photo-stack > :first-child { height: 300px; grid-column: span 2; grid-row: auto; }
   .section-head { align-items: flex-start; }
   .page-hero .btn + .btn { margin-left: 0; margin-top: 10px; }
   .table { font-size: .87rem; }
@@ -1712,7 +1716,7 @@ body.lightbox-open { overflow: hidden; }
   .hero-panel { padding: 44px 26px 52px; }
   .photo-stack { grid-template-columns: 1fr; }
   .pastor-grid { grid-template-columns: 1fr; }
-  .photo-stack img, .photo-stack img:first-child { height: 240px; grid-column: auto; }
+  .photo-stack > *, .photo-stack > :first-child { height: 240px; grid-column: auto; }
   .btn { padding: 13px 22px; }
   .gallery, .dash-card .gallery, .work-detail .gallery { grid-template-columns: 1fr; }
   .work-grid { grid-template-columns: 1fr; }
@@ -3197,3 +3201,62 @@ body.listen-open { padding-bottom: 104px; }
   .listen-bar .listen-voice, .listen-bar .listen-voice:focus, .listen-bar .listen-voice:hover { max-width: 150px; font-size: 16px; }
   body.listen-open { padding-bottom: 190px; }
 }
+
+/* ---------- Pictures shown whole ----------
+   A .fit frame shows all of its picture, however it was shot: the picture is
+   fitted inside the frame, and a softened copy of it fills the space around,
+   so a tall portrait or a wide banner keeps its heads and its lettering. The
+   frame names its picture in --photo (style="--photo:url(...)"). */
+
+.fit { position: relative; overflow: hidden; isolation: isolate; background: var(--navy-deep); }
+
+.fit::before {
+  content: "";
+  position: absolute;
+  inset: -30px;
+  z-index: -1;
+  background: var(--photo, none) center / cover no-repeat;
+  filter: blur(26px) saturate(1.15) brightness(.86);
+}
+
+.fit > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Home: the opening pictures take 70% of the width beside a 30% welcome. */
+.hero-grid { grid-template-columns: minmax(360px, 3fr) minmax(0, 7fr); }
+.hero-panel { padding: clamp(40px, 4vw, 72px) clamp(28px, 3vw, 56px); }
+.hero-panel h1 { font-size: clamp(2.3rem, 3.3vw, 3.6rem); }
+.hero-panel p { font-size: 1rem; max-width: none; }
+.hero-panel .hero-actions { margin-top: 28px; }
+.hero-media::after { background: linear-gradient(90deg, rgba(16, 48, 79, .35), transparent 6%); }
+.hero-media .slide.active img { animation: none; }
+/* A slide stays stacked on the others; .fit alone would set it in the flow. */
+.hero-media .slide.fit { position: absolute; inset: 0; }
+.hero-media .slide.fit::before { animation: none; }
+.hero-media .slide.fit.active::before { animation: slow-zoom 22s ease-out both; }
+
+/* The service times overlap the bottom 46px of the opening pictures on a
+   wide screen; the picture stops above them, so none of it is hidden. */
+@media (min-width: 1001px) {
+  .hero-media .slide.fit > img { height: calc(100% - 46px); }
+}
+
+@media (max-width: 1000px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-panel { padding: 44px 26px 52px; }
+  .hero-panel h1 { font-size: clamp(2.4rem, 8vw, 3.4rem); }
+  .hero-media::after { background: none; }
+}
+
+/* Gallery: album covers and photographs show whole. */
+/* A block, not the card's centring grid, so the picture's 100% height is the
+   frame's height and the whole of it fits. */
+.work-card-media.fit { display: block; }
+.work-card-media.fit img { object-fit: contain; }
+.work-card:hover .work-card-media.fit img,
+.tile:hover .tile-open.fit img { transform: none; }
+.tile-open.fit img { object-fit: contain; }

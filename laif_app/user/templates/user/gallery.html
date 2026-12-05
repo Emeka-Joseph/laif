@@ -18,7 +18,7 @@
         {% for album in albums %}
           <article class="work-card album-card">
             <a href="{{ url_for('user.gallery_album', album_id=album.id) }}">
-              <div class="work-card-media">
+              <div class="work-card-media{% if album.cover %} fit{% endif %}"{% if album.cover %} style="--photo:url('{{ url_for('static', filename='uploads/' ~ album.cover.filename) }}')"{% endif %}>
                 {% if album.cover %}
                   <img src="{{ url_for('static', filename='uploads/' ~ album.cover.filename) }}"
                        alt="{{ album.title }}" loading="lazy" decoding="async">

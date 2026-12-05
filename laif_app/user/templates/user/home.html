@@ -15,12 +15,12 @@
     {# One picture sits still; several fade from one to the next. #}
     <div class="hero-media" {% if hero|length > 1 %}data-carousel data-interval="6500"{% endif %}>
       {% for image in hero %}
-        <div class="slide {% if loop.first %}active{% endif %}">
+        <div class="slide fit {% if loop.first %}active{% endif %}" style="--photo:url('{{ image_url(image.filename) }}')">
           <img src="{{ image_url(image.filename) }}" alt="{{ image.caption or 'The LAIF church family' }}"
                {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
         </div>
       {% else %}
-        <div class="slide active">
+        <div class="slide fit active" style="--photo:url('/images/4C4A3475.JPG')">
           <img src="/images/4C4A3475.JPG" alt="The LAIF church family" fetchpriority="high" decoding="async">
         </div>
       {% endfor %}
@@ -53,7 +53,7 @@
     </div>
     <div class="photo-stack">
       {% for image in welcome[:3] %}
-        <img src="{{ image_url(image.filename) }}" alt="{{ image.caption }}" loading="lazy" decoding="async">
+        <figure class="fit" style="--photo:url('{{ image_url(image.filename) }}')"><img src="{{ image_url(image.filename) }}" alt="{{ image.caption }}" loading="lazy" decoding="async"></figure>
       {% endfor %}
     </div>
   </div>
@@ -65,7 +65,7 @@
     <div class="section-head">
       <div>
         <div class="eyebrow">{{ today.weekday }} · {{ today.label }}</div>
-        <h2>Today at LAIF</h2>
+        <h2>Today's Reading</h2>
       </div>
       <p class="intro">A word for the day and a passage to read — fresh every morning.</p>
     </div>
@@ -80,7 +80,7 @@
             <strong>{{ today.devotional.title or "Today's devotional" }}</strong>
             {% if today.devotional.scripture %}<em>{{ today.devotional.scripture }}</em>{% endif %}
             {% if today.devotional.body %}<span class="today-text">{{ today.devotional.body|first_words(32) }}</span>{% endif %}
-            <span class="member-meta">Read today's devotional →</span>
+            <span class="member-meta">Read/Listen today's devotional →</span>
           </span>
         </a>
       {% endif %}
