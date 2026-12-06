@@ -3260,3 +3260,10 @@ body.listen-open { padding-bottom: 104px; }
 .work-card:hover .work-card-media.fit img,
 .tile:hover .tile-open.fit img { transform: none; }
 .tile-open.fit img { object-fit: contain; }
+
+/* About, Meet our pastors: the same 4:5 frame keeps the row even, and each
+   portrait shows whole inside it. The picture no longer grows on hover, which
+   would push its edges out of the frame again. */
+.pastor-photo { aspect-ratio: 4 / 5; }
+.pastor-card .pastor-photo img { aspect-ratio: auto; object-position: center; background: none; }
+.pastor-card:hover .pastor-photo img { transform: none; }

@@ -47,7 +47,7 @@
 {% for pastor in pastors %}
 <figure class="pastor-card">
   {% if pastor.photo %}
-    <img src="{{ image_url(pastor.photo) }}" alt="{{ pastor.name }}" loading="lazy" decoding="async">
+    <div class="pastor-photo fit" style="--photo:url('{{ image_url(pastor.photo) }}')"><img src="{{ image_url(pastor.photo) }}" alt="{{ pastor.name }}" loading="lazy" decoding="async"></div>
   {% else %}
     {# No photograph on file yet: the monogram keeps the row even until one is added. #}
     <div class="portrait-fallback" aria-hidden="true"><span>{{ pastor.initials }}</span></div>
