@@ -248,8 +248,8 @@ def seed_branches():
     kuwait.services = [
         BranchService(name="First Service", day="Friday", time="9:00 AM", venue="Fellowship Hall", position=0),
         BranchService(name="Second Service", day="Friday", time="9:00 AM", venue="Hall of Love", position=1),
-        BranchService(name="Shiloh Hour", day="Friday", time="", venue="Hall of Faith", position=2),
-        BranchService(name="Sunday Celebration Service", day="Sunday", time="7:30 AM", venue="Hall of Faith", position=3),
+        BranchService(name="Shiloh Hour", day="Friday", time="10:00 PM", venue="Hall of Faith", position=2),
+        BranchService(name="Sunday Celebration Service", day="Sunday", time="7:30 PM", venue="Hall of Faith", position=3),
     ]
     db.session.add_all([
         Branch(name="LAIF Headquarters", city="Imo State", country="Nigeria",
