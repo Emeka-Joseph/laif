@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import secrets
@@ -87,6 +88,52 @@ def home():
 @user_bp.route("/images/<path:filename>")
 def church_image(filename):
     return send_from_directory(IMAGES_DIR, filename)
+
+
+# ---------- Installing the site as an app ----------
+# A phone, tablet or computer installs the site from these two addresses. Both
+# sit at the top of the site, so the installed app covers every page.
+
+@user_bp.route("/manifest.webmanifest")
+def web_manifest():
+    """What the installed app is called, its icons and its colours."""
+    def icon(name, size, purpose="any"):
+        return {"src": url_for("static", filename="icons/" + name), "sizes": size,
+                "type": "image/png", "purpose": purpose}
+
+    manifest = {
+        "id": "/",
+        "name": "LAIF Community",
+        "short_name": "LAIF",
+        "description": "Life Abundant International Fountain (LAIF) Church, Kuwait: "
+                       "the daily devotional, Bible plan, services, gallery and more.",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "any",
+        "background_color": "#fbf8f1",
+        "theme_color": "#10304f",
+        "icons": [
+            icon("icon-192.png", "192x192"),
+            icon("icon-512.png", "512x512"),
+            icon("maskable-512.png", "512x512", "maskable"),
+        ],
+    }
+    response = current_app.response_class(
+        json.dumps(manifest, indent=2), mimetype="application/manifest+json")
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
+
+
+@user_bp.route("/sw.js")
+def service_worker():
+    """The small script that lets the installed app open, and show a friendly
+    page when there is no internet. Never cached, so an update reaches every
+    installed copy the next time it opens."""
+    response = send_from_directory(current_app.static_folder, "sw.js",
+                                   mimetype="application/javascript", max_age=0)
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @user_bp.route("/about")

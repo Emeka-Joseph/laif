@@ -3267,3 +3267,70 @@ body.listen-open { padding-bottom: 104px; }
 .pastor-photo { aspect-ratio: 4 / 5; }
 .pastor-card .pastor-photo img { aspect-ratio: auto; object-position: center; background: none; }
 .pastor-card:hover .pastor-photo img { transform: none; }
+
+/* ---------- Install the app ----------
+   A small pill in the bar: beside the links on a wide screen, beside the
+   menu button on phones and tablets, so it is always in sight. install.js
+   shows it, and hides it inside the installed app. */
+
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  flex: none;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--navy);
+  background: transparent;
+  border: 1.5px solid rgba(16, 48, 79, .28);
+  border-radius: 999px;
+  padding: 7px 14px 7px 11px;
+  cursor: pointer;
+  transition: border-color .2s var(--ease), color .2s var(--ease), background .2s var(--ease);
+}
+.install-btn:hover { color: var(--crimson); border-color: var(--crimson); background: rgba(168, 31, 45, .05); }
+.install-btn:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+.install-btn[hidden] { display: none; }
+@media (display-mode: standalone) { .install-btn { display: none; } }
+
+/* The brand, the pill and the menu button share a phone's narrow bar. */
+@media (max-width: 1340px) { .install-btn { margin-right: -12px; } }
+@media (max-width: 420px) {
+  .nav-inner { gap: 12px; }
+  .brand { gap: 9px; font-size: .9rem; }
+  .install-btn { padding: 6px 11px 6px 9px; font-size: .78rem; gap: 5px; }
+}
+@media (max-width: 350px) {
+  .install-btn span { display: none; }
+  .install-btn { padding: 7px; }
+}
+
+/* The steps shown where a browser cannot be asked to install (iPhone, iPad,
+   Safari on a Mac, Firefox). */
+.install-help {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: min(440px, calc(100vw - 32px));
+  width: 100%;
+}
+.install-help::backdrop { background: rgba(8, 23, 38, .55); backdrop-filter: blur(3px); }
+.install-help[open] { animation: flash-in .25s var(--ease) both; }
+.install-help-card {
+  background: var(--card);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 30px 28px 26px;
+  text-align: center;
+  color: var(--ink);
+}
+.install-help-card img { display: block; margin: 0 auto; width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); }
+.install-help-card h2 { font-family: var(--display); font-size: 1.4rem; color: var(--navy); margin: 16px 0 14px; }
+.install-help-card ol { text-align: left; margin: 0 0 14px; padding-left: 22px; line-height: 1.6; font-size: .95rem; }
+.install-help-card li { margin-bottom: 9px; }
+.install-help-card li::marker { color: var(--crimson); font-weight: 700; }
+.install-glyph { display: inline-block; vertical-align: -3px; color: #0a84ff; }
+.install-note { color: var(--muted); font-size: .85rem; line-height: 1.55; margin: 0 0 18px; }
+.install-help-card .btn { width: 100%; }
