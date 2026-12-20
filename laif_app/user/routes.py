@@ -619,7 +619,10 @@ def signup():
             flash("Welcome to the LAIF talent community. You can now sign in.", "success")
             return redirect(url_for("user.login"))
         return render_template("user/auth.html", mode="signup", form=request.form)
-    return render_template("user/auth.html", mode="signup", form=None)
+    # A cell leader's link (/signup?code=SHILOH-482913) arrives with the code
+    # already in its box; the member fills in the rest.
+    given = re.sub(r"[^A-Za-z0-9-]", "", request.args.get("code", "")).upper()[:32]
+    return render_template("user/auth.html", mode="signup", form={"code": given} if given else None)
 
 
 @user_bp.route("/logout")

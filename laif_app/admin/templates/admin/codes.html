@@ -27,11 +27,15 @@
             </div>
             <button class="btn outline small" type="button" data-copy-text="{{ fresh|join('\n') }}">Copy all</button>
           </div>
+          <div class="panel-body code-send-bar">
+            <span class="dash-hint">Send these to the cell leader:</span>
+            {% with send_args = {'codes': fresh|join(',')}, send_cell = selected_cell %}{% include "admin/_code_send.html" %}{% endwith %}
+          </div>
           <div class="panel-body">
             <ul class="code-list large">
               {% for code in fresh %}<li><code>{{ code }}</code></li>{% endfor %}
             </ul>
-            <p class="dash-hint" style="margin-top:14px">Copy these into a message for the cell leader. They also stay in the list below until they are used.</p>
+            <p class="dash-hint" style="margin-top:14px">Download them as Excel, print or save them as a PDF, or send them straight to the leader on WhatsApp. They also stay in the list below until they are used.</p>
           </div>
         </div>
       {% endif %}
@@ -57,6 +61,13 @@
             <button class="btn small" type="submit">Show</button>
           </form>
         </div>
+        {% if codes %}
+          <div class="panel-body code-send-bar">
+            <span class="dash-hint">Export {{ 'these' if selected_cell else 'all' }} {{ 'used' if show == 'used' else 'unused' }} codes{% if selected_cell %} of {{ selected_cell.name }}{% endif %}:</span>
+            {% set args = {'show': show} %}{% if selected %}{% set args = {'show': show, 'cell': selected} %}{% endif %}
+            {% with send_args = args, send_cell = selected_cell if show == 'unused' else None %}{% include "admin/_code_send.html" %}{% endwith %}
+          </div>
+        {% endif %}
 
         <div class="table-scroll">
           <table class="table">

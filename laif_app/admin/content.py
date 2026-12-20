@@ -11,6 +11,7 @@ import os
 import random
 import re
 from datetime import datetime
+from urllib.parse import quote
 
 from flask import Response, flash, jsonify, redirect, render_template, request, url_for
 
@@ -233,12 +234,121 @@ def codes():
         codes=query.limit(500).all(),
         groups=groups,
         selected=selected,
+        selected_cell=db.session.get(CellGroup, selected) if selected else None,
         show=show,
         fresh=[c for c in request.args.get("fresh", "").split(",") if c],
         max_codes=MAX_CODES_AT_ONCE,
         unused_total=AccessCode.query.filter_by(kind="member").filter(AccessCode.used_at.is_(None)).count(),
         used_total=AccessCode.query.filter_by(kind="member").filter(AccessCode.used_at.isnot(None)).count(),
     )
+
+
+# ---------- Sending a cell's codes to its leader ----------
+# The same choice of codes three ways: an Excel file, a sheet to print or
+# save as PDF, and a WhatsApp message to the leader. Which codes: a batch just
+# generated (?codes=A,B,C), or a cell's unused (default) or used codes.
+
+def _codes_to_send(args):
+    """(cell or None, codes, show) for an export, from the query string."""
+    batch = [c.strip().upper() for c in args.get("codes", "").split(",") if c.strip()][:MAX_CODES_AT_ONCE]
+    cell = db.session.get(CellGroup, args.get("cell", type=int) or 0)
+    show = "used" if args.get("show") == "used" else "unused"
+    query = AccessCode.query.filter_by(kind="member")
+    if batch:
+        query = query.filter(AccessCode.code.in_(batch))
+        show = "batch"
+    else:
+        query = query.filter(AccessCode.used_at.isnot(None) if show == "used" else AccessCode.used_at.is_(None))
+    if cell:
+        query = query.filter_by(cell_group_id=cell.id)
+    codes = query.order_by(AccessCode.id).all()
+    if batch and not cell and codes and len({c.cell_group_id for c in codes}) == 1:
+        cell = codes[0].cell_group
+    return cell, codes, show
+
+
+def signup_link(code):
+    """A personal sign-up link with the code already filled in."""
+    return url_for("user.signup", code=code, _external=True)
+
+
+def _leader_message(cell, codes):
+    """The WhatsApp message for a cell leader, ready to send."""
+    greeting = f"Hello {cell.leader}," if cell and cell.leader else "Hello,"
+    where = f" for {cell.name}" if cell else ""
+    lines = [
+        greeting,
+        "",
+        f"Here {'is' if len(codes) == 1 else 'are'} {_plural(len(codes), 'invitation code')}{where} "
+        "for the LAIF Community website. Please give one to each new member; each code works once.",
+        "",
+    ]
+    for number, code in enumerate(codes, start=1):
+        lines.append(f"{number}. {code.code}  {signup_link(code.code)}")
+    lines += ["", "The member taps their link (or opens " + url_for("user.signup", _external=True)
+              + " and types the code), then fills in their name, email and phone.", "", "God bless you."]
+    return "\n".join(lines)
+
+
+def _whatsapp_number(phone):
+    """The leader's number as wa.me wants it, or "" to let WhatsApp ask.
+
+    Only a number written with its country code (+965..., 00965..., or ten or
+    more digits) is used; a short local number would reach the wrong person.
+    """
+    raw = (phone or "").strip()
+    digits = re.sub(r"\D", "", raw)
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if raw.startswith("+") or raw.startswith("00") or len(digits) >= 10:
+        return digits if len(digits) >= 8 else ""
+    return ""
+
+
+@admin_bp.route("/codes/export.xlsx")
+@admin_required
+def export_codes():
+    cell, codes, show = _codes_to_send(request.args)
+    headings = ["No.", "Invitation code", "Sign-up link (code filled in)", "Cell group",
+                "Cell leader", "Status", "Issued"]
+    rows = []
+    for number, code in enumerate(codes, start=1):
+        group = code.cell_group
+        status = (f"Used by {code.used_by_name or 'a member'} on {code.used_at.strftime('%d %b %Y')}"
+                  if code.is_used else "Not used yet")
+        rows.append([number, code.code, signup_link(code.code), group.name if group else "",
+                     group.leader if group else "", status,
+                     code.created_at.strftime("%d %b %Y") if code.created_at else ""])
+    name = re.sub(r"[^A-Za-z0-9]+", "-", cell.name).strip("-").lower() if cell else "all-cells"
+    stamp = daily.church_today().strftime("%Y-%m-%d")
+    kind = {"used": "used-codes", "batch": "new-codes"}.get(show, "codes")
+    return Response(
+        xlsx.workbook(headings, rows, sheet_name="Invitation codes"),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="laif-{name}-{kind}-{stamp}.xlsx"'},
+    )
+
+
+@admin_bp.route("/codes/print")
+@admin_required
+def print_codes():
+    """A clean sheet for the cell leader: print it, or save it as a PDF."""
+    cell, codes, show = _codes_to_send(request.args)
+    return render_template("admin/codes_print.html", cell=cell, codes=codes, show=show,
+                           signup_url=url_for("user.signup", _external=True),
+                           signup_link=signup_link, today=daily.church_today())
+
+
+@admin_bp.route("/codes/whatsapp")
+@admin_required
+def whatsapp_codes():
+    """Open WhatsApp with the codes written out for the cell leader."""
+    cell, codes, show = _codes_to_send(request.args)
+    if not codes:
+        flash("There are no codes to send for that choice.", "error")
+        return redirect(request.referrer or url_for("admin.codes"))
+    number = _whatsapp_number(cell.leader_phone if cell else "")
+    return redirect(f"https://wa.me/{number}?text={quote(_leader_message(cell, codes))}")
 
 
 @admin_bp.post("/codes/<int:code_id>/delete")

@@ -3408,3 +3408,11 @@ body.listen-open { padding-bottom: 104px; }
 .nav-links { gap: 15px; font-size: .8rem; }
 .nav-links .btn { padding: 9px 15px; }
 .nav-links a { white-space: nowrap; }
+
+/* Sending invitation codes to a cell leader: Excel, Print / PDF, WhatsApp. */
+.code-send { display: flex; flex-wrap: wrap; gap: 8px; }
+.code-send .btn { display: inline-flex; align-items: center; gap: 7px; margin-top: 0; }
+.code-send .btn.whatsapp { background: #1f9d55; box-shadow: 0 8px 18px -10px rgba(31, 157, 85, .7); color: #fff; }
+.code-send .btn.whatsapp:hover { background: #17834a; color: #fff; }
+.code-send-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 0; }
+.code-send-bar .dash-hint { margin: 0; }

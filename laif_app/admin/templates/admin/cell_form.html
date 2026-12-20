@@ -89,6 +89,8 @@
             {% for code in unused[:30] %}<li><code>{{ code.code }}</code></li>{% endfor %}
           </ul>
           {% if unused|length > 30 %}<p class="dash-hint">…and {{ unused|length - 30 }} more on the codes page.</p>{% endif %}
+          <p class="dash-hint" style="margin:14px 0 8px">Send the unused codes to {{ cell.leader or 'the cell leader' }}:</p>
+          {% with send_args = {'cell': cell.id}, send_cell = cell %}{% include "admin/_code_send.html" %}{% endwith %}
         {% else %}
           <p class="dash-hint">No codes waiting to be used.</p>
         {% endif %}
