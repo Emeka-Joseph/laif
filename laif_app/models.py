@@ -758,3 +758,25 @@ class SiteSetting(db.Model):
     @staticmethod
     def all_of(keys):
         return {key: SiteSetting.get(key) for key in keys}
+
+
+class PushSubscription(db.Model):
+    """A phone, tablet or computer that asked for the 5 AM devotional reminder.
+
+    The endpoint is the address the device's own push service (Google, Apple,
+    Mozilla, Microsoft) gave it; p256dh and auth are the keys a message is
+    sealed with so only that device can read it. Nothing here names a person.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    endpoint = db.Column(db.String(500), unique=True, nullable=False)
+    p256dh = db.Column(db.String(200), nullable=False)
+    auth = db.Column(db.String(100), nullable=False)
+    # The device's own clock, so 5 AM is 5 AM where the member is.
+    timezone = db.Column(db.String(64), default="")
+    utc_offset_minutes = db.Column(db.Integer, default=180)
+    user_id = db.Column(db.Integer, nullable=True)
+    last_sent_on = db.Column(db.Date, nullable=True)
+    failures = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

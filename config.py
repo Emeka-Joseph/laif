@@ -274,6 +274,13 @@ class Config:
     # Hours ahead of UTC the church's clock runs.
     UTC_OFFSET_HOURS = float(_setting("LAIF_UTC_OFFSET_HOURS", DEFAULT_UTC_OFFSET_HOURS))
 
+    # The morning devotional notification: the hour it goes out on each
+    # device's own clock, where its signing keys are kept (made on first use,
+    # never committed), and the contact push services are given for the site.
+    PUSH_HOUR = int(_setting("LAIF_PUSH_HOUR", "5"))
+    PUSH_KEYS_FILE = _setting("LAIF_PUSH_KEYS_FILE", os.path.join(BASE_DIR, "push_keys.json"))
+    PUSH_CONTACT = _setting("LAIF_PUSH_CONTACT", "mailto:laifoffice2020@gmail.com")
+
     # Show the passcode in the browser when no mail server is wired up.
     OTP_SHOW_IN_UI = _flag("LAIF_OTP_SHOW_IN_UI", "1")
 

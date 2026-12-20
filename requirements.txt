@@ -19,3 +19,8 @@ Pillow==11.3.0
 # a PDF. Pure Python, so nothing is compiled on the server. If the install
 # fails, the plan can still be typed or pasted in from the admin panel.
 pypdf==5.9.0
+
+# Sends the morning devotional notification (laif_app/push.py). 2.0.3 is the
+# last release for Python 3.9; newer ones need 3.10. If it is missing, the
+# site runs as before and only the "Turn on" card is hidden.
+pywebpush==2.0.3

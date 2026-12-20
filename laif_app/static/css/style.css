@@ -3334,3 +3334,43 @@ body.listen-open { padding-bottom: 104px; }
 .install-glyph { display: inline-block; vertical-align: -3px; color: #0a84ff; }
 .install-note { color: var(--muted); font-size: .85rem; line-height: 1.55; margin: 0 0 18px; }
 .install-help-card .btn { width: 100%; }
+
+/* ---------- Morning devotional reminder ----------
+   A card at the top of the devotional page's side column, and a slim strip
+   under Today's Reading on the home page. push.js fills in the state. */
+
+.push-card[hidden] { display: none; }
+.push-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: start; }
+.push-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--crimson);
+  background: rgba(168, 31, 45, .08);
+}
+.push-text strong { display: block; font-family: var(--display); font-size: 1.08rem; font-weight: 600; color: var(--navy); margin-top: 2px; }
+.push-text p { margin: 5px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.55; }
+.push-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.push-actions [hidden] { display: none; }
+.push-card[data-state="on"] .push-icon { color: #fff; background: var(--green); }
+.push-card[data-state="denied"] .push-icon { color: var(--muted); background: var(--sand); }
+
+.push-strip {
+  margin-top: 22px;
+  padding: 18px 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.push-strip .push-icon { grid-row: auto; }
+.push-strip .push-actions { margin-top: 0; justify-content: flex-end; }
+@media (max-width: 640px) {
+  .push-strip { grid-template-columns: auto minmax(0, 1fr); }
+  .push-strip .push-actions { grid-column: 2; justify-content: flex-start; margin-top: 4px; }
+}

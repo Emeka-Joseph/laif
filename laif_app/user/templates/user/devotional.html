@@ -95,6 +95,8 @@
     </div>
 
     <aside class="work-detail-side">
+      {% include "user/_push_card.html" %}
+
       {% if reading %}
         <div class="side-card reading-card">
           <div class="eyebrow">{{ "Today's reading" if is_today else "Reading for " ~ when }}</div>
