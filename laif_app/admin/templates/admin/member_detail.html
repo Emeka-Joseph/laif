@@ -56,7 +56,7 @@
           <div><dt>Nationality</dt><dd>{{ member.nationality or '' }}{% if not member.nationality %}<span class="none">Not given</span>{% endif %}</dd></div>
           <div><dt>Cell group</dt><dd>
             {% if member.cell_group %}
-              <a href="{{ url_for('admin.edit_cell', cell_id=member.cell_group.id) }}">{{ member.cell_group.name }}</a>{% if member.cell_group.leader %} — led by {{ member.cell_group.leader }}{% endif %}
+              <a href="{{ url_for('admin.edit_cell', cell_id=member.cell_group.id) }}">{{ member.cell_group.name_with_country }}</a>{% if member.cell_group.leader %} — led by {{ member.cell_group.leader }}{% endif %}
             {% else %}<span class="none">Not attached to a cell</span>{% endif %}
           </dd></div>
           <div><dt>Invitation code used</dt><dd>{% if member.invite_code %}<code class="code-chip">{{ member.invite_code }}</code>{% else %}<span class="none">Joined before codes were recorded</span>{% endif %}</dd></div>

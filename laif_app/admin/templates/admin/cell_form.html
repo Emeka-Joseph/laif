@@ -7,7 +7,7 @@
     <div class="eyebrow">Cell group</div>
     <h1>{{ cell.name }}</h1>
     <p>
-      {% if cell.leader %}Led by {{ cell.leader }}.{% else %}No leader recorded yet.{% endif %}
+      {{ cell.country }}. {% if cell.leader %}Led by {{ cell.leader }}.{% else %}No leader recorded yet.{% endif %}
       {{ members|length }} member{{ '' if members|length == 1 else 's' }} registered through this cell.
     </p>
     <div class="hero-actions">
@@ -35,13 +35,21 @@
               <label>Cell leader<input name="leader" value="{{ cell.leader or '' }}" maxlength="160" placeholder="Who leads this cell now"></label>
               <label>Leader's phone<input name="leader_phone" type="tel" value="{{ cell.leader_phone or '' }}" maxlength="60"></label>
               <label>Code name<input name="prefix" value="{{ cell.prefix }}" maxlength="20" style="text-transform:uppercase"></label>
+              <label>Country it meets in
+                <select name="country_code" required>
+                  {% for code, country in cell_countries() %}
+                    <option value="{{ code }}" {% if code == cell.country_code %}selected{% endif %}>{{ country }} ({{ code }})</option>
+                  {% endfor %}
+                </select>
+              </label>
             </div>
             <label>Notes (seen only by administrators)
               <input name="notes" value="{{ cell.notes or '' }}" maxlength="400" placeholder="e.g. Meets on Sundays after service">
             </label>
             <p class="dash-hint" style="margin-top:12px">
               A change of leader or of name applies straight away, to the members already in this cell too.
-              Changing the code name only affects codes generated from now on; ones already handed out keep working.
+              New codes for this cell begin <code>{{ cell.code_start }}</code>.
+              Changing the code name or the country only affects codes generated from now on; ones already handed out keep working.
             </p>
             <button class="btn" type="submit">Save changes</button>
           </form>

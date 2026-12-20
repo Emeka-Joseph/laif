@@ -591,3 +591,35 @@ document.addEventListener("DOMContentLoaded", () => {
     update();
   }
 });
+
+/* ---- Show / hide password ----
+   Every password box gets an eye button: tap to see what was typed, tap
+   again to hide it. Added here rather than in each form, so sign-in,
+   sign-up, password reset and the admin's own pages all have it. */
+(() => {
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.8 3.8"/><path d="M6.6 6.6A17.3 17.3 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    const wrap = document.createElement("span");
+    wrap.className = "password-field";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "password-toggle";
+    const show = (visible) => {
+      input.type = visible ? "text" : "password";
+      toggle.innerHTML = visible ? EYE_OFF : EYE;
+      toggle.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      toggle.setAttribute("aria-pressed", String(visible));
+    };
+    show(false);
+    toggle.addEventListener("click", () => {
+      show(input.type === "password");
+      input.focus();
+    });
+    wrap.appendChild(toggle);
+    // Never leave a password showing when the form is sent.
+    if (input.form) input.form.addEventListener("submit", () => show(false));
+  });
+})();

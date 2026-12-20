@@ -575,7 +575,7 @@ def reset_password(token):
 def signup():
     if request.method == "POST":
         # Codes are handed out on paper and over WhatsApp, so be forgiving
-        # about case and stray spaces: "shiloh - 482913" is SHILOH-482913.
+        # about case and stray spaces: "shiloh - kw - 482913" is SHILOH-KW-482913.
         typed = re.sub(r"\s+", "", request.form.get("code", "")).upper()
         code = (AccessCode.query.filter_by(code=typed, kind="member")
                 .filter(AccessCode.used_at.is_(None)).first()) if typed else None
@@ -592,6 +592,8 @@ def signup():
             flash("Please enter your phone number, including the country code.", "error")
         elif len(password) < 8:
             flash("Please choose a password of at least 8 characters.", "error")
+        elif password != request.form.get("confirm_password", ""):
+            flash("The two passwords do not match. Please type the same password in both boxes.", "error")
         elif not code:
             flash("That member invitation code is invalid or already used.", "error")
         elif User.query.filter_by(email=email).first():
@@ -619,7 +621,7 @@ def signup():
             flash("Welcome to the LAIF talent community. You can now sign in.", "success")
             return redirect(url_for("user.login"))
         return render_template("user/auth.html", mode="signup", form=request.form)
-    # A cell leader's link (/signup?code=SHILOH-482913) arrives with the code
+    # A cell leader's link (/signup?code=SHILOH-KW-482913) arrives with the code
     # already in its box; the member fills in the rest.
     given = re.sub(r"[^A-Za-z0-9-]", "", request.args.get("code", "")).upper()[:32]
     return render_template("user/auth.html", mode="signup", form={"code": given} if given else None)

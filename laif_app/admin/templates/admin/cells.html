@@ -46,7 +46,7 @@
                 </td>
                 <td>
                   <a href="{{ url_for('admin.edit_cell', cell_id=row.cell.id) }}">{{ row.cell.name }}</a>
-                  <div class="cell-sub">Codes begin <code>{{ row.cell.prefix }}-</code></div>
+                  <div class="cell-sub">{{ row.cell.country }} · Codes begin <code>{{ row.cell.code_start }}</code></div>
                 </td>
                 <td>
                   {{ row.cell.leader or '—' }}
@@ -91,6 +91,14 @@
           <label>Cell group name
             <input name="name" value="{{ form.name if form else '' }}" required maxlength="120" placeholder="e.g. Shiloh Cell">
           </label>
+          <label>Country it meets in
+            {% set chosen = form.country_code if form and form.country_code else default_cell_country %}
+            <select name="country_code" required>
+              {% for code, country in cell_countries() %}
+                <option value="{{ code }}" {% if code == chosen %}selected{% endif %}>{{ country }} ({{ code }})</option>
+              {% endfor %}
+            </select>
+          </label>
           <label>Cell leader
             <input name="leader" value="{{ form.leader if form else '' }}" maxlength="160" placeholder="e.g. Deacon Darlington">
           </label>
@@ -100,7 +108,7 @@
           <label>Code name (optional)
             <input name="prefix" value="{{ form.prefix if form else '' }}" maxlength="20" placeholder="Worked out from the name" style="text-transform:uppercase">
           </label>
-          <p class="dash-hint" style="margin-top:8px">The word each code opens with — <code>SHILOH-482913</code>. Leave it blank to use the cell's name.</p>
+          <p class="dash-hint" style="margin-top:8px">The word each code opens with. The country's letters follow it, so a Kuwait cell's codes look like <code>SHILOH-KW-482913</code> and a Ghana cell's like <code>SHILOH-GH-482913</code>. Leave it blank to use the cell's name.</p>
           <button class="btn" type="submit">Add cell group</button>
         </form>
       </div>

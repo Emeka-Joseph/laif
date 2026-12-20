@@ -26,7 +26,7 @@
       </label>
       <label>Invitation code
         <input name="code" value="{{ kept('code') }}" required autocomplete="off" autocapitalize="characters"
-               spellcheck="false" placeholder="e.g. SHILOH-482913" style="text-transform:uppercase">
+               spellcheck="false" placeholder="e.g. SHILOH-KW-482913" style="text-transform:uppercase">
       </label>
       <p class="dash-hint" style="margin-top:8px">Given to you by your cell leader. Each code works once.</p>
       <label>Skills or talents
@@ -39,7 +39,12 @@
       <input name="password" type="password" required minlength="8"
              autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}">
     </label>
-    {% if mode != "login" %}<p class="dash-hint" style="margin-top:8px">At least 8 characters.</p>{% endif %}
+    {% if mode != "login" %}
+      <p class="dash-hint" style="margin-top:8px">At least 8 characters.</p>
+      <label>Confirm password
+        <input name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+      </label>
+    {% endif %}
 
     <button class="btn" style="margin-top:22px" type="submit">{{ "Sign in" if mode == "login" else "Create account" }}</button>
   </form>

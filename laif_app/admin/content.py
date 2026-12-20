@@ -22,6 +22,7 @@ from config import (
     UPLOAD_DIR,
 )
 from laif_app import bibleplan, daily, devotional_pdf, xlsx
+from laif_app.countries import COUNTRY_CODES, COUNTRY_NAMES, DEFAULT_CELL_COUNTRY
 from laif_app.admin import admin_bp
 from laif_app.extensions import db
 from laif_app.helpers import (
@@ -56,9 +57,11 @@ def _plural(count, word, plural=None):
 # ---------------------------------------------------------------------------
 #
 # The pastor creates the cells, generates codes for each and hands them to its
-# leader. A code opens with the cell's name — SHILOH-482913 — so it can be
-# read at a glance, and each member's account remembers both the code and the
-# cell, which is what the leader board is counted from.
+# leader. A code opens with the cell's name and the country it meets in —
+# SHILOH-KW-482913, SHILOH-GH-731520 — so it can be read at a glance even when
+# two branches each have a cell of the same name. Each member's account
+# remembers both the code and the cell, which is what the leader board is
+# counted from.
 
 CODE_DIGITS = 6
 MAX_CODES_AT_ONCE = 50
@@ -84,20 +87,28 @@ def _read_cell(cell, form):
     if not name:
         return "A cell group needs a name."
 
-    clash = CellGroup.query.filter(db.func.lower(CellGroup.name) == name.lower()).first()
+    country = (form.get("country_code") or "").strip().upper()
+    if country not in COUNTRY_NAMES:
+        return "Choose the country this cell meets in."
+    where = COUNTRY_NAMES[country]
+
+    # Two branches may each have a "Shiloh" cell; one country may not have two.
+    clash = (CellGroup.query.filter(db.func.lower(CellGroup.name) == name.lower())
+             .filter_by(country_code=country).first())
     if clash and clash.id != cell.id:
-        return f"There is already a cell group called “{clash.name}”."
+        return f"There is already a cell group called “{clash.name}” in {where}."
 
     prefix = _clean_prefix(form.get("prefix")) or suggest_prefix(name)
     if not prefix:
         return "The code name needs at least one letter or number."
-    clash = CellGroup.query.filter_by(prefix=prefix).first()
+    clash = CellGroup.query.filter_by(prefix=prefix, country_code=country).first()
     if clash and clash.id != cell.id:
-        return (f"“{clash.name}” already uses the code name {prefix}. Each cell needs "
-                "its own, so a code shows which cell it belongs to.")
+        return (f"“{clash.name}” in {where} already uses the code name {prefix}. Each "
+                "cell in a country needs its own, so a code shows which cell it belongs to.")
 
     cell.name = name
     cell.prefix = prefix
+    cell.country_code = country
     cell.leader = form.get("leader", "").strip()[:160]
     cell.leader_phone = form.get("leader_phone", "").strip()[:60]
     cell.notes = form.get("notes", "").strip()[:400]
@@ -138,10 +149,20 @@ def cells():
                                    form=request.form, unassigned=_unassigned_members())
         db.session.add(cell)
         db.session.commit()
-        flash(f"“{cell.name}” added. Its codes will begin {cell.prefix}-.", "success")
+        flash(f"“{cell.name}” added. Its codes will begin {cell.code_start}", "success")
         return redirect(url_for("admin.cells"))
     return render_template("admin/cells.html", standings=cell_standings(), form=None,
                            unassigned=_unassigned_members())
+
+
+def cell_countries():
+    """The country list for the cell forms, in alphabetical order by name."""
+    return [(code, name) for name, code in sorted(COUNTRY_CODES.items())]
+
+
+@admin_bp.app_context_processor
+def _cell_country_choices():
+    return {"cell_countries": cell_countries, "default_cell_country": DEFAULT_CELL_COUNTRY}
 
 
 def _unassigned_members():
@@ -153,7 +174,7 @@ def _unassigned_members():
 def edit_cell(cell_id):
     cell = db.get_or_404(CellGroup, cell_id)
     if request.method == "POST":
-        before = cell.prefix
+        before = cell.code_start
         error = _read_cell(cell, request.form)
         if error:
             db.session.rollback()
@@ -161,8 +182,8 @@ def edit_cell(cell_id):
             return redirect(url_for("admin.edit_cell", cell_id=cell.id))
         db.session.commit()
         flash("Cell group updated.", "success")
-        if cell.prefix != before:
-            flash(f"New codes will begin {cell.prefix}-. Codes already handed out still "
+        if cell.code_start != before:
+            flash(f"New codes will begin {cell.code_start} Codes already handed out still "
                   "work and still count towards this cell.", "info")
         return redirect(url_for("admin.cells"))
 
@@ -187,11 +208,11 @@ def delete_cell(cell_id):
     return redirect(url_for("admin.cells"))
 
 
-def _new_code(prefix):
-    """A code not yet in use: the cell's code name, then six digits."""
+def _new_code(cell):
+    """A code not yet in use: the cell's code name, its country, six digits."""
     picker = random.SystemRandom()
     while True:
-        code = f"{prefix}-{picker.randrange(10 ** CODE_DIGITS):0{CODE_DIGITS}d}"
+        code = f"{cell.code_start}{picker.randrange(10 ** CODE_DIGITS):0{CODE_DIGITS}d}"
         if not AccessCode.query.filter_by(code=code).first():
             return code
 
@@ -209,12 +230,12 @@ def codes():
         quantity = max(1, min(request.form.get("quantity", 1, type=int) or 1, MAX_CODES_AT_ONCE))
         generated = []
         for _ in range(quantity):
-            code = _new_code(cell.prefix)
+            code = _new_code(cell)
             db.session.add(AccessCode(code=code, kind="member", cell_group_id=cell.id))
             db.session.flush()  # so the next one is checked against this one
             generated.append(code)
         db.session.commit()
-        flash(f"{_plural(quantity, 'code')} generated for {cell.name}"
+        flash(f"{_plural(quantity, 'code')} generated for {cell.name_with_country}"
               f"{' · ' + cell.leader if cell.leader else ''}.", "success")
         return redirect(url_for("admin.codes", cell=cell.id, fresh=",".join(generated)))
 
@@ -275,7 +296,7 @@ def signup_link(code):
 def _leader_message(cell, codes):
     """The WhatsApp message for a cell leader, ready to send."""
     greeting = f"Hello {cell.leader}," if cell and cell.leader else "Hello,"
-    where = f" for {cell.name}" if cell else ""
+    where = f" for {cell.name} ({cell.country})" if cell else ""
     lines = [
         greeting,
         "",
@@ -316,10 +337,11 @@ def export_codes():
         group = code.cell_group
         status = (f"Used by {code.used_by_name or 'a member'} on {code.used_at.strftime('%d %b %Y')}"
                   if code.is_used else "Not used yet")
-        rows.append([number, code.code, signup_link(code.code), group.name if group else "",
+        rows.append([number, code.code, signup_link(code.code), group.name_with_country if group else "",
                      group.leader if group else "", status,
                      code.created_at.strftime("%d %b %Y") if code.created_at else ""])
-    name = re.sub(r"[^A-Za-z0-9]+", "-", cell.name).strip("-").lower() if cell else "all-cells"
+    name = (re.sub(r"[^A-Za-z0-9]+", "-", f"{cell.name} {cell.country_code}").strip("-").lower()
+            if cell else "all-cells")
     stamp = daily.church_today().strftime("%Y-%m-%d")
     kind = {"used": "used-codes", "batch": "new-codes"}.get(show, "codes")
     return Response(
@@ -444,7 +466,7 @@ def export_members():
             member.name,
             member.email,
             member.phone,
-            cell.name if cell else "",
+            cell.name_with_country if cell else "",
             cell.leader if cell else "",
             member.invite_code,
             member.address,

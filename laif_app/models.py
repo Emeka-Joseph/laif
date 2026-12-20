@@ -5,6 +5,7 @@ from urllib.parse import quote_plus
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from laif_app.countries import COUNTRY_NAMES
 from laif_app.extensions import db
 
 
@@ -21,14 +22,34 @@ class CellGroup(db.Model):
     leader = db.Column(db.String(160), default="")
     leader_phone = db.Column(db.String(60), default="")
     # The word that opens every code issued for this cell, e.g. SHILOH in
-    # SHILOH-482913. Kept apart from the name so the admin can shorten it.
+    # SHILOH-KW-482913. Kept apart from the name so the admin can shorten it.
     prefix = db.Column(db.String(20), nullable=False, default="")
+    # The two-letter code of the country the cell meets in (KW, GH, ...). It
+    # sits in the middle of every code, SHILOH-KW-482913, because two branches
+    # can each have a cell of the same name. Cells made before this was asked
+    # are in Kuwait, where the church began.
+    country_code = db.Column(db.String(2), nullable=False, default="KW")
     notes = db.Column(db.String(400), default="")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     @property
+    def country(self):
+        return COUNTRY_NAMES.get(self.country_code or "", self.country_code or "")
+
+    @property
+    def name_with_country(self):
+        """Shiloh Cell (KW): tells apart cells of the same name in two branches."""
+        return f"{self.name} ({self.country_code})" if self.country_code else self.name
+
+    @property
+    def code_start(self):
+        """How this cell's new codes begin: SHILOH-KW-"""
+        return f"{self.prefix}-{self.country_code}-" if self.country_code else f"{self.prefix}-"
+
+    @property
     def label(self):
-        return f"{self.name} · {self.leader}" if self.leader else self.name
+        named = self.name_with_country
+        return f"{named} · {self.leader}" if self.leader else named
 
 
 class AccessCode(db.Model):

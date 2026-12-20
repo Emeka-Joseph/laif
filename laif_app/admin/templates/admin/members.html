@@ -37,7 +37,7 @@
           <select name="cell" aria-label="Filter by cell group">
             <option value="all" {% if filters.cell == 'all' %}selected{% endif %}>Every cell group</option>
             {% for cell in cells %}
-              <option value="{{ cell.id }}" {% if filters.cell == cell.id|string %}selected{% endif %}>{{ cell.name }}</option>
+              <option value="{{ cell.id }}" {% if filters.cell == cell.id|string %}selected{% endif %}>{{ cell.name_with_country }}</option>
             {% endfor %}
             <option value="none" {% if filters.cell == 'none' %}selected{% endif %}>No cell group</option>
           </select>
@@ -97,7 +97,7 @@
                 <td>{% if member.phone %}<a href="tel:{{ member.phone }}">{{ member.phone }}</a>{% else %}<span class="none">—</span>{% endif %}</td>
                 <td>
                   {% if member.cell_group %}
-                    <a href="{{ url_for('admin.edit_cell', cell_id=member.cell_group.id) }}">{{ member.cell_group.name }}</a>
+                    <a href="{{ url_for('admin.edit_cell', cell_id=member.cell_group.id) }}">{{ member.cell_group.name_with_country }}</a>
                     {% if member.cell_group.leader %}<div class="cell-sub">{{ member.cell_group.leader }}</div>{% endif %}
                   {% else %}<span class="none">—</span>{% endif %}
                 </td>

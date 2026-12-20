@@ -51,7 +51,7 @@
             <select name="cell" aria-label="Filter by cell group">
               <option value="">Every cell group</option>
               {% for group in groups %}
-                <option value="{{ group.id }}" {% if selected == group.id %}selected{% endif %}>{{ group.name }}</option>
+                <option value="{{ group.id }}" {% if selected == group.id %}selected{% endif %}>{{ group.name_with_country }}</option>
               {% endfor %}
             </select>
             <select name="show" aria-label="Used or unused">
@@ -63,7 +63,7 @@
         </div>
         {% if codes %}
           <div class="panel-body code-send-bar">
-            <span class="dash-hint">Export {{ 'these' if selected_cell else 'all' }} {{ 'used' if show == 'used' else 'unused' }} codes{% if selected_cell %} of {{ selected_cell.name }}{% endif %}:</span>
+            <span class="dash-hint">Export {{ 'these' if selected_cell else 'all' }} {{ 'used' if show == 'used' else 'unused' }} codes{% if selected_cell %} of {{ selected_cell.name_with_country }}{% endif %}:</span>
             {% set args = {'show': show} %}{% if selected %}{% set args = {'show': show, 'cell': selected} %}{% endif %}
             {% with send_args = args, send_cell = selected_cell if show == 'unused' else None %}{% include "admin/_code_send.html" %}{% endwith %}
           </div>
@@ -85,7 +85,7 @@
                   <td><code class="code-chip">{{ code.code }}</code></td>
                   <td>
                     {% if code.cell_group %}
-                      <a href="{{ url_for('admin.edit_cell', cell_id=code.cell_group.id) }}">{{ code.cell_group.name }}</a>
+                      <a href="{{ url_for('admin.edit_cell', cell_id=code.cell_group.id) }}">{{ code.cell_group.name_with_country }}</a>
                       {% if code.cell_group.leader %}<div class="cell-sub">{{ code.cell_group.leader }}</div>{% endif %}
                     {% else %}
                       <span class="none">No cell (older code)</span>
@@ -140,7 +140,7 @@
               </select>
             </label>
             <label>How many<input name="quantity" type="number" value="5" min="1" max="{{ max_codes }}" inputmode="numeric"></label>
-            <p class="dash-hint" style="margin-top:8px">Up to {{ max_codes }} at a time. Each looks like <code>{{ groups[0].prefix }}-482913</code> and can be used by one person.</p>
+            <p class="dash-hint" style="margin-top:8px">Up to {{ max_codes }} at a time. Each looks like <code>{{ groups[0].code_start }}482913</code> and can be used by one person.</p>
             <button class="btn" type="submit">Generate codes</button>
           </form>
         {% else %}

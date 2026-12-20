@@ -3409,6 +3409,12 @@ body.listen-open { padding-bottom: 104px; }
 .nav-links .btn { padding: 9px 15px; }
 .nav-links a { white-space: nowrap; }
 
+/* Just above the menu-button width, "About Us" leaves the row a few pixels
+   short; draw the links a touch closer there. */
+@media (max-width: 1400px) {
+  .nav-links { gap: 13px; }
+}
+
 /* Sending invitation codes to a cell leader: Excel, Print / PDF, WhatsApp. */
 .code-send { display: flex; flex-wrap: wrap; gap: 8px; }
 .code-send .btn { display: inline-flex; align-items: center; gap: 7px; margin-top: 0; }
@@ -3416,3 +3422,25 @@ body.listen-open { padding-bottom: 104px; }
 .code-send .btn.whatsapp:hover { background: #17834a; color: #fff; }
 .code-send-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 0; }
 .code-send-bar .dash-hint { margin: 0; }
+
+/* The eye button inside every password box (main.js adds it). */
+.password-field { position: relative; display: block; }
+.password-field input { padding-right: 52px; }
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: calc(50% + 4px);  /* the box has an 8px top margin */
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.password-toggle:hover { color: var(--navy); background: rgba(16, 48, 79, .06); }
+.password-toggle:focus-visible { outline: 2px solid var(--crimson); outline-offset: 1px; }
+.password-field input::-ms-reveal, .password-field input::-ms-clear { display: none; }  /* Edge adds its own eye */

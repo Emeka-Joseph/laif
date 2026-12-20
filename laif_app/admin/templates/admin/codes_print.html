@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Invitation codes{% if cell %} · {{ cell.name }}{% endif %} · LAIF Community</title>
+<title>Invitation codes{% if cell %} · {{ cell.name_with_country }}{% endif %} · LAIF Community</title>
 {# A sheet for the cell leader, printed or saved as a PDF. Self-contained, so
    it prints the same on any device, without the site's bar and footer. #}
 <style>
@@ -63,7 +63,7 @@
     </header>
 
     <div class="facts">
-      <div><span>Cell group</span><strong>{{ cell.name if cell else 'Every cell group' }}</strong></div>
+      <div><span>Cell group</span><strong>{{ cell.name ~ ' · ' ~ cell.country if cell else 'Every cell group' }}</strong></div>
       {% if cell and cell.leader %}<div><span>Cell leader</span><strong>{{ cell.leader }}</strong></div>{% endif %}
       <div><span>Codes</span><strong>{{ codes|length }}{% if show == 'used' %} used{% elif show == 'unused' %} not used yet{% endif %}</strong></div>
       <div><span>Date</span><strong>{{ today.strftime('%d %B %Y') }}</strong></div>
