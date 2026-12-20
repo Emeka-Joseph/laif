@@ -80,7 +80,7 @@
             <strong>{{ today.devotional.title or "Today's devotional" }}</strong>
             {% if today.devotional.scripture %}<em>{{ today.devotional.scripture }}</em>{% endif %}
             {% if today.devotional.body %}<span class="today-text">{{ today.devotional.body|first_words(32) }}</span>{% endif %}
-            <span class="member-meta">Read/Listen today's devotional →</span>
+            <span class="today-action">Read/Listen today's devotional →</span>
           </span>
         </a>
       {% endif %}
@@ -90,7 +90,7 @@
             <span class="tag">Bible reading plan</span>
             <strong>{{ today.reading }}</strong>
             <span class="today-text">Today's passage in our journey through the Bible in a year.</span>
-            <span class="member-meta">Read today's passage →</span>
+            <span class="today-action">Read today's passage →</span>
           </span>
         </a>
       {% endif %}

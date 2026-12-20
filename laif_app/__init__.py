@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 
 from flask import Flask, flash, redirect, request, url_for
@@ -24,6 +25,19 @@ def create_app(config_class=Config):
     app.register_blueprint(admin_bp)
 
     from laif_app.helpers import current_user
+
+    @app.url_defaults
+    def static_version(endpoint, values):
+        """Stamp each static file's address with the time it last changed
+        (style.css?v=1766200000). Browsers keep a copy of the style sheet and
+        scripts for an hour, and an installed app has no Ctrl+F5; a new stamp
+        after an update is a new address, so everyone gets the new file at once."""
+        if endpoint != "static" or "v" in values or not values.get("filename"):
+            return
+        try:
+            values["v"] = int(os.stat(os.path.join(app.static_folder, values["filename"])).st_mtime)
+        except OSError:
+            pass
 
     @app.template_filter("first_words")
     def first_words(text, count, suffix="…"):

@@ -310,6 +310,7 @@ def filtered_members(args):
             User.skills.ilike(like),
             User.city.ilike(like),
             User.country.ilike(like),
+            User.nationality.ilike(like),
             User.invite_code.ilike(like),
         ))
     filters["any"] = bool(filters["search"]) or any(
@@ -323,7 +324,7 @@ def export_members():
     """The member list as an Excel file. Passwords are never part of it."""
     query, _filters = filtered_members(request.args)
     headings = ["No.", "Full name", "Email", "Phone", "Cell group", "Cell leader",
-                "Invitation code", "Address", "City", "Country", "Skills & talents",
+                "Invitation code", "Address", "City", "Country of residence", "Nationality", "Skills & talents",
                 "Role", "Status", "Joined"]
     rows = []
     for number, member in enumerate(query.all(), start=1):
@@ -339,6 +340,7 @@ def export_members():
             member.address,
             member.city,
             member.country,
+            member.nationality,
             member.skills,
             member.role.capitalize(),
             "Active" if member.active else "Deactivated",

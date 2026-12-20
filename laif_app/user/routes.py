@@ -22,6 +22,7 @@ from config import (
     UPLOAD_DIR,
 )
 from laif_app import otp
+from laif_app.countries import COUNTRIES
 from laif_app.extensions import db
 from laif_app.helpers import (
     current_user,
@@ -632,7 +633,7 @@ def logout():
 # ---------------------------------------------------------------------------
 
 # Editable profile fields, in the order they appear on the form.
-PROFILE_FIELDS = ("name", "email", "phone", "address", "city", "country", "skills", "bio")
+PROFILE_FIELDS = ("name", "email", "phone", "address", "city", "country", "nationality", "skills", "bio")
 
 
 def _discard_pending(user):
@@ -672,6 +673,7 @@ def dashboard():
     return render_template(
         "user/dashboard.html",
         user=user,
+        countries=COUNTRIES,
         works=user.works,
         pending=otp.open_challenge(user),
         media_used=len(user.portfolio),
@@ -699,6 +701,9 @@ def update_profile():
     # Compulsory at sign-up, so it cannot be blanked afterwards either.
     if user.role != "admin" and len(re.sub(r"\D", "", submitted["phone"])) < 7:
         flash("Please keep a phone number on your profile, including the country code.", "error")
+        return redirect(url_for("user.dashboard"))
+    if submitted["nationality"] and submitted["nationality"] not in COUNTRIES:
+        flash("Please choose your nationality from the list.", "error")
         return redirect(url_for("user.dashboard"))
     if submitted["email"] != user.email and User.query.filter_by(email=submitted["email"]).first():
         flash("Another account already uses that email address.", "error")

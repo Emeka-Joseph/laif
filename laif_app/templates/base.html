@@ -41,7 +41,8 @@
       <a href="{{ url_for('user.gallery') }}">Gallery</a>
       <a href="{{ url_for('user.projects') }}">Projects</a>
       <a href="{{ url_for('user.skills') }}">Skills &amp; talents</a>
-      {# Journal is off the bar for now; it stays in the footer.
+      {# Journal is off the site's menus for now (bar and footer); the page
+         itself still opens at /blog.
       <a href="{{ url_for('user.blog') }}">Journal</a> #}
       <a href="{{ url_for('user.contact') }}">Contact</a>
       <a href="{{ url_for('user.live') }}"><span class="pulse"></span>Live</a>
@@ -83,7 +84,6 @@
         <a href="{{ url_for('user.projects') }}">Projects &amp; giving</a><br>
         <a href="{{ url_for('user.resources') }}">Resources</a><br>
         <a href="{{ url_for('user.skills') }}">Skills &amp; talents</a><br>
-        <a href="{{ url_for('user.blog') }}">Journal</a><br>
         <a href="{{ url_for('user.live') }}">Watch live</a>
       </p>
     </div>

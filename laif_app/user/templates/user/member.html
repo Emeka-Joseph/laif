@@ -21,6 +21,7 @@
       <p>{{ member.bio or "A valued member of the LAIF family." }}</p>
       <div class="profile-contact">
         {% if member.location %}<span>📍 {{ member.location }}</span>{% endif %}
+        {% if member.nationality %}<span>🌍 {{ member.nationality }} national</span>{% endif %}
         {% if member.phone %}<span>📞 <a href="tel:{{ member.phone }}">{{ member.phone }}</a></span>{% endif %}
         <span>✉ <a href="mailto:{{ member.email }}">{{ member.email }}</a></span>
       </div>

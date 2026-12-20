@@ -3374,3 +3374,37 @@ body.listen-open { padding-bottom: 104px; }
   .push-strip { grid-template-columns: auto minmax(0, 1fr); }
   .push-strip .push-actions { grid-column: 2; justify-content: flex-start; margin-top: 4px; }
 }
+
+/* Today's Reading: each card ends in a pill button, like "Plan your visit".
+   The whole card is the link; the pill shows where to tap. */
+.today-action {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: #fff;
+  font: 600 .88rem/1 var(--body);
+  letter-spacing: .015em;
+  box-shadow: 0 1px 2px rgba(168, 31, 45, .2), 0 10px 22px -8px rgba(168, 31, 45, .5);
+  transition: background .25s var(--ease), transform .25s var(--ease), box-shadow .25s var(--ease);
+}
+.today-body .today-action { margin-top: auto; }
+.today-body > :nth-last-child(2) { margin-bottom: 10px; }  /* a gap above the pill */
+.today-card:hover .today-action { background: var(--crimson-dark); transform: translateY(-1px); }
+.today-card.reading .today-action { background: #f4d9a8; color: var(--navy); box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .5); }
+.today-card.reading:hover .today-action { background: #fff; }
+@media (max-width: 640px) { .today-action { padding: 11px 18px; font-size: .84rem; } }
+
+/* The bar's row: Install, the links and a signed-in member's "My dashboard"
+   and "Sign out" did not fit in the page's 1180px column, so links broke onto
+   two lines. The bar takes a little more of a wide screen than the page
+   below it, the links keep the compact spacing at every width, and no link
+   ever wraps. Narrower than 1340px the menu button takes over, as before. */
+.nav-inner.container { width: min(1360px, 94%); }
+.nav-links { gap: 15px; font-size: .8rem; }
+.nav-links .btn { padding: 9px 15px; }
+.nav-links a { white-space: nowrap; }

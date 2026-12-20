@@ -64,7 +64,10 @@ class User(db.Model):
     phone = db.Column(db.String(40), default="")
     address = db.Column(db.String(255), default="")
     city = db.Column(db.String(120), default="")
-    country = db.Column(db.String(120), default="")
+    country = db.Column(db.String(120), default="")   # where they live
+    # Where they are from, which is often not where they live: a Nigerian
+    # member living in Kuwait. One of laif_app/countries.py, or blank.
+    nationality = db.Column(db.String(80), default="")
     reset_token = db.Column(db.String(64), unique=True, nullable=True)
     reset_sent_at = db.Column(db.DateTime, nullable=True)
     # Suspension rather than deletion: the account and everything on it
