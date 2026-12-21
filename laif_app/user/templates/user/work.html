@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ work.title }} · {{ member.name }} · LAIF Community{% endblock %}
-{% block description %}{{ work.summary or work.title ~ ' — previous work by ' ~ member.name ~ ' in the LAIF Community talent directory.' }}{% endblock %}
+{% block description %}{{ work.summary or work.title ~ ' — from the profile of ' ~ member.name ~ ' in the LAIF Community talent directory.' }}{% endblock %}
 {% block content %}
 
 <section class="page-hero">
   <div class="container">
-    <div class="eyebrow">Previous work</div>
+    <div class="eyebrow">Profile</div>
     <h1>{{ work.title }}</h1>
     {% if work.meta_line %}<p class="work-hero-meta">{{ work.meta_line }}</p>{% endif %}
     {% if work.summary %}<p>{{ work.summary }}</p>{% endif %}

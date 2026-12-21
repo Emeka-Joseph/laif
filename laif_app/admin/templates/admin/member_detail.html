@@ -89,7 +89,7 @@
     <aside class="admin-detail-side">
       <div class="side-card">
         <div class="eyebrow">Portfolio</div>
-        <h3>Previous work</h3>
+        <h3>Profile</h3>
         <p class="dash-hint">
           {{ works|length }} piece{{ '' if works|length == 1 else 's' }} of work ·
           {{ media_count }} file{{ '' if media_count == 1 else 's' }} uploaded
@@ -166,8 +166,8 @@
           <button class="btn small danger" type="button" disabled>Delete account</button>
         {% else %}
           <p class="dash-hint">
-            Removes the profile, all {{ works|length }} piece{{ '' if works|length == 1 else 's' }}
-            of previous work, every uploaded file and their profile picture. This cannot be undone.
+            Removes the profile with all {{ works|length }} piece{{ '' if works|length == 1 else 's' }}
+            of work on it, every uploaded file and their profile picture. This cannot be undone.
           </p>
           <form method="post" action="{{ url_for('admin.delete_member', user_id=member.id) }}"
                 onsubmit="return confirm('Delete {{ member.name }}’s account? Everything they uploaded is removed for good.')">

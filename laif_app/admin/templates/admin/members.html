@@ -122,7 +122,7 @@
                     <!-- Submitted by the Delete button above via its form attribute. -->
                     <form id="drop-member-{{ member.id }}" method="post"
                           action="{{ url_for('admin.delete_member', user_id=member.id) }}"
-                          onsubmit="return confirm('Delete {{ member.name }}’s account? Their profile, previous work and uploaded files are removed for good.')"></form>
+                          onsubmit="return confirm('Delete {{ member.name }}’s account? Their profile and every uploaded file are removed for good.')"></form>
                   {% endif %}
                 </td>
               </tr>
