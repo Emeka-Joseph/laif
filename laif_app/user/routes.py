@@ -975,7 +975,7 @@ def add_work():
     for problem in problems + link_problems:
         flash(problem, "error")
 
-    flash(f"“{work.title}” was added to your previous work. Add more pictures and links below.", "success")
+    flash(f"“{work.title}” was added to your profile. Add more pictures and links below.", "success")
     return redirect(url_for("user.edit_work", work_id=work.id))
 
 
