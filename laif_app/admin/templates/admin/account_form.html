@@ -11,7 +11,7 @@
 <div class="form-wrap wide">
   <div class="eyebrow">Admin dashboard</div>
   <h2>{{ "Edit bank account" if account else "Add a bank account" }}</h2>
-  <p class="intro">Givers see these details after choosing this currency from a project's Donate button. Leave a field blank to hide it.</p>
+  <p class="intro">Givers see these details after choosing this currency. Leave a field blank to hide it.</p>
 
   <form method="post">
     <div class="field-grid">
@@ -40,6 +40,14 @@
     <label>Anything else givers should know
       <textarea name="note" rows="3" placeholder="e.g. Please send a screenshot of the receipt to the church office.">{{ value('note') }}</textarea>
     </label>
+
+    <fieldset class="choices">
+      <legend>Offer this account for</legend>
+      {% for attr, label in places %}
+        {% if form %}{% set on = form[attr] %}{% elif account %}{% set on = account[attr] is not false %}{% else %}{% set on = true %}{% endif %}
+        <label class="check"><input type="checkbox" name="{{ attr }}" value="1" {% if on %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
 
     {% if form %}{% set shown = form.is_active %}
     {% elif account %}{% set shown = account.is_active is not false %}

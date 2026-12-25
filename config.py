@@ -87,6 +87,32 @@ GIVING_CURRENCIES = [
     ("GBP", "British pound", "£"),
 ]
 
+# Where on the site a bank account can be offered: (attribute, label). The
+# office ticks the places each account is for, so tithes can go to one
+# account and a building project to another.
+GIVING_PLACES = [
+    ("for_projects", "Projects"),
+    ("for_offerings", "Offering & Tithe"),
+    ("for_partners", "Partnership"),
+]
+
+# The church's own pages elsewhere, shown in the footer, on the contact page
+# and on the live page: (name, address).
+SOCIAL_LINKS = [
+    ("Facebook", "https://www.facebook.com/laifchurch1"),
+    ("Instagram", "https://www.instagram.com/laifoffice2020/"),
+    ("YouTube", "https://www.youtube.com/@laifchurchglobal"),
+    ("TikTok", "https://www.tiktok.com/@laifchurch2?is_from_webapp=1&sender_device=pc"),
+    ("X", "https://x.com/LAIF_CHURCH"),
+]
+
+# Testimonies: how many the home page shows, how many words of each before
+# "Read more", and how many one member can have waiting for approval.
+HOME_TESTIMONIES = 5
+TESTIMONY_WORDS = 45
+MAX_TESTIMONY_CHARS = 4000
+MAX_WAITING_TESTIMONIES = 3
+
 # The account fields a giver sees, in display order: (attribute, label).
 BANK_ACCOUNT_FIELDS = [
     ("bank", "Bank name"),

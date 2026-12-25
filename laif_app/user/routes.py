@@ -7,10 +7,13 @@ from datetime import datetime, timedelta
 from flask import current_app, flash, redirect, render_template, request, send_from_directory, session, url_for
 
 from config import (
+    HOME_TESTIMONIES,
     IMAGES_DIR,
     MAX_MEMBER_LINKS,
     MAX_PORTFOLIO_ITEMS,
     MAX_PORTFOLIO_WORKS,
+    MAX_TESTIMONY_CHARS,
+    MAX_WAITING_TESTIMONIES,
     MAX_WORK_LINKS,
     MAX_WORK_MEDIA,
     OTP_LENGTH,
@@ -19,6 +22,7 @@ from config import (
     OTP_TTL_MINUTES,
     RESET_TTL_MINUTES,
     TALENT_BIO_WORDS,
+    TESTIMONY_WORDS,
     UPLOAD_DIR,
 )
 from laif_app import otp
@@ -42,6 +46,7 @@ from laif_app.models import (
     GalleryAlbum,
     MemberLink,
     OtpChallenge,
+    Partner,
     Pastor,
     PortfolioItem,
     PortfolioWork,
@@ -50,6 +55,8 @@ from laif_app.models import (
     Resource,
     ResourceCategory,
     SiteImage,
+    SiteSetting,
+    Testimony,
     User,
     WorkLink,
 )
@@ -83,6 +90,9 @@ def home():
         scripture=scripture[0] if scripture else None,
         gallery=site_pictures("home_moments"),
         today=today_summary(),
+        testimonies=Testimony.public().limit(HOME_TESTIMONIES).all(),
+        testimony_total=Testimony.public().count(),
+        testimony_words=TESTIMONY_WORDS,
     )
 
 
@@ -687,6 +697,12 @@ def dashboard():
         max_links=MAX_WORK_LINKS,
         member_links=user.links,
         max_member_links=MAX_MEMBER_LINKS,
+        testimonies=user.testimonies,
+        can_testify=sum(t.status == "pending" for t in user.testimonies) < MAX_WAITING_TESTIMONIES,
+        max_testimony=MAX_TESTIMONY_CHARS,
+        partnerships=(Partner.query.filter_by(user_id=user.id).filter(Partner.status != "ended")
+                      .order_by(Partner.id.desc()).all()),
+        partners_group=SiteSetting.get("partnership_whatsapp"),
     )
 
 

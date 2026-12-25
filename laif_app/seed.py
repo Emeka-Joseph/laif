@@ -7,6 +7,8 @@ from laif_app.models import (
     BankAccount,
     Branch,
     BranchService,
+    GivingPurpose,
+    PartnershipPlan,
     Pastor,
     PortfolioItem,
     PortfolioWork,
@@ -261,6 +263,28 @@ def seed_branches():
     db.session.commit()
 
 
+DEFAULT_GIVING_PURPOSES = ["Offering", "Tithe", "Seed Faith", "Thanksgiving Offering", "Sacrifice"]
+
+# (name, how often)
+DEFAULT_PARTNERSHIP_PLANS = [
+    ("Monthly", "every month"),
+    ("Quarterly", "every three months"),
+    ("Annually", "every year"),
+    ("One-off", "once"),
+]
+
+
+def seed_giving():
+    """The first offering purposes and partnership plans; the office edits them."""
+    if _once("giving_purposes"):
+        for position, name in enumerate(DEFAULT_GIVING_PURPOSES):
+            db.session.add(GivingPurpose(name=name, position=position))
+    if _once("partnership_plans"):
+        for position, (name, period) in enumerate(DEFAULT_PARTNERSHIP_PLANS):
+            db.session.add(PartnershipPlan(name=name, period=period, position=position))
+    db.session.commit()
+
+
 def backfill_project_photos():
     """Give each project's single cover picture a place in its new gallery."""
     changed = False
@@ -282,6 +306,7 @@ def seed():
     seed_site_images()
     seed_pastors()
     seed_branches()
+    seed_giving()
     backfill_project_photos()
     if not User.query.filter_by(role="admin").first():
         admin_user = User(

@@ -6,7 +6,7 @@
   <div class="container">
     <div class="eyebrow">Admin dashboard</div>
     <h1>Bank accounts</h1>
-    <p>The accounts givers can send to, in each currency. A giver picks a currency from the Donate button on any project and sees the accounts listed under it.</p>
+    <p>The accounts givers can send to, in each currency. A giver picks a currency on Projects, Offering &amp; Tithe or Partnership and sees the accounts ticked for it.</p>
     <div class="hero-actions">
       <a class="btn" href="{{ url_for('admin.new_account') }}">+ Add an account</a>
       <a class="btn outline" href="{{ url_for('admin.projects') }}">Projects</a>
@@ -53,6 +53,7 @@
                 <td>
                   {% if account.is_active is not false %}
                     <span class="pill active">Shown</span>
+                    <div class="cell-sub">{% for attr, label in places if account[attr] is not false %}{{ label }}{{ ', ' if not loop.last }}{% endfor %}</div>
                   {% else %}
                     <span class="pill paused">Hidden</span>
                   {% endif %}

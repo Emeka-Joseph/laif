@@ -8,6 +8,8 @@
     <h1>Hello, {{ user.name.split()[0] }}.</h1>
     <p>Keep your details current and show the community the work you do.</p>
     <a class="btn outline" href="{{ url_for('user.member_profile', user_id=user.id) }}">View my public profile</a>
+    <a class="btn outline" href="#testimony">Share a testimony</a>
+    {% if not partnerships %}<a class="btn outline" href="{{ url_for('user.partnership') }}">Become a partner</a>{% endif %}
   </div>
 </section>
 
@@ -209,6 +211,59 @@
         </div>
       {% endif %}
     </div>
+
+    <!-- ---------- Testimonies ---------- -->
+    <div class="dash-card" id="testimony">
+      <h2 class="dash-title">My testimonies</h2>
+      <p class="dash-hint">Tell the family what God has done. The church office reads each testimony first, and it appears on the home page, with your name and profile picture, once approved.</p>
+
+      {% if can_testify %}
+        <details class="adder" {% if not testimonies %}open{% endif %}>
+          <summary class="btn add-new">+ Add testimony</summary>
+          <form method="post" action="{{ url_for('user.add_testimony') }}">
+            <label>Title<input name="title" maxlength="160" required placeholder="e.g. God healed my son"></label>
+            <label>Your testimony<textarea name="body" maxlength="{{ max_testimony }}" required placeholder="What was the situation, and what did God do?"></textarea></label>
+            <button class="btn" type="submit">Send for approval</button>
+          </form>
+        </details>
+      {% else %}
+        <div class="notice">The testimonies you sent are waiting to be read. You can add another once they have been.</div>
+      {% endif %}
+
+      {% if testimonies %}
+        <ul class="testimony-list">
+          {% for testimony in testimonies %}
+            <li>
+              <div class="testimony-list-head"><h3>{{ testimony.title }}</h3><span class="pill {{ testimony.status }}">{{ testimony.status_label }}</span></div>
+              <p class="dash-hint">{{ testimony.created_at.strftime('%d %b %Y') }}</p>
+              {% if testimony.note %}<div class="notice inline"><strong>From the church office:</strong> {{ testimony.note }}</div>{% endif %}
+              <details>
+                <summary>Read or edit</summary>
+                <form method="post" action="{{ url_for('user.update_testimony', testimony_id=testimony.id) }}">
+                  <label>Title<input name="title" maxlength="160" required value="{{ testimony.title }}"></label>
+                  <label>Your testimony<textarea name="body" maxlength="{{ max_testimony }}" required>{{ testimony.body }}</textarea></label>
+                  {% if testimony.status == 'published' %}<p class="dash-hint" style="margin-top:10px">If you change it, it leaves the website until the office approves the new wording.</p>{% endif %}
+                  <button class="btn small" type="submit">Save and send for approval</button>
+                </form>
+                <form method="post" action="{{ url_for('user.delete_testimony', testimony_id=testimony.id) }}" onsubmit="return confirm('Delete this testimony for good?')">
+                  <button class="btn small danger" type="submit">Delete</button>
+                </form>
+              </details>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    {% if partnerships %}
+      <!-- ---------- Partnership ---------- -->
+      <div class="dash-card partner-mine" id="partnership">
+        <h2 class="dash-title">My partnership</h2>
+        {% for partner in partnerships %}<p><strong>{{ partner.pledge }}</strong> · {{ partner.plan_name }}, since {{ partner.created_at.strftime('%d %b %Y') }}</p>{% endfor %}
+        {% if partners_group %}<a class="btn whatsapp" href="{{ partners_group }}" target="_blank" rel="noopener">Open the partners' WhatsApp group</a>{% endif %}
+        <p class="dash-hint" style="margin-top:14px">To change or end your partnership, please contact the church office.</p>
+      </div>
+    {% endif %}
 
   </div>
 </section>

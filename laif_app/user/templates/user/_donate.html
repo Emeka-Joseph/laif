@@ -35,25 +35,7 @@
         {% endif %}
       </p>
 
-      {% for account in option.accounts %}
-        <div class="donate-account">
-          {% if account.label %}<div class="eyebrow">{{ account.label }}</div>{% endif %}
-          <dl class="giving-list">
-            {% for label, value, copyable in account.fields %}
-              <div>
-                <dt>{{ label }}</dt>
-                <dd>
-                  <span>{{ value }}</span>
-                  {% if copyable %}
-                    <button type="button" class="copy-btn" data-copy="{{ value }}" aria-label="Copy {{ label }}">Copy</button>
-                  {% endif %}
-                </dd>
-              </div>
-            {% endfor %}
-          </dl>
-          {% if account.note %}<p class="donate-note">{{ account.note }}</p>{% endif %}
-        </div>
-      {% endfor %}
+      {% include "user/_account_cards.html" %}
     </div>
   {% endfor %}
 </dialog>

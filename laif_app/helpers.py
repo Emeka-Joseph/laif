@@ -1,5 +1,7 @@
 import os
+import re
 import secrets
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 from urllib.parse import urlsplit
 
@@ -8,6 +10,7 @@ from flask import current_app, flash, redirect, request, session, url_for
 from config import (
     BANK_ACCOUNT_FIELDS,
     GIVING_CURRENCIES,
+    GIVING_PLACES,
     IMAGE_EXTENSIONS,
     LINK_SCHEMES,
     MAX_IMAGE_BYTES,
@@ -290,15 +293,20 @@ def currency_info(code):
 _COPYABLE = {"account_name", "account_number", "iban", "swift", "sort_code"}
 
 
-def giving_options():
-    """Active bank accounts grouped by currency, for the donate dialog.
+def giving_options(place="for_projects"):
+    """Active bank accounts grouped by currency, for one place on the site.
+
+    `place` is an attribute from GIVING_PLACES; only accounts the office
+    ticked for it are offered there.
 
     Currencies come out in the order GIVING_CURRENCIES lists them, and only
     those with at least one account appear, so a giver is never offered a
     currency that leads to nothing.
     """
+    assert place in dict(GIVING_PLACES)
     accounts = (
         BankAccount.query.filter(BankAccount.is_active.isnot(False))
+        .filter(getattr(BankAccount, place).isnot(False))
         .order_by(BankAccount.position, BankAccount.id)
         .all()
     )
@@ -319,6 +327,48 @@ def giving_options():
         name, symbol = currency_info(code)
         options.append({"code": code, "name": name, "symbol": symbol, "accounts": groups[code]})
     return options
+
+
+def read_money(raw):
+    """Read a typed amount. Returns (value, error); blank means "not set"."""
+    text = (raw or "").strip().replace(",", "").replace(" ", "")
+    if not text:
+        return None, None
+    try:
+        amount = Decimal(text)
+    except InvalidOperation:
+        amount = None
+    if amount is None or not amount.is_finite():
+        return None, "Amounts must be plain numbers, for example 25000 or 1500.50."
+    if amount < 0:
+        return None, "Amounts cannot be negative."
+    if amount >= Decimal("10000000000"):
+        return None, "That amount is larger than this field can hold."
+    return amount, None
+
+
+def whatsapp_number(phone):
+    """A number as wa.me wants it, or "" when it cannot be trusted.
+
+    Only a number written with its country code (+965..., 00965..., or ten or
+    more digits) is used; a short local number would reach the wrong person.
+    """
+    raw = (phone or "").strip()
+    digits = re.sub(r"\D", "", raw)
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if raw.startswith("+") or raw.startswith("00") or len(digits) >= 10:
+        return digits if len(digits) >= 8 else ""
+    return ""
+
+
+def notify_office(subject, body):
+    """Email the office about something new, if an address is set for it."""
+    from laif_app import otp
+
+    address = current_app.config.get("CONTACT_NOTIFY")
+    if address:
+        otp.send_mail(address, " ".join(subject.split()), body)
 
 
 # ---------------------------------------------------------------------------

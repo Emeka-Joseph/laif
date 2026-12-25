@@ -31,6 +31,7 @@ from laif_app.helpers import (
     normalize_link,
     save_media,
     save_resource_file,
+    whatsapp_number,
 )
 from laif_app.models import (
     AccessCode,
@@ -311,21 +312,6 @@ def _leader_message(cell, codes):
     return "\n".join(lines)
 
 
-def _whatsapp_number(phone):
-    """The leader's number as wa.me wants it, or "" to let WhatsApp ask.
-
-    Only a number written with its country code (+965..., 00965..., or ten or
-    more digits) is used; a short local number would reach the wrong person.
-    """
-    raw = (phone or "").strip()
-    digits = re.sub(r"\D", "", raw)
-    if digits.startswith("00"):
-        digits = digits[2:]
-    if raw.startswith("+") or raw.startswith("00") or len(digits) >= 10:
-        return digits if len(digits) >= 8 else ""
-    return ""
-
-
 @admin_bp.route("/codes/export.xlsx")
 @admin_required
 def export_codes():
@@ -369,7 +355,7 @@ def whatsapp_codes():
     if not codes:
         flash("There are no codes to send for that choice.", "error")
         return redirect(request.referrer or url_for("admin.codes"))
-    number = _whatsapp_number(cell.leader_phone if cell else "")
+    number = whatsapp_number(cell.leader_phone if cell else "")
     return redirect(f"https://wa.me/{number}?text={quote(_leader_message(cell, codes))}")
 
 

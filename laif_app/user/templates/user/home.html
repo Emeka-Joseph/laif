@@ -127,7 +127,25 @@
   </div>
 </section>
 
-<section class="section">
+<section class="section" id="testimonies">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">What God has done</div>
+        <h2>Testimonies</h2>
+      </div>
+      {% if testimony_total > testimonies|length %}<a class="btn outline" href="{{ url_for('user.testimonies') }}">All {{ testimony_total }} testimonies</a>{% endif %}
+    </div>
+    <div class="cards testimony-grid">
+      {% for testimony in testimonies %}
+        {% with words = testimony_words %}{% include "user/_testimony_card.html" %}{% endwith %}
+      {% endfor %}
+      {% include "user/_testify_card.html" %}
+    </div>
+  </div>
+</section>
+
+<section class="section tint">
   <div class="container">
     <div class="section-head">
       <div>

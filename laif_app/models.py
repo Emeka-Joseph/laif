@@ -753,7 +753,138 @@ class BankAccount(db.Model):
     note = db.Column(db.Text, default="")
     position = db.Column(db.Integer, default=0)
     is_active = db.Column(db.Boolean, default=True)
+    # Where on the site this account is offered (see GIVING_PLACES). Accounts
+    # that predate the choice are offered everywhere.
+    for_projects = db.Column(db.Boolean, default=True)
+    for_offerings = db.Column(db.Boolean, default=True)
+    for_partners = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class Testimony(db.Model):
+    """What God has done, told by a registered member.
+
+    Nothing appears on the site until an administrator approves it. When the
+    member changes the words afterwards it goes back to waiting, and
+    `revision` goes up, so an approval always applies to the exact text the
+    administrator was reading.
+    """
+
+    STATUSES = {
+        "pending": "Waiting for approval",
+        "published": "Published",
+        "changes": "Changes asked for",
+        "declined": "Not published",
+    }
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    title = db.Column(db.String(160), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="pending", index=True)
+    # What the office asked for, shown to the member on their dashboard.
+    note = db.Column(db.String(500), default="")
+    revision = db.Column(db.Integer, nullable=False, default=1)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+    published_at = db.Column(db.DateTime, nullable=True)
+    user = db.relationship(
+        "User",
+        backref=db.backref("testimonies", lazy=True, order_by="Testimony.id.desc()",
+                           cascade="all, delete-orphan"),
+    )
+
+    @property
+    def status_label(self):
+        return self.STATUSES.get(self.status, self.status)
+
+    @staticmethod
+    def public():
+        """The approved testimonies of active members, newest first."""
+        return (Testimony.query.join(User).filter(Testimony.status == "published")
+                .filter(User.is_active.isnot(False))
+                .order_by(Testimony.published_at.desc(), Testimony.id.desc()))
+
+
+class GivingPurpose(db.Model):
+    """What an offering is for: Offering, Tithe, Seed Faith and so on."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), unique=True, nullable=False)
+    description = db.Column(db.String(300), default="")
+    position = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+
+
+class Offering(db.Model):
+    """A gift somebody is about to give to God, so it can be prayed over.
+
+    It says what the gift is for and what the giver is trusting God for. The
+    amount and any proof of payment are deliberately never asked for. The
+    name may be blank.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    # Copied rather than linked, so the record survives a purpose being
+    # renamed or removed, or an account being deleted.
+    purpose = db.Column(db.String(80), nullable=False)
+    currency = db.Column(db.String(10), nullable=False, default="KWD")
+    user_id = db.Column(db.Integer, nullable=True)
+    name = db.Column(db.String(120), default="")
+    phone = db.Column(db.String(60), default="")
+    prayer = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    prayed_at = db.Column(db.DateTime, nullable=True)
+
+
+class PartnershipPlan(db.Model):
+    """A way of partnering the office offers: monthly, annually, one-off..."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), unique=True, nullable=False)
+    # Completes "KWD 20 ...": "every month", "once".
+    period = db.Column(db.String(60), nullable=False, default="")
+    description = db.Column(db.String(300), default="")
+    position = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+
+
+class Partner(db.Model):
+    """Someone who has signed up to partner with the work, member or not."""
+
+    STATUSES = {"new": "New", "active": "Active", "ended": "Ended"}
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=True, index=True)  # blank for a non-member
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(160), nullable=False)
+    phone = db.Column(db.String(60), nullable=False)
+    country = db.Column(db.String(120), default="")
+    # Copied from the plan, so what they signed up to is still on record if
+    # the office later renames or removes it.
+    plan_name = db.Column(db.String(80), nullable=False)
+    period = db.Column(db.String(60), nullable=False, default="")
+    currency = db.Column(db.String(10), nullable=False, default="KWD")
+    amount = db.Column(db.Numeric(12, 2), nullable=False)
+    prayer = db.Column(db.Text, default="")
+    status = db.Column(db.String(20), nullable=False, default="new", index=True)
+    admin_notes = db.Column(db.Text, default="")   # never shown to the partner
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    @property
+    def status_label(self):
+        return self.STATUSES.get(self.status, self.status)
+
+    @property
+    def amount_text(self):
+        """KWD 20, KWD 12.50"""
+        value = f"{self.amount:,.2f}"
+        return f"{self.currency} {value[:-3] if value.endswith('.00') else value}"
+
+    @property
+    def pledge(self):
+        """KWD 20 every month"""
+        return " ".join(part for part in (self.amount_text, self.period) if part)
 
 
 class SiteSetting(db.Model):

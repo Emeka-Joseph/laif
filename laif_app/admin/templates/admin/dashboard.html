@@ -48,6 +48,21 @@
         <span class="stat-label">Unread messages · {{ stats.messages }} in all</span>
         <span class="stat-more">Open inbox →</span>
       </a>
+      <a class="stat-tile {% if stats.testimonies_waiting %}warn{% endif %}" href="{{ url_for('admin.testimonies') }}">
+        <span class="stat-value">{{ stats.testimonies_waiting }}</span>
+        <span class="stat-label">Testimonies to approve · {{ stats.testimonies }} published</span>
+        <span class="stat-more">Read →</span>
+      </a>
+      <a class="stat-tile" href="{{ url_for('admin.offerings') }}">
+        <span class="stat-value">{{ stats.offerings }}</span>
+        <span class="stat-label">Offerings waiting for prayer</span>
+        <span class="stat-more">Open →</span>
+      </a>
+      <a class="stat-tile {% if stats.partners_new %}warn{% endif %}" href="{{ url_for('admin.partners') }}">
+        <span class="stat-value">{{ stats.partners }}</span>
+        <span class="stat-label">Partners{% if stats.partners_new %} · {{ stats.partners_new }} new{% endif %}</span>
+        <span class="stat-more">Manage →</span>
+      </a>
       <a class="stat-tile" href="{{ url_for('admin.devotionals') }}">
         <span class="stat-value">{{ stats.devotionals }}</span>
         <span class="stat-label">Devotional days uploaded</span>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Partnership · LAIF Community{% endblock %}
+{% block description %}Become a partner of LAIF Church: give monthly, yearly or once, and join our partners' prayers and meetings.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Partnership</div>
+    <h1>Partner with the work of the Lord.</h1>
+    {% for paragraph in intro.split('\n') if paragraph.strip() %}<p>{{ paragraph }}</p>{% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow-page">
+    {% if mine %}
+      <div class="dash-card partner-mine">
+        <h2 class="dash-title">You are a partner</h2>
+        {% for partner in mine %}<p><strong>{{ partner.pledge }}</strong> · {{ partner.plan_name }}, since {{ partner.created_at.strftime('%d %b %Y') }}</p>{% endfor %}
+        {% if group %}<a class="btn whatsapp" href="{{ group }}" target="_blank" rel="noopener">Open the partners' WhatsApp group</a>{% endif %}
+      </div>
+    {% endif %}
+
+    {% if plans %}
+      <form class="dash-card giving-form" method="post" action="{{ url_for('user.join_partnership') }}">
+        <h2 class="dash-title">{{ 'Add another partnership' if mine else 'Become a partner' }}</h2>
+        <p class="dash-hint">Open to everyone. You do not need to be a member of the church or of this website.</p>
+
+        <fieldset class="choices">
+          <legend>How often would you like to give?</legend>
+          <div class="choice-grid">
+            {% for plan in plans %}
+              <label class="choice">
+                <input type="radio" name="plan" value="{{ plan.id }}" required {% if form.plan == plan.id|string %}checked{% endif %}>
+                <span class="choice-box"><strong>{{ plan.name }}</strong><span>{{ plan.description or plan.period|capitalize }}</span></span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <fieldset class="choices">
+          <legend>How much each time?</legend>
+          <div class="field-grid">
+            <label>Amount<input name="amount" value="{{ form.amount or '' }}" required inputmode="decimal" maxlength="20" placeholder="e.g. 20"></label>
+            <label>Currency
+              <select name="currency" required>
+                {% for code, name, symbol in currencies %}<option value="{{ code }}" {% if form.currency == code %}selected{% endif %}>{{ name }} ({{ code }})</option>{% endfor %}
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="choices">
+          <legend>About you</legend>
+          <div class="field-grid">
+            <label>Full name<input name="name" value="{{ form.name or '' }}" required maxlength="120" autocomplete="name"></label>
+            <label>Phone / WhatsApp<input name="phone" type="tel" value="{{ form.phone or '' }}" required maxlength="60" autocomplete="tel" placeholder="+965 0000 0000"></label>
+            <label>Email address<input name="email" type="email" value="{{ form.email or '' }}" required maxlength="160" autocomplete="email"></label>
+            <label>Country you live in (optional)<input name="country" value="{{ form.country or '' }}" maxlength="120" list="partner-countries" autocomplete="country-name"></label>
+          </div>
+          <datalist id="partner-countries">{% for country in countries %}<option value="{{ country }}">{% endfor %}</datalist>
+          <label>What can we pray with you about? (optional)
+            <textarea name="prayer" maxlength="3000">{{ form.prayer or '' }}</textarea>
+          </label>
+        </fieldset>
+
+        <label class="not-for-people" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="btn" type="submit">Become a partner</button>
+        <p class="dash-hint" style="margin-top:14px">Next you will see the link to the partners' WhatsApp group and where to send your gift. Nothing is taken from you automatically, and only the church office sees these details.</p>
+      </form>
+    {% else %}
+      <div class="notice">The partnership form is closed just now. Please call or WhatsApp the church office on
+        <a href="tel:+96566332846">+965 6633 2846</a> to become a partner.</div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}

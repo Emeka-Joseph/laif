@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Where to give your {{ gift.purpose|lower }} · LAIF Community{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">{{ gift.purpose }}</div>
+    <h1>God bless you{{ ', ' ~ gift.name.split()[0] if gift.name }}.</h1>
+    <p>{% if gift.prayer %}Your prayer request has reached the church office.{% else %}The church office knows you are giving.{% endif %} Here is where to send your gift.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow-page">
+    <div class="dash-card" id="accounts">
+      {% if chosen %}
+        <p>Please write <strong>{{ gift.purpose }}</strong> as the transfer reference. You do not need to send any proof of payment.</p>
+        {% with here = 'user.offering_accounts' %}{% include "user/_choose_currency.html" %}{% endwith %}
+      {% else %}
+        <p>Please call or WhatsApp the church office on <a class="text-link" href="tel:+96566332846">+965 6633 2846</a> for the account details.</p>
+      {% endif %}
+      <div class="row-links">
+        <a class="btn outline" href="{{ url_for('user.offering') }}">Give another offering</a>
+        <a class="btn outline" href="{{ url_for('user.home') }}">Back to the home page</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

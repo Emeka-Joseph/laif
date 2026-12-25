@@ -1,0 +1,15 @@
+{# One testimony. Expects `testimony`; `words` cuts it short with a link on
+   to the full text, or leaves it whole when none. #}
+{% set long = words and testimony.body.split()|length > words %}
+<article class="card testimony-card" {% if not words %}id="testimony-{{ testimony.id }}"{% endif %}>
+  <h3>{{ testimony.title }}</h3>
+  <p class="testimony-text">{{ testimony.body|first_words(words) if long else testimony.body }}</p>
+  {% if long %}<a class="text-link" href="{{ url_for('user.testimonies') }}#testimony-{{ testimony.id }}">Read the full testimony</a>{% endif %}
+  <div class="side-member">
+    <span class="member-avatar small">
+      {% if testimony.user.photo %}<img src="{{ url_for('static', filename='uploads/' ~ testimony.user.photo) }}" alt="" loading="lazy">
+      {% else %}<span>{{ testimony.user.initials }}</span>{% endif %}
+    </span>
+    <div><strong>{{ testimony.user.name }}</strong><em>{{ testimony.published_at.strftime('%d %b %Y') }}</em></div>
+  </div>
+</article>

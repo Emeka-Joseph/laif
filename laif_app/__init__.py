@@ -3,7 +3,7 @@ from datetime import datetime
 
 from flask import Flask, flash, redirect, request, url_for
 
-from config import MAX_IMAGE_BYTES, MAX_IMAGE_SOURCE_BYTES, Config
+from config import MAX_IMAGE_BYTES, MAX_IMAGE_SOURCE_BYTES, SOCIAL_LINKS, Config
 from laif_app.extensions import db
 
 
@@ -65,12 +65,18 @@ def create_app(config_class=Config):
         ceiling = MAX_IMAGE_SOURCE_BYTES if optimizing else MAX_IMAGE_BYTES
         user = current_user()
 
-        # The admin menu flags unread messages, so count them on admin pages.
-        unread = 0
+        # The admin menu flags what is waiting in each section, so count it on
+        # admin pages.
+        waiting = {}
         if user and user.role == "admin" and request.blueprint == "admin":
-            from laif_app.models import ContactMessage
+            from laif_app.models import ContactMessage, Offering, Partner, Testimony
 
-            unread = ContactMessage.query.filter(ContactMessage.read_at.is_(None)).count()
+            waiting = {
+                "admin.messages": ContactMessage.query.filter(ContactMessage.read_at.is_(None)).count(),
+                "admin.testimonies": Testimony.query.filter_by(status="pending").count(),
+                "admin.offerings": Offering.query.filter(Offering.prayed_at.is_(None)).count(),
+                "admin.partners": Partner.query.filter_by(status="new").count(),
+            }
 
         return {
             "current_user": user,
@@ -78,7 +84,8 @@ def create_app(config_class=Config):
             "optimizing": optimizing,
             "max_upload_mb": ceiling // (1024 * 1024),
             "image_url": image_url,
-            "unread_messages": unread,
+            "waiting": waiting,
+            "social_links": SOCIAL_LINKS,
         }
 
     @app.errorhandler(413)

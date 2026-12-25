@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Testimonies · LAIF Community{% endblock %}
+{% block description %}What God is doing in the lives of the LAIF Church family.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Testimonies</div>
+    <h1>What the Lord has done.</h1>
+    <p>“They overcame him by the blood of the Lamb, and by the word of their testimony.” Revelation 12:11</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cards testimony-grid full">
+      {% for testimony in testimonies %}
+        {% with words = none %}{% include "user/_testimony_card.html" %}{% endwith %}
+      {% endfor %}
+      {% include "user/_testify_card.html" %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

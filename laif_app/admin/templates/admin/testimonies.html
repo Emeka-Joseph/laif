@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Testimonies · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Testimonies.</h1>
+    <p>Written by registered members. Nothing appears on the home page until you approve it.</p>
+    <div class="hero-actions">
+      {% for status, label in statuses.items() %}
+        <a class="btn {{ '' if show == status else 'outline' }}" href="{{ url_for('admin.testimonies', show=status) }}">{{ label }} ({{ counts.get(status, 0) }})</a>
+      {% endfor %}
+      <a class="btn {{ '' if show == 'all' else 'outline' }}" href="{{ url_for('admin.testimonies', show='all') }}">All ({{ total }})</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head"><h2>{{ 'All testimonies' if show == 'all' else statuses[show] }}</h2></div>
+      {% if testimonies %}
+        <ul class="inbox">
+          {% for testimony in testimonies %}
+            <li class="{{ 'unread' if testimony.status == 'pending' }}">
+              <a class="inbox-row" href="{{ url_for('admin.testimony_detail', testimony_id=testimony.id) }}">
+                <span class="inbox-from"><strong>{{ testimony.user.name }}</strong><em>{{ testimony.updated_at.strftime('%d %b %Y') }}</em></span>
+                <span class="inbox-text"><strong>{{ testimony.title }}</strong> {{ testimony.body|first_words(24) }}</span>
+                <span class="pill {{ testimony.status }}">{{ testimony.status_label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="panel-body"><p class="empty">{{ 'No testimonies yet. Members add them from their dashboard.' if show == 'all' else 'None here.' }}</p></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

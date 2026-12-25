@@ -1,13 +1,13 @@
 import os
 import re
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 
 from flask import flash, redirect, render_template, request, session, url_for
 
 from config import (
     BANK_ACCOUNT_FIELDS,
     GIVING_CURRENCIES,
+    GIVING_PLACES,
     MAX_ALBUM_PHOTOS,
     MAX_PROJECT_PHOTOS,
     PROJECT_CATEGORIES,
@@ -24,6 +24,7 @@ from laif_app.helpers import (
     media_kind,
     optimization_active,
     optimize_upload,
+    read_money,
     save_media,
 )
 from laif_app.models import (
@@ -36,11 +37,14 @@ from laif_app.models import (
     Devotional,
     GalleryAlbum,
     GalleryPhoto,
+    Offering,
+    Partner,
     PortfolioWork,
     Post,
     Project,
     ProjectImage,
     Resource,
+    Testimony,
     User,
 )
 
@@ -155,6 +159,11 @@ def dashboard():
             "branches_hidden": Branch.query.filter(Branch.is_active.is_(False)).count(),
             "albums": GalleryAlbum.query.count(),
             "suspended": User.query.filter_by(is_active=False).count(),
+            "testimonies": Testimony.query.filter_by(status="published").count(),
+            "testimonies_waiting": Testimony.query.filter_by(status="pending").count(),
+            "offerings": Offering.query.filter(Offering.prayed_at.is_(None)).count(),
+            "partners": Partner.query.filter(Partner.status != "ended").count(),
+            "partners_new": Partner.query.filter_by(status="new").count(),
         },
     )
 
@@ -321,6 +330,10 @@ def delete_member(user_id):
     # The code they joined with stays on record, by name, without the account.
     for code in AccessCode.query.filter_by(used_by_id=member.id):
         code.used_by_id = None
+    # So do their partnership and offerings, which belong to the church's
+    # records rather than to the account.
+    for record in (Offering, Partner):
+        record.query.filter_by(user_id=member.id).update({"user_id": None})
 
     db.session.delete(member)
     db.session.commit()
@@ -333,32 +346,16 @@ def delete_member(user_id):
 # ---------------------------------------------------------------------------
 
 
-def _money(raw):
-    """Read a typed amount. Returns (value, error); blank means "not set"."""
-    text = (raw or "").strip().replace(",", "").replace(" ", "")
-    if not text:
-        return None, None
-    try:
-        amount = Decimal(text)
-    except InvalidOperation:
-        return None, "Amounts must be plain numbers, for example 25000 or 1500.50."
-    if amount < 0:
-        return None, "Amounts cannot be negative."
-    if amount >= Decimal("10000000000"):
-        return None, "That amount is larger than this field can hold."
-    return amount, None
-
-
 def _read_project(project, form, files):
     """Copy a submitted form onto a project. Returns an error message or None."""
     title = form.get("title", "").strip()
     if not title:
         return "A project needs a title."
 
-    target, error = _money(form.get("target"))
+    target, error = read_money(form.get("target"))
     if error:
         return error
-    raised, error = _money(form.get("raised"))
+    raised, error = read_money(form.get("raised"))
     if error:
         return error
 
@@ -512,11 +509,17 @@ def _read_account(account, form):
     if not (values["account_number"] or values["iban"]):
         return "Add an account number or an IBAN, so givers have somewhere to send to."
 
+    places = {attr: bool(form.get(attr)) for attr, _label in GIVING_PLACES}
+    if form.get("is_active") and not any(places.values()):
+        return "Tick at least one place this account is for, so givers can find it."
+
     try:
         position = int(form.get("position") or 0)
     except ValueError:
         position = 0
 
+    for attr, chosen in places.items():
+        setattr(account, attr, chosen)
     account.currency = currency
     account.label = form.get("label", "").strip()[:120]
     for attr, value in values.items():
@@ -534,6 +537,7 @@ def _account_form(account, form=None):
         form=form,
         currencies=GIVING_CURRENCIES,
         fields=BANK_ACCOUNT_FIELDS,
+        places=GIVING_PLACES,
     )
 
 
@@ -548,6 +552,7 @@ def accounts():
         "admin/accounts.html",
         accounts=rows,
         currencies={code: (name, symbol) for code, name, symbol in GIVING_CURRENCIES},
+        places=GIVING_PLACES,
     )
 
 

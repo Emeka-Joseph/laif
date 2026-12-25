@@ -9,6 +9,9 @@
   ('Cell groups', 'admin.cells', ['admin.cells', 'admin.edit_cell']),
   ('Invitation codes', 'admin.codes', ['admin.codes']),
   ('Messages', 'admin.messages', ['admin.messages', 'admin.message_detail']),
+  ('Testimonies', 'admin.testimonies', ['admin.testimonies', 'admin.testimony_detail']),
+  ('Offerings', 'admin.offerings', ['admin.offerings']),
+  ('Partners', 'admin.partners', ['admin.partners', 'admin.partner_detail', 'admin.partnership_settings']),
   ('Devotional', 'admin.devotionals', ['admin.devotionals', 'admin.new_devotional', 'admin.edit_devotional']),
   ('Resources', 'admin.resources', ['admin.resources', 'admin.new_resource', 'admin.edit_resource']),
   ('Bible plan', 'admin.bible_plan', ['admin.bible_plan']),
@@ -26,7 +29,7 @@
     {% for label, endpoint, owns in sections %}
       <a href="{{ url_for(endpoint) }}" {% if here in owns %}class="on" aria-current="page"{% endif %}>
         {{- label -}}
-        {% if endpoint == 'admin.messages' and unread_messages %}<span class="count">{{ unread_messages }}</span>{% endif %}
+        {% if waiting.get(endpoint) %}<span class="count">{{ waiting[endpoint] }}</span>{% endif %}
       </a>
     {% endfor %}
   </div>

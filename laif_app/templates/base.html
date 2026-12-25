@@ -39,7 +39,8 @@
       <a href="{{ url_for('user.devotional') }}">Daily Devotional</a>
       <a href="{{ url_for('user.resources') }}">Resources</a>
       <a href="{{ url_for('user.gallery') }}">Gallery</a>
-      <a href="{{ url_for('user.projects') }}">Projects</a>
+      <a href="{{ url_for('user.projects') }}">Project &amp; Offering</a>
+      <a href="{{ url_for('user.partnership') }}">Partnership</a>
       <a href="{{ url_for('user.skills') }}">Skills &amp; talents</a>
       {# Journal is off the site's menus for now (bar and footer); the page
          itself still opens at /blog.
@@ -81,7 +82,9 @@
         <a href="{{ url_for('user.devotional') }}">Daily devotional</a><br>
         <a href="{{ url_for('user.bible_plan') }}">Bible reading plan</a><br>
         <a href="{{ url_for('user.gallery') }}">Gallery</a><br>
-        <a href="{{ url_for('user.projects') }}">Projects &amp; giving</a><br>
+        <a href="{{ url_for('user.projects') }}">Project &amp; Offering</a><br>
+        <a href="{{ url_for('user.partnership') }}">Partnership</a><br>
+        <a href="{{ url_for('user.testimonies') }}">Testimonies</a><br>
         <a href="{{ url_for('user.resources') }}">Resources</a><br>
         <a href="{{ url_for('user.skills') }}">Skills &amp; talents</a><br>
         <a href="{{ url_for('user.live') }}">Watch live</a>
@@ -95,10 +98,7 @@
         laifoffice2020@gmail.com
       </p>
       <p style="margin-top:16px">
-        <a href="https://www.facebook.com/laifchurch1" target="_blank" rel="noopener">Facebook</a> ·
-        <a href="#">Instagram</a> ·
-        <a href="#">YouTube</a> ·
-        <a href="#">TikTok</a>
+        {% for name, address in social_links %}<a href="{{ address }}" target="_blank" rel="noopener">{{ name }}</a>{{ ' · ' if not loop.last }}{% endfor %}
       </p>
     </div>
   </div>

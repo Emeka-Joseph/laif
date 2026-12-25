@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Projects &amp; giving · LAIF Community{% endblock %}
+{% block title %}Project &amp; Offering · LAIF Community{% endblock %}
 {% block description %}The work the LAIF Church family is building together, and how to give towards it.{% endblock %}
 {% block content %}
 
 <section class="page-hero">
   <div class="container">
-    <div class="eyebrow">Projects &amp; giving</div>
+    <div class="eyebrow">Project &amp; Offering</div>
     <h1>What we are building together.</h1>
     <p>From the church building to the prisons we visit, these are the works the LAIF family is carrying. Every gift, of any size, moves one of them forward.</p>
     {% if giving %}
@@ -13,6 +13,7 @@
         <a class="btn" href="#giving">How to give →</a>
       </div>
     {% endif %}
+    {% with tab = 'projects' %}{% include "user/_giving_tabs.html" %}{% endwith %}
   </div>
 </section>
 

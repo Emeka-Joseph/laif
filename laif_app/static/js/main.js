@@ -355,19 +355,6 @@ document.addEventListener("DOMContentLoaded", () => {
                       e.clientY < box.top || e.clientY > box.bottom;
       if (outside) close();
     });
-
-    donate.querySelectorAll("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(btn.dataset.copy);
-        } catch (err) {
-          return; // No clipboard access (an insecure origin, say): the text is still there to select.
-        }
-        btn.textContent = "Copied";
-        btn.classList.add("done");
-        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
-      });
-    });
   }
 
   /* ---- Chosen files ----
@@ -405,7 +392,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return; // No clipboard access: the text is on the page to select by hand.
       }
       btn.textContent = "Copied";
-      setTimeout(() => { btn.textContent = label; }, 1800);
+      btn.classList.add("done");
+      setTimeout(() => { btn.textContent = label; btn.classList.remove("done"); }, 1800);
     });
   });
 
