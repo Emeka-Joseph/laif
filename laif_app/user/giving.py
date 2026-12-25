@@ -3,10 +3,12 @@
 Both are open to anyone, signed in or not. Each is a short form followed by a
 page that only the person who filled it in can open (their session remembers
 which record is theirs): the offering's page shows the account to give into,
-the partner's page also shows the partners' WhatsApp group.
+the partner's page also shows the partners' WhatsApp group. A partner who comes
+back later finds that page again with their email address or phone number.
 """
 
 import re
+import time
 from decimal import Decimal
 
 from flask import flash, redirect, render_template, request, session, url_for
@@ -195,6 +197,118 @@ def join_partnership():
         + url_for("admin.partner_detail", partner_id=partner.id, _external=True),
     )
     return redirect(url_for("user.partner_welcome"))
+
+
+# Searches that found nobody, by visitor: {address: [when, ...]}. Kept in memory
+# (so per server process), only to stop someone trying number after number.
+_misses = {}
+MISS_LIMIT, MISS_WINDOW = 10, 15 * 60
+
+
+def _recent_misses(address):
+    since = time.time() - MISS_WINDOW
+    recent = [when for when in _misses.get(address, []) if when > since]
+    if recent:
+        _misses[address] = recent
+    else:
+        _misses.pop(address, None)
+    return recent
+
+
+def _note_miss(address):
+    if len(_misses) > 5000:
+        for other in list(_misses):
+            _recent_misses(other)
+    _misses.setdefault(address, []).append(time.time())
+
+
+def _phone_parts(phone):
+    """(digits, has a country code): "+965 6000 0000" and "0096560000000" agree."""
+    raw = (phone or "").strip()
+    digits = re.sub(r"\D", "", raw)
+    if raw.startswith("+"):
+        return digits, True
+    if digits.startswith("00"):
+        return digits[2:], True
+    return digits.lstrip("0"), False
+
+
+def _same_phone(one, other):
+    """Whether two numbers match, when either may lack its country code."""
+    (a, a_full), (b, b_full) = _phone_parts(one), _phone_parts(other)
+    if min(len(a), len(b)) < 7:
+        return False
+    if a_full == b_full:
+        return a == b
+    full, local = (a, b) if a_full else (b, a)
+    return full.endswith(local) and len(full) - len(local) <= 3
+
+
+def _find_partners(wanted):
+    """(partnerships still running for this email or phone, what went wrong)."""
+    partners = Partner.query.filter(Partner.status != "ended").order_by(Partner.id.desc()).all()
+    if "@" in wanted:
+        found = [p for p in partners if p.email.lower() == wanted.lower()]
+    else:
+        found = [p for p in partners if _same_phone(p.phone, wanted)]
+        full = {digits for digits, has_code in (_phone_parts(p.phone) for p in found) if has_code}
+        if len(full) > 1 and not _phone_parts(wanted)[1]:
+            # The same local number in two countries: never show one partner
+            # another's details.
+            return [], "Please type your phone number with its country code, for example +965 6000 0000."
+    if not found:
+        return [], ("We could not find a partnership with that email address or phone number. Please try the "
+                    "other one, or call or WhatsApp the church office on +965 6633 2846.")
+    return found, None
+
+
+@user_bp.route("/partnership/find", methods=["GET", "POST"])
+def find_partnership():
+    """"Already a partner?": back to their details by email or phone number."""
+    wanted = _line(request.form, "contact", 160)
+    if request.method == "POST" and not _is_robot(request.form):
+        # A proxy that does not pass the visitor's address on makes everyone
+        # look like this machine; better no limit than one shared by all.
+        address = request.remote_addr or ""
+        limited = address not in ("", "127.0.0.1", "::1")
+        if not wanted:
+            error = "Please enter your email address or phone number."
+        elif limited and len(_recent_misses(address)) >= MISS_LIMIT:
+            error = ("Too many tries. Please wait fifteen minutes, or call or WhatsApp the church office "
+                     "on +965 6633 2846.")
+        else:
+            found, error = _find_partners(wanted)
+            if found:
+                session["partner_ids"] = [p.id for p in found]
+                return redirect(url_for("user.partner_details"))
+            if limited:
+                _note_miss(address)
+        flash(error, "error")
+    return render_template("user/partner_find.html", wanted=wanted)
+
+
+@user_bp.route("/partnership/details")
+def partner_details():
+    """What a returning partner signed up to, the group, and where to give.
+
+    An email address or phone number is not a secret, so this page leaves out
+    the contact details and the prayer request they wrote.
+    """
+    running = Partner.query.filter(Partner.status != "ended").order_by(Partner.id.desc())
+    ids, user = session.get("partner_ids"), current_user()
+    partners = running.filter(Partner.id.in_(ids)).all() if ids else []
+    if not partners and user:
+        partners = running.filter_by(user_id=user.id).all()
+    if not partners:
+        return redirect(url_for("user.find_partnership"))
+    giving = giving_options("for_partners")
+    wanted = request.args.get("currency") or partners[0].currency
+    chosen = next((o for o in giving if o["code"] == wanted), giving[0] if giving else None)
+    return render_template(
+        "user/partner_details.html", partners=partners, giving=giving, chosen=chosen,
+        several_names=len({p.name.lower() for p in partners}) > 1,
+        group=SiteSetting.get("partnership_whatsapp"),
+    )
 
 
 @user_bp.route("/partnership/welcome")

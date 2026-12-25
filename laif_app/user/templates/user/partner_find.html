@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Already a partner · LAIF Community{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Partnership</div>
+    <h1>Already a partner?</h1>
+    <p>Enter the email address or phone number you signed up with to see your partnership, the partners' WhatsApp group and where to send your gift.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow-page">
+    <form class="dash-card giving-form" method="post" action="{{ url_for('user.find_partnership') }}">
+      <label>Email address or phone number
+        <input name="contact" value="{{ wanted }}" required maxlength="160" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Email or +965 0000 0000">
+      </label>
+      <label class="not-for-people" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="btn" type="submit">Find my partnership</button>
+      <p class="dash-hint" style="margin-top:14px">Not a partner yet? <a class="text-link" href="{{ url_for('user.partnership') }}">Become a partner</a></p>
+    </form>
+  </div>
+</section>
+
+{% endblock %}

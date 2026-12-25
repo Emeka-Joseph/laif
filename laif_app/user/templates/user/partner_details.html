@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}My partnership · LAIF Community{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Partnership</div>
+    <h1>Welcome back{% if not several_names %}, {{ partners[0].name.split()[0] }}{% endif %}.</h1>
+    <p>Thank you for standing with the work of the Lord.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow-page">
+    <div class="dash-card partner-mine">
+      <h2 class="dash-title">Your partnership</h2>
+      {% for partner in partners %}<p>{% if several_names %}{{ partner.name }}: {% endif %}<strong>{{ partner.pledge }}</strong> · {{ partner.plan_name }}, since {{ partner.created_at.strftime('%d %b %Y') }}</p>{% endfor %}
+      {% if group %}
+        <a class="btn whatsapp" href="{{ group }}" target="_blank" rel="noopener">Open the partners' WhatsApp group</a>
+      {% else %}
+        <p>The church office will add you to the partners' WhatsApp group.</p>
+      {% endif %}
+      <p class="dash-hint" style="margin-top:14px">To change or end your partnership, please contact the church office on <a class="text-link" href="tel:+96566332846">+965 6633 2846</a>.</p>
+    </div>
+
+    <div class="dash-card" id="accounts">
+      <h2 class="dash-title">Where to give</h2>
+      {% if chosen %}
+        <p>Please write <strong>Partnership</strong> and your name as the transfer reference.</p>
+        {% if chosen.code != partners[0].currency and not request.args.get('currency') %}
+          <div class="notice inline">We do not have a {{ partners[0].currency }} account listed yet. You can use the one below, or ask the church office on +965 6633 2846.</div>
+        {% endif %}
+        {% with here = 'user.partner_details' %}{% include "user/_choose_currency.html" %}{% endwith %}
+      {% else %}
+        <p>The church office will tell you where to send your gift. You can also reach them on <a class="text-link" href="tel:+96566332846">+965 6633 2846</a>.</p>
+      {% endif %}
+    </div>
+
+    <p class="dash-hint">Not you? <a class="text-link" href="{{ url_for('user.find_partnership') }}">Search with another email address or phone number</a></p>
+  </div>
+</section>
+
+{% endblock %}
