@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Partners · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Partners.</h1>
+    <p>Everyone who has signed up to partner with the work, members and non-members.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.partnership_settings') }}">Plans, page and WhatsApp group</a>
+      <a class="btn outline" href="{{ url_for('admin.export_partners', **export_args) }}">Export to Excel</a>
+      <a class="btn outline" href="{{ url_for('user.partnership') }}">View the public page</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    {% if not has_group %}
+      <div class="notice warn" style="margin-bottom:24px">The partners' WhatsApp group link is not set, so new partners are told the office will add them. <a href="{{ url_for('admin.partnership_settings') }}">Add the link</a>.</div>
+    {% endif %}
+
+    {% if totals %}
+      <div class="panel">
+        <div class="panel-head"><h2>What partners have promised</h2></div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr><th>Plan</th><th>Partners</th><th>Total each time</th></tr></thead>
+            <tbody>{% for plan, currency, count, amount in totals %}<tr><td>{{ plan }}</td><td>{{ count }}</td><td>{{ currency }} {{ '{:,.2f}'.format(amount|float) }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        <p class="panel-foot">Amounts promised on the form, leaving out partnerships that have ended. The website does not track payments.</p>
+      </div>
+    {% endif %}
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{{ partners|length }} shown{% if export_args %} <span class="of-total">of {{ total }}</span>{% endif %}</h2>
+        <form class="filter-bar" method="get">
+          <input name="q" value="{{ filters.q }}" placeholder="Search name, phone, email, country" aria-label="Search partners">
+          <select name="plan" aria-label="Filter by plan"><option value="">Every plan</option>{% for name in plan_names %}<option {% if filters.plan == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+          <select name="status" aria-label="Filter by status"><option value="">Any status</option>{% for status, label in statuses.items() %}<option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <button class="btn small" type="submit">Search</button>
+          {% if export_args %}<a class="btn outline small" href="{{ url_for('admin.partners') }}">Clear</a>{% endif %}
+        </form>
+      </div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Partner</th><th>Contact</th><th>Partnership</th><th>Status</th><th>Signed up</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for partner in partners %}
+              <tr>
+                <td><a href="{{ url_for('admin.partner_detail', partner_id=partner.id) }}">{{ partner.name }}</a><div class="cell-sub">{{ 'Member' if partner.user_id else 'Not a member' }}{% if partner.country %} · {{ partner.country }}{% endif %}</div></td>
+                <td><a href="tel:{{ partner.phone }}">{{ partner.phone }}</a><div class="cell-sub">{{ partner.email }}</div></td>
+                <td>{{ partner.pledge }}<div class="cell-sub">{{ partner.plan_name }}</div></td>
+                <td><span class="pill {{ partner.status }}">{{ partner.status_label }}</span></td>
+                <td>{{ partner.created_at.strftime('%d %b %Y') }}</td>
+                <td class="right"><a class="btn outline small" href="{{ url_for('admin.partner_detail', partner_id=partner.id) }}">Open</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="empty">{{ 'No partner matches that search.' if export_args else 'No partners yet.' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

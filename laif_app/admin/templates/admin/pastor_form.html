@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if pastor else "Add" }} pastor · LAIF Admin{% endblock %}
+{% block content %}
+
+{% macro value(field) -%}
+  {{ form[field] if form else (pastor[field] if pastor and pastor[field] else '') }}
+{%- endmacro %}
+
+<div class="form-wrap">
+  <div class="eyebrow">About page · Meet our pastors</div>
+  <h2>{{ "Edit " ~ pastor.name if pastor else "Add a pastor" }}</h2>
+
+  <form method="post" enctype="multipart/form-data">
+    <label>Name
+      <input name="name" value="{{ value('name') }}" required maxlength="160" placeholder="e.g. Pastor Joel &amp; Pastor Grace">
+    </label>
+    <label>Role — the small line above the name
+      <input name="role" value="{{ value('role') }}" maxlength="160" placeholder="e.g. Second Service">
+    </label>
+    <label>Details — the line beneath the name
+      <input name="detail" value="{{ value('detail') }}" maxlength="400" placeholder="e.g. Unit Pastor, Hall of Love.">
+    </label>
+
+    <label for="pastor-photo">Photograph</label>
+    <input id="pastor-photo" type="file" name="photo" accept="image/*" data-preview="pastor-photo-preview">
+    <p class="dash-hint" style="margin-top:8px">An upright portrait works best — it is shown in a 4:5 frame with the face towards the top. Up to {{ max_upload_mb }}MB.</p>
+    {% if pastor and pastor.photo %}
+      <div class="avatar-row">
+        <img id="pastor-photo-preview" class="avatar-preview page" src="{{ image_url(pastor.photo) }}" alt="Current photograph">
+        <div>
+          <p class="dash-hint">The current photograph. Choose a new file above to replace it.</p>
+          <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove it and show initials instead</label>
+        </div>
+      </div>
+    {% else %}
+      <img id="pastor-photo-preview" class="avatar-preview page" hidden alt="Chosen photograph" style="margin-top:12px">
+    {% endif %}
+
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn" type="submit">{{ "Save changes" if pastor else "Add pastor" }}</button>
+      <a class="btn outline" href="{{ url_for('admin.pastors') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

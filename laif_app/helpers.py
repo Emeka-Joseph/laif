@@ -1,5 +1,7 @@
 import os
+import re
 import secrets
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 from urllib.parse import urlsplit
 
@@ -8,13 +10,18 @@ from flask import current_app, flash, redirect, request, session, url_for
 from config import (
     BANK_ACCOUNT_FIELDS,
     GIVING_CURRENCIES,
+    GIVING_PLACES,
     IMAGE_EXTENSIONS,
     LINK_SCHEMES,
     MAX_IMAGE_BYTES,
     MAX_IMAGE_SOURCE_BYTES,
+    MAX_RESOURCE_BYTES,
     MAX_VIDEO_BYTES,
     MEDIA_EXTENSIONS,
+    RESOURCE_AUDIO,
+    RESOURCE_DOCUMENTS,
     RESOURCE_EXTENSIONS,
+    RESOURCE_VIDEO,
     UPLOAD_DIR,
     VIDEO_EXTENSIONS,
 )
@@ -286,15 +293,20 @@ def currency_info(code):
 _COPYABLE = {"account_name", "account_number", "iban", "swift", "sort_code"}
 
 
-def giving_options():
-    """Active bank accounts grouped by currency, for the donate dialog.
+def giving_options(place="for_projects"):
+    """Active bank accounts grouped by currency, for one place on the site.
+
+    `place` is an attribute from GIVING_PLACES; only accounts the office
+    ticked for it are offered there.
 
     Currencies come out in the order GIVING_CURRENCIES lists them, and only
     those with at least one account appear, so a giver is never offered a
     currency that leads to nothing.
     """
+    assert place in dict(GIVING_PLACES)
     accounts = (
         BankAccount.query.filter(BankAccount.is_active.isnot(False))
+        .filter(getattr(BankAccount, place).isnot(False))
         .order_by(BankAccount.position, BankAccount.id)
         .all()
     )
@@ -315,3 +327,113 @@ def giving_options():
         name, symbol = currency_info(code)
         options.append({"code": code, "name": name, "symbol": symbol, "accounts": groups[code]})
     return options
+
+
+def read_money(raw):
+    """Read a typed amount. Returns (value, error); blank means "not set"."""
+    text = (raw or "").strip().replace(",", "").replace(" ", "")
+    if not text:
+        return None, None
+    try:
+        amount = Decimal(text)
+    except InvalidOperation:
+        amount = None
+    if amount is None or not amount.is_finite():
+        return None, "Amounts must be plain numbers, for example 25000 or 1500.50."
+    if amount < 0:
+        return None, "Amounts cannot be negative."
+    if amount >= Decimal("10000000000"):
+        return None, "That amount is larger than this field can hold."
+    return amount, None
+
+
+def whatsapp_number(phone):
+    """A number as wa.me wants it, or "" when it cannot be trusted.
+
+    Only a number written with its country code (+965..., 00965..., or ten or
+    more digits) is used; a short local number would reach the wrong person.
+    """
+    raw = (phone or "").strip()
+    digits = re.sub(r"\D", "", raw)
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if raw.startswith("+") or raw.startswith("00") or len(digits) >= 10:
+        return digits if len(digits) >= 8 else ""
+    return ""
+
+
+def notify_office(subject, body):
+    """Email the office about something new, if an address is set for it."""
+    from laif_app import otp
+
+    address = current_app.config.get("CONTACT_NOTIFY")
+    if address:
+        otp.send_mail(address, " ".join(subject.split()), body)
+
+
+# ---------------------------------------------------------------------------
+# Pictures that may be an upload or one the site shipped with
+# ---------------------------------------------------------------------------
+
+
+def image_url(name, fallback=""):
+    """The address of a picture, wherever it lives.
+
+    A journal post, a pastor's portrait and the pictures on the home page all
+    began as files in images/ and can now be replaced by an upload. Both are
+    stored as a bare file name, so this looks in the uploads folder first and
+    falls back to the church photographs.
+    """
+    name = name or fallback
+    if not name:
+        return ""
+    if os.path.exists(os.path.join(UPLOAD_DIR, name)):
+        return url_for("static", filename="uploads/" + name)
+    return url_for("user.church_image", filename=name)
+
+
+# ---------------------------------------------------------------------------
+# Library files
+# ---------------------------------------------------------------------------
+
+
+def resource_kind(filename):
+    """"audio", "video" or "document" for a library file, None if not allowed."""
+    ext = file_extension(filename or "")
+    if ext in RESOURCE_AUDIO:
+        return "audio"
+    if ext in RESOURCE_VIDEO:
+        return "video"
+    if ext in RESOURCE_DOCUMENTS:
+        return "document"
+    return None
+
+
+def save_resource_file(storage):
+    """Validate and store a library upload.
+
+    Returns (filename, original_name, error_message). The type is judged by
+    the extension alone: browsers report a PDF's content type in several
+    different ways (or not at all, from some phones), and refusing on that
+    basis turns away perfectly good files.
+    """
+    if not storage or not storage.filename:
+        return None, None, None
+
+    original = os.path.basename(storage.filename.replace("\\", "/")).strip()
+    if not resource_kind(original):
+        accepted = ", ".join(sorted(ext.upper() for ext in RESOURCE_EXTENSIONS))
+        ext = file_extension(original)
+        what = f"“.{ext}” files are" if ext else "A file with no extension is"
+        return None, None, f"{what} not accepted in the library. Accepted formats: {accepted}."
+
+    size = upload_size(storage)
+    if size == 0:
+        return None, None, "That file arrived empty. Please choose it again and re-upload."
+    if size > MAX_RESOURCE_BYTES:
+        return None, None, (f"That file is {human_size(size)}; the library takes files up to "
+                            f"{MAX_RESOURCE_BYTES // (1024 * 1024)}MB.")
+
+    filename = f"{secrets.token_hex(8)}.{file_extension(original)}"
+    storage.save(os.path.join(UPLOAD_DIR, filename))
+    return filename, original[:255], None

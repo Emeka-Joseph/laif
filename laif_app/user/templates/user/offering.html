@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Offering &amp; Tithe · LAIF Community{% endblock %}
+{% block description %}Give your offering, tithe, seed, thanksgiving or sacrifice to God at LAIF Church.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Project &amp; Offering</div>
+    <h1>Offering &amp; Tithe</h1>
+    <p>“Every man according as he purposeth in his heart, so let him give; not grudgingly, or of necessity: for God loveth a cheerful giver.” 2 Corinthians 9:7</p>
+    {% with tab = 'offering' %}{% include "user/_giving_tabs.html" %}{% endwith %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow-page">
+    {% if giving and purposes %}
+      <form class="dash-card giving-form" method="post" action="{{ url_for('user.give_offering') }}">
+        <fieldset class="choices">
+          <legend>What are you giving?</legend>
+          <div class="choice-grid">
+            {% for purpose in purposes %}
+              <label class="choice">
+                <input type="radio" name="purpose" value="{{ purpose.name }}" required {% if form.purpose == purpose.name %}checked{% endif %}>
+                <span class="choice-box"><strong>{{ purpose.name }}</strong>{% if purpose.description %}<span>{{ purpose.description }}</span>{% endif %}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <fieldset class="choices">
+          <legend>Which currency will you be giving in?</legend>
+          <div class="choice-grid currencies">
+            {% for option in giving %}
+              <label class="choice">
+                <input type="radio" name="currency" value="{{ option.code }}" required {% if form.currency == option.code or giving|length == 1 %}checked{% endif %}>
+                <span class="choice-box row"><span class="currency-symbol small" aria-hidden="true">{{ option.symbol }}</span><span><strong>{{ option.name }}</strong><span>{{ option.code }}</span></span></span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <fieldset class="choices">
+          <legend>What are you trusting God for?</legend>
+          <p class="dash-hint">Only the pastors and the church office see this. It lets them pray with you over your gift.</p>
+          <label>Your prayer request or reason for giving (optional)
+            <textarea name="prayer" maxlength="3000" placeholder="e.g. Thanksgiving for a new job, healing for my mother">{{ form.prayer or '' }}</textarea>
+          </label>
+          <div class="field-grid">
+            <label>Your name (optional)<input name="name" value="{{ form.name or '' }}" maxlength="120" autocomplete="name"></label>
+            <label>Phone (optional)<input name="phone" type="tel" value="{{ form.phone or '' }}" maxlength="60" autocomplete="tel" placeholder="+965 0000 0000"></label>
+          </div>
+          <p class="dash-hint" style="margin-top:10px">Prefer to give quietly? Clear both boxes.</p>
+        </fieldset>
+
+        <label class="not-for-people" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="btn" type="submit">Show me where to give</button>
+        <p class="dash-hint" style="margin-top:14px">Your gift is between you and God: no amount and no proof of payment is asked for.</p>
+      </form>
+    {% else %}
+      <div class="notice">Our giving details are being updated. Please call or WhatsApp the church office on
+        <a href="tel:+96566332846">+965 6633 2846</a> to give your offering or tithe.</div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}

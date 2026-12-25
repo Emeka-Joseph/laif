@@ -62,18 +62,39 @@
       <textarea name="description" rows="9" placeholder="Tell the family what this project is and why it matters.">{{ value('description') }}</textarea>
     </label>
 
-    <label>Cover photograph
-      <input type="file" name="image" accept="image/*" data-preview="project-image-preview">
-    </label>
-    {% if project and project.image %}
-      <div class="avatar-row">
-        <img id="project-image-preview" class="avatar-preview wide"
-             src="{{ url_for('static', filename='uploads/' ~ project.image) }}" alt="">
-        <label class="check"><input type="checkbox" name="remove_image" value="1"> Remove this photograph</label>
-      </div>
-    {% else %}
-      <img id="project-image-preview" class="avatar-preview wide" hidden alt="">
-    {% endif %}
+    <div id="photos">
+      {% set photos = project.gallery if project else [] %}
+      {% set room = max_photos - photos|length %}
+
+      {% if photos %}
+        <label>Photographs on this project</label>
+        <p class="dash-hint" style="margin-top:6px">The cover is the one shown on the project's tile. Tick any you want taken off, then save.</p>
+        <div class="photo-picker">
+          {% for photo in photos %}
+            <figure class="photo-pick {% if photo.filename == project.image %}is-cover{% endif %}">
+              <img src="{{ url_for('static', filename='uploads/' ~ photo.filename) }}" alt="" loading="lazy">
+              <figcaption>
+                <label class="check"><input type="radio" name="cover" value="{{ photo.id }}" {% if photo.filename == project.image %}checked{% endif %}> Cover</label>
+                <label class="check"><input type="checkbox" name="remove_photo" value="{{ photo.id }}"> Remove</label>
+              </figcaption>
+            </figure>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <label for="project-photos">{{ "Add more photographs" if photos else "Photographs" }}</label>
+      {% if room > 0 %}
+        <input id="project-photos" type="file" name="photos" accept="image/*" multiple data-file-list="project-photos-list">
+        <p class="dash-hint" style="margin-top:8px">
+          Choose several at once — hold Ctrl (or Cmd) to pick more than one, or select them all on a phone.
+          Up to {{ max_photos }} per project{% if photos %}, so {{ room }} more{% endif %}; {{ max_upload_mb }}MB each{% if optimizing %}, resized for the web automatically{% endif %}.
+          {% if not photos %}The first becomes the cover.{% endif %}
+        </p>
+        <ul class="file-list" id="project-photos-list" hidden></ul>
+      {% else %}
+        <p class="dash-hint" style="margin-top:8px">This project has its {{ max_photos }} photographs. Remove one to add another.</p>
+      {% endif %}
+    </div>
 
     <label class="check" style="margin-top:14px">
       <input type="checkbox" name="featured" value="1" {% if value('featured') %}checked{% endif %}>

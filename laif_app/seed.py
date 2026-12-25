@@ -1,17 +1,80 @@
 from flask import current_app
-from sqlalchemy import inspect, text
+from sqlalchemy import LargeBinary, Text, inspect, text
 
-from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS
+from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS, RESOURCE_CATEGORIES
 from laif_app.extensions import db
 from laif_app.models import (
     BankAccount,
+    Branch,
+    BranchService,
+    GivingPurpose,
+    PartnershipPlan,
+    Pastor,
     PortfolioItem,
     PortfolioWork,
     Post,
+    Project,
+    ProjectImage,
     Resource,
+    ResourceCategory,
+    SiteImage,
     SiteSetting,
     User,
 )
+
+# The pictures the public pages were built with. They become the starting
+# contents of each slot, after which the admin's choices take over.
+DEFAULT_SITE_IMAGES = {
+    "home_hero": [
+        ("4C4A3475.JPG", "The LAIF church family at the 15th Annual Convention"),
+    ],
+    "home_welcome": [
+        ("4C4A3651.JPG", "LAIF gathering"),
+        ("pastor_Zinny.JPG", "Pastor Dr. Zinny Njoku"),
+        ("4C4A3644.JPG", "Members of the church family"),
+    ],
+    "home_scripture": [
+        ("4C4A3603.JPG", ""),
+    ],
+    # Wide shots only: these files carry no EXIF rotation, so they crop
+    # predictably in the landscape slideshow frame.
+    "home_moments": [
+        ("4C4A3603.JPG", "Gathered in worship"),
+        ("4C4A3166.JPG", "Our children's church"),
+        ("4C4A3594.JPG", "Celebrating together"),
+        ("4C4A3473.JPG", "The 15th Annual Convention"),
+        ("4C4A3222.JPG", "Fellowship after service"),
+        ("4C4A3778.JPG", "One family, many nations"),
+    ],
+    "about_founders": [
+        ("bishop_jonathan.JPG", "Bishop Dr. Jonathan Njoku"),
+        ("pastor_Zinny.JPG", "Pastor Dr. Zinny Njoku"),
+        ("bishop_jonathan_and_pastor_zinny.JPG", "Bishop Jonathan and Pastor Zinny"),
+    ],
+}
+
+# (name, role, detail, photo) — the leadership as it stood when the list
+# became editable.
+DEFAULT_PASTORS = [
+    ("Bishop Dr. Jonathan Njoku", "Founder & Senior Pastor",
+     "Founder & General Overseer, LAIF Church.", "bishop_jonathan.JPG"),
+    ("Pastor Dr. Zinny Njoku", "Co-Founder & Senior Pastor",
+     "Co-Founder, LAIF Church.", "pastor_Zinny.JPG"),
+    ("Pastor Isreal & Pastor Ayo", "First Service · 9:00 AM",
+     "Unit Pastor & wife, Fellowship Hall.", "pastor_isreal_and_ayo.png"),
+    ("Deacon Darlington", "First Service, Assistant",
+     "Assistant Unit Pastor, Fellowship Hall.", ""),
+    ("Pastor Joel & Pastor Grace", "Second Service",
+     "Unit Pastor, Hall of Love.", "pastor_joel_and_pastor_grace.png"),
+    ("Pastor & Mrs. Ebuka", "Second Service, Assistant",
+     "Assistant Unit Pastor, Hall of Love.", "pastor_mrs_ebuka.png"),
+    ("Pastor & Dcns. Ralph", "Sunday Service",
+     "Unit Pastor, Hall of Faith.", "pastor_dcns_ralph.png"),
+    ("Pastor Patrick & Dcns Audery", "Sunday Service, Assistant",
+     "Assistant Unit Pastor, Hall of Faith.", "pastor_patrick.png"),
+    ("Pastor Promise & Dcns Getrude", "Shiloh Service",
+     "Unit Pastor & wife, Shiloh Hour.", "pastor_promise_dcns_getrude.png"),
+]
 
 
 def sync_columns():
@@ -33,12 +96,21 @@ def sync_columns():
                 continue
             column_type = column.type.compile(dialect)
             default = ""
+            fill = None
             if column.default is not None and not callable(getattr(column.default, "arg", None)):
-                default = f" DEFAULT {column.default.arg!r}"
+                if isinstance(column.type, (Text, LargeBinary)):
+                    # MySQL in strict mode refuses a DEFAULT on TEXT and BLOB
+                    # columns, and would stop the site starting. Add the column
+                    # bare and give the existing rows the value instead.
+                    fill = column.default.arg
+                else:
+                    default = f" DEFAULT {column.default.arg!r}"
             statement = (
                 f"ALTER TABLE {table.name} ADD COLUMN {column.name} {column_type} NULL{default}"
             )
             db.session.execute(text(statement))
+            if fill is not None:
+                db.session.execute(text(f"UPDATE {table.name} SET {column.name} = :value"), {"value": fill})
             db.session.commit()
 
 
@@ -108,12 +180,134 @@ def carry_over_giving_details():
     db.session.commit()
 
 
+def _once(key):
+    """True the first time it is asked about `key`, and never again.
+
+    Starting content is put in once. Without a marker, an admin who removed
+    every pastor (or emptied a slideshow) would find them all back after the
+    next restart.
+    """
+    marker = f"seeded_{key}"
+    if SiteSetting.get(marker):
+        return False
+    SiteSetting.put(marker, "1")
+    return True
+
+
+def seed_resource_categories():
+    """Move the library's categories from the source code into the database."""
+    if not _once("resource_categories"):
+        return
+    names = list(RESOURCE_CATEGORIES)
+    # Anything already filed under a category this list does not know.
+    for (name,) in db.session.query(Resource.category).distinct():
+        if name and name not in names:
+            names.append(name)
+    for position, name in enumerate(names):
+        if not ResourceCategory.query.filter_by(name=name).first():
+            db.session.add(ResourceCategory(name=name[:80], position=position))
+    db.session.commit()
+
+
+def seed_site_images():
+    """Fill each picture slot with what the page showed before it was editable."""
+    for slot, pictures in DEFAULT_SITE_IMAGES.items():
+        if not _once(f"site_images_{slot}"):
+            continue
+        for position, (filename, caption) in enumerate(pictures):
+            db.session.add(SiteImage(slot=slot, filename=filename, caption=caption, position=position))
+    db.session.commit()
+
+
+def seed_pastors():
+    if not _once("pastors"):
+        return
+    for position, (name, role, detail, photo) in enumerate(DEFAULT_PASTORS):
+        db.session.add(Pastor(name=name, role=role, detail=detail, photo=photo, position=position))
+    db.session.commit()
+
+
+def seed_branches():
+    """Start the Branches page with what the site already says.
+
+    Kuwait gets the address, contacts and service times already published on
+    the home and contact pages. The headquarters, Ghana and the USA, which the
+    About page names, are added hidden, with only their country, for the
+    office to complete and switch on — no details are made up for them.
+    """
+    if not _once("branches") or Branch.query.first():
+        return
+    kuwait = Branch(
+        name="LAIF Kuwait", city="Kuwait City", country="Kuwait",
+        address="National Evangelical Church Kuwait (NECK) Compound",
+        phone="+965 6633 2846", whatsapp="+965 6633 2846", email="laifoffice2020@gmail.com",
+        pastor="Bishop Dr. Jonathan Njoku & Pastor Dr. Zinny Njoku",
+        about=("Worship services in Kuwait are held at the NECK Compound, Kuwait City, within the "
+               "framework of Kuwait's laws.\nCall or SMS +965 6633 2846 to register for a training class, "
+               "or to let us know you are coming — someone from the welcome team will look out for you."),
+        is_active=True, position=1,
+    )
+    kuwait.services = [
+        BranchService(name="First Service", day="Friday", time="9:00 AM", venue="Fellowship Hall", position=0),
+        BranchService(name="Second Service", day="Friday", time="9:00 AM", venue="Hall of Love", position=1),
+        BranchService(name="Shiloh Hour", day="Friday", time="10:00 PM", venue="Hall of Faith", position=2),
+        BranchService(name="Sunday Celebration Service", day="Sunday", time="7:30 PM", venue="Hall of Faith", position=3),
+    ]
+    db.session.add_all([
+        Branch(name="LAIF Headquarters", city="Imo State", country="Nigeria",
+               is_headquarters=True, is_active=False, position=0),
+        kuwait,
+        Branch(name="LAIF Ghana", country="Ghana", is_active=False, position=2),
+        Branch(name="LAIF USA", country="United States of America", is_active=False, position=3),
+    ])
+    db.session.commit()
+
+
+DEFAULT_GIVING_PURPOSES = ["Offering", "Tithe", "Seed Faith", "Thanksgiving Offering", "Sacrifice"]
+
+# (name, how often)
+DEFAULT_PARTNERSHIP_PLANS = [
+    ("Monthly", "every month"),
+    ("Quarterly", "every three months"),
+    ("Annually", "every year"),
+    ("One-off", "once"),
+]
+
+
+def seed_giving():
+    """The first offering purposes and partnership plans; the office edits them."""
+    if _once("giving_purposes"):
+        for position, name in enumerate(DEFAULT_GIVING_PURPOSES):
+            db.session.add(GivingPurpose(name=name, position=position))
+    if _once("partnership_plans"):
+        for position, (name, period) in enumerate(DEFAULT_PARTNERSHIP_PLANS):
+            db.session.add(PartnershipPlan(name=name, period=period, position=position))
+    db.session.commit()
+
+
+def backfill_project_photos():
+    """Give each project's single cover picture a place in its new gallery."""
+    changed = False
+    for project in Project.query.filter(Project.image != "").all():
+        if project.image and not project.photos:
+            db.session.add(ProjectImage(project_id=project.id, filename=project.image))
+            changed = True
+    if changed:
+        db.session.commit()
+
+
 def seed():
     db.create_all()
     sync_columns()
     backfill_works()
     activate_existing_accounts()
     carry_over_giving_details()
+    seed_resource_categories()
+    seed_site_images()
+    seed_pastors()
+    seed_branches()
+    seed_giving()
+    backfill_project_photos()
     if not User.query.filter_by(role="admin").first():
         admin_user = User(
             name="LAIF Administrator",

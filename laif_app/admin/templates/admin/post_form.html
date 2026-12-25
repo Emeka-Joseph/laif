@@ -1,1 +1,50 @@
-{% extends "base.html" %}{% block title %}{{ "Edit" if post else "Create" }} post · LAIF{% endblock %}{% block content %}<div class="form-wrap"><div class="eyebrow">Admin dashboard</div><h2>{{ "Edit your post" if post else "Create a new post" }}</h2><form method="post"><label>Title<input name="title" value="{{ post.title if post else '' }}" required></label><label>Short excerpt<input name="excerpt" value="{{ post.excerpt if post else '' }}"></label><label>Image filename<input name="image" value="{{ post.image if post else '' }}" placeholder="e.g. 4C4A3910.JPG"></label><label>Content<textarea name="content" required>{{ post.content if post else '' }}</textarea></label><button class="btn" style="margin-top:20px">Publish</button></form></div>{% endblock %}
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if post else "New" }} post · LAIF Admin{% endblock %}
+{% block content %}
+
+{# `form` carries back what was typed when a submission was rejected. #}
+{% macro value(field) -%}
+  {{ form[field] if form else (post[field] if post else '') }}
+{%- endmacro %}
+
+<div class="form-wrap wide">
+  <div class="eyebrow">Journal</div>
+  <h2>{{ "Edit your post" if post else "Create a new post" }}</h2>
+
+  <form method="post" enctype="multipart/form-data">
+    <label>Title<input name="title" value="{{ value('title') }}" required maxlength="220"></label>
+
+    <label>Short excerpt
+      <input name="excerpt" value="{{ value('excerpt') }}" maxlength="400" placeholder="One or two lines shown on the Journal page">
+    </label>
+
+    <label for="post-image">Featured image</label>
+    <input id="post-image" type="file" name="image" accept="image/*" data-preview="post-image-preview">
+    <p class="dash-hint" style="margin-top:8px">
+      The picture at the top of the post and on its card. JPG, PNG or WebP, up to {{ max_upload_mb }}MB{% if optimizing %} — it is resized for the web automatically{% endif %}.
+      {% if not post %}Leave it empty to use a general church photograph.{% endif %}
+    </p>
+    {% if post and post.image %}
+      <div class="avatar-row">
+        <img id="post-image-preview" class="avatar-preview wide" src="{{ image_url(post.image) }}" alt="Current featured image">
+        <div>
+          <p class="dash-hint">This is the current image. Choose a new file above to replace it.</p>
+          <label class="check"><input type="checkbox" name="remove_image" value="1"> Remove it and use a general photograph</label>
+        </div>
+      </div>
+    {% else %}
+      <img id="post-image-preview" class="avatar-preview wide" hidden alt="Chosen featured image" style="margin-top:12px">
+    {% endif %}
+
+    <label>Content
+      <textarea name="content" rows="14" required placeholder="Write the post. Leave a blank line between paragraphs.">{{ value('content') }}</textarea>
+    </label>
+
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn" type="submit">{{ "Save changes" if post else "Publish" }}</button>
+      <a class="btn outline" href="{{ url_for('admin.posts') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

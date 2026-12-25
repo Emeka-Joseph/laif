@@ -40,3 +40,7 @@ local_settings.py
 # Camera originals of the photographs. They are preserved in git history at
 # commit 7ba94cf; images/ now holds the web-sized versions the site serves.
 images_originals/
+
+# The keys the devotional notifications are signed with (made on first use).
+push_keys.json
+.push_keys-*

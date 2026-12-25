@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}My account · LAIF Admin{% endblock %}
+{% block content %}
+
+{% macro value(field) -%}
+  {{ form[field] if form else user[field] }}
+{%- endmacro %}
+
+<div class="form-wrap">
+  <div class="eyebrow">Admin · Sign-in details</div>
+  <h2>My account</h2>
+  <p class="dash-hint">Change the name, email and password you sign in to the admin with. Enter your current password to save any change. Leave the new password boxes empty to keep the password you have.</p>
+
+  <form method="post" autocomplete="off">
+    <label>Name
+      <input name="name" value="{{ value('name') }}" required maxlength="120">
+    </label>
+    <label>Sign-in email
+      <input type="email" name="email" value="{{ value('email') }}" required maxlength="160" autocomplete="username">
+    </label>
+    <p class="dash-hint" style="margin-top:-6px">Passcodes and reset links for this account are sent here, so use an inbox you can open.</p>
+
+    <label>New password (optional, at least 8 characters)
+      <input type="password" name="new_password" minlength="8" autocomplete="new-password">
+    </label>
+    <label>Repeat the new password
+      <input type="password" name="confirm_password" autocomplete="new-password">
+    </label>
+
+    <label>Current password
+      <input type="password" name="current_password" required autocomplete="current-password">
+    </label>
+
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn" type="submit">Save changes</button>
+      <a class="btn outline" href="{{ url_for('admin.dashboard') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

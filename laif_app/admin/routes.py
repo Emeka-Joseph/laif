@@ -1,43 +1,50 @@
 import os
-import secrets
+import re
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 
 from flask import flash, redirect, render_template, request, session, url_for
 
 from config import (
     BANK_ACCOUNT_FIELDS,
     GIVING_CURRENCIES,
+    GIVING_PLACES,
     MAX_ALBUM_PHOTOS,
+    MAX_PROJECT_PHOTOS,
     PROJECT_CATEGORIES,
     PROJECT_STATUSES,
-    RESOURCE_CATEGORIES,
     UPLOAD_DIR,
 )
 from laif_app.admin import admin_bp
 from laif_app.extensions import db
 from laif_app.helpers import (
     admin_required,
-    allowed_resource_file,
     current_user,
     delete_upload,
     human_size,
     media_kind,
     optimization_active,
     optimize_upload,
+    read_money,
     save_media,
 )
 from laif_app.models import (
     AccessCode,
     BankAccount,
+    Branch,
+    CellGroup,
     Comment,
     ContactMessage,
+    Devotional,
     GalleryAlbum,
     GalleryPhoto,
+    Offering,
+    Partner,
     PortfolioWork,
     Post,
     Project,
+    ProjectImage,
     Resource,
+    Testimony,
     User,
 )
 
@@ -52,6 +59,11 @@ def login():
         if (candidate and candidate.role == "admin" and candidate.active
                 and candidate.check_password(request.form.get("password", ""))):
             session["user_id"] = candidate.id
+            # A member's reading-plan ticks are filed under their own account,
+            # so a plan sign-in left on this device steps aside (and with it
+            # the long-lived cookie that sign-in uses).
+            session.pop("reader_id", None)
+            session.permanent = False
             return redirect(request.args.get("next") or url_for("admin.dashboard"))
         flash("Email or password not recognised.", "error")
     return render_template("admin/login.html")
@@ -63,13 +75,71 @@ def logout():
     return redirect(url_for("admin.login"))
 
 
+_EMAIL_SHAPE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
+
+@admin_bp.route("/account", methods=["GET", "POST"])
+@admin_required
+def account():
+    """The signed-in administrator's own name, sign-in email and password.
+
+    Every change asks for the current password first: the passcode that
+    guards a member's profile goes to the address on file, which is no use
+    when that address is the very thing being replaced.
+    """
+    user = current_user()
+    form = None
+    if request.method == "POST":
+        form = {
+            "name": request.form.get("name", "").strip()[:120],
+            "email": request.form.get("email", "").strip().lower()[:160],
+        }
+        new_password = request.form.get("new_password", "")
+        error = None
+        if not user.check_password(request.form.get("current_password", "")):
+            error = "The current password is not right, so nothing was changed."
+        elif not form["name"]:
+            error = "The name cannot be empty."
+        elif not _EMAIL_SHAPE.fullmatch(form["email"]):
+            error = "Please enter a full email address, such as office@yourdomain.org."
+        elif form["email"] != user.email and User.query.filter_by(email=form["email"]).first():
+            error = "Another account already uses that email address."
+        elif new_password and len(new_password) < 8:
+            error = "Choose a new password of at least 8 characters."
+        elif new_password and new_password != request.form.get("confirm_password", ""):
+            error = "The two new passwords do not match."
+        if error:
+            flash(error, "error")
+        else:
+            changed = []
+            if form["name"] != user.name:
+                user.name = form["name"]
+                changed.append("name")
+            if form["email"] != user.email:
+                user.email = form["email"]
+                changed.append("sign-in email")
+            if new_password:
+                user.set_password(new_password)
+                # A reset link mailed earlier must not outlive a new password.
+                user.reset_token = None
+                user.reset_sent_at = None
+                changed.append("password")
+            if changed:
+                db.session.commit()
+                flash("Saved: " + ", ".join(changed) + ".", "success")
+            else:
+                flash("Nothing to change - your details are the same.", "info")
+            return redirect(url_for("admin.account"))
+    return render_template("admin/account.html", user=user, form=form)
+
+
 @admin_bp.route("/dashboard")
 @admin_required
 def dashboard():
     return render_template(
         "admin/dashboard.html",
         posts=Post.query.order_by(Post.created_at.desc()).all(),
-        messages=ContactMessage.query.order_by(ContactMessage.created_at.desc()).limit(15).all(),
+        messages=ContactMessage.query.order_by(ContactMessage.created_at.desc()).limit(8).all(),
         recent_members=User.query.filter_by(role="member").order_by(User.id.desc()).limit(5).all(),
         projects=Project.query.order_by(Project.created_at.desc()).all(),
         albums=GalleryAlbum.query.order_by(GalleryAlbum.created_at.desc()).all(),
@@ -79,50 +149,72 @@ def dashboard():
             "members": User.query.filter_by(role="member").count(),
             "posts": Post.query.count(),
             "resources": Resource.query.count(),
-            "codes": AccessCode.query.filter_by(kind="member").count(),
+            "codes": AccessCode.query.filter_by(kind="member").filter(AccessCode.used_at.is_(None)).count(),
+            "cells": CellGroup.query.count(),
             "messages": ContactMessage.query.count(),
+            "unread": ContactMessage.query.filter(ContactMessage.read_at.is_(None)).count(),
+            "devotionals": Devotional.query.count(),
             "projects": Project.query.filter_by(status="active").count(),
+            "branches": Branch.query.filter(Branch.is_active.isnot(False)).count(),
+            "branches_hidden": Branch.query.filter(Branch.is_active.is_(False)).count(),
             "albums": GalleryAlbum.query.count(),
             "suspended": User.query.filter_by(is_active=False).count(),
+            "testimonies": Testimony.query.filter_by(status="published").count(),
+            "testimonies_waiting": Testimony.query.filter_by(status="pending").count(),
+            "offerings": Offering.query.filter(Offering.prayed_at.is_(None)).count(),
+            "partners": Partner.query.filter(Partner.status != "ended").count(),
+            "partners_new": Partner.query.filter_by(status="new").count(),
         },
     )
 
 
-@admin_bp.route("/codes", methods=["GET", "POST"])
+def _read_post(post, form, files):
+    """Copy a submitted form onto a post. Returns an error message or None."""
+    title = form.get("title", "").strip()[:220]
+    content = form.get("content", "").strip()
+    if not title or not content:
+        return "A post needs a title and something to say."
+
+    upload = files.get("image")
+    if upload and upload.filename:
+        _, filename, error = save_media(upload, kinds=("image",))
+        if error:
+            return f"Featured image: {error}"
+        # Only ever removes an upload: a post still using one of the church
+        # photographs it was first published with leaves that file be.
+        delete_upload(post.image)
+        post.image = filename
+    elif form.get("remove_image"):
+        delete_upload(post.image)
+        post.image = ""
+
+    post.title = title
+    post.excerpt = form.get("excerpt", "").strip()[:400]
+    post.content = content
+    return None
+
+
+@admin_bp.route("/posts")
 @admin_required
-def codes():
-    if request.method == "POST":
-        quantity = max(1, min(int(request.form.get("quantity", 1)), 25))
-        generated = []
-        for _ in range(quantity):
-            code = secrets.token_hex(4).upper()
-            db.session.add(AccessCode(code=code, kind="member"))
-            generated.append(code)
-        db.session.commit()
-        flash("Member codes generated: " + ", ".join(generated), "success")
-        return redirect(url_for("admin.codes"))
-    return render_template(
-        "admin/codes.html",
-        codes=AccessCode.query.filter_by(kind="member").order_by(AccessCode.created_at.desc()).all(),
-    )
+def posts():
+    return render_template("admin/posts.html",
+                           posts=Post.query.order_by(Post.created_at.desc()).all())
 
 
 @admin_bp.route("/posts/new", methods=["GET", "POST"])
 @admin_required
 def new_post():
     if request.method == "POST":
-        post = Post(
-            title=request.form["title"],
-            excerpt=request.form.get("excerpt", ""),
-            content=request.form["content"],
-            image=request.form.get("image", ""),
-            author_id=current_user().id,
-        )
+        post = Post(author_id=current_user().id, image="")
+        error = _read_post(post, request.form, request.files)
+        if error:
+            flash(error, "error")
+            return render_template("admin/post_form.html", post=None, form=request.form)
         db.session.add(post)
         db.session.commit()
         flash("Your story is now published.", "success")
-        return redirect(url_for("admin.dashboard"))
-    return render_template("admin/post_form.html", post=None)
+        return redirect(url_for("admin.posts"))
+    return render_template("admin/post_form.html", post=None, form=None)
 
 
 @admin_bp.route("/posts/<int:post_id>/edit", methods=["GET", "POST"])
@@ -130,66 +222,26 @@ def new_post():
 def edit_post(post_id):
     post = db.get_or_404(Post, post_id)
     if request.method == "POST":
-        post.title = request.form["title"]
-        post.excerpt = request.form.get("excerpt", "")
-        post.content = request.form["content"]
-        post.image = request.form.get("image", "")
+        error = _read_post(post, request.form, request.files)
+        if error:
+            db.session.rollback()
+            flash(error, "error")
+            return render_template("admin/post_form.html", post=post, form=request.form)
         db.session.commit()
         flash("Post updated.", "success")
-        return redirect(url_for("admin.dashboard"))
-    return render_template("admin/post_form.html", post=post)
+        return redirect(url_for("admin.posts"))
+    return render_template("admin/post_form.html", post=post, form=None)
 
 
 @admin_bp.post("/posts/<int:post_id>/delete")
 @admin_required
 def delete_post(post_id):
-    db.session.delete(db.get_or_404(Post, post_id))
+    post = db.get_or_404(Post, post_id)
+    delete_upload(post.image)
+    db.session.delete(post)
     db.session.commit()
     flash("Post deleted.", "success")
-    return redirect(url_for("admin.dashboard"))
-
-
-@admin_bp.route("/resources/new", methods=["GET", "POST"])
-@admin_required
-def new_resource():
-    if request.method == "POST":
-        title = request.form.get("title", "").strip()
-        category = request.form.get("category", RESOURCE_CATEGORIES[0])
-        description = request.form.get("description", "").strip()
-        link = request.form.get("link", "").strip()
-        upload = request.files.get("file")
-        filename = None
-        original_name = None
-        if upload and upload.filename:
-            if not allowed_resource_file(upload.filename):
-                flash("That file type is not supported.", "error")
-                return render_template("admin/resource_form.html", categories=RESOURCE_CATEGORIES)
-            ext = upload.filename.rsplit(".", 1)[1].lower()
-            filename = f"{secrets.token_hex(8)}.{ext}"
-            upload.save(os.path.join(UPLOAD_DIR, filename))
-            original_name = upload.filename
-        if not title or (not filename and not link):
-            flash("Add a title, then attach a file or paste a link.", "error")
-            return render_template("admin/resource_form.html", categories=RESOURCE_CATEGORIES)
-        db.session.add(Resource(title=title, category=category, description=description, filename=filename, original_name=original_name, link=link or None))
-        db.session.commit()
-        flash("Resource published to the library.", "success")
-        return redirect(url_for("user.resources"))
-    return render_template("admin/resource_form.html", categories=RESOURCE_CATEGORIES)
-
-
-@admin_bp.post("/resources/<int:resource_id>/delete")
-@admin_required
-def delete_resource(resource_id):
-    resource = db.get_or_404(Resource, resource_id)
-    if resource.filename:
-        path = os.path.join(UPLOAD_DIR, resource.filename)
-        if os.path.exists(path):
-            os.remove(path)
-    db.session.delete(resource)
-    db.session.commit()
-    flash("Resource removed.", "success")
-    return redirect(url_for("user.resources"))
+    return redirect(url_for("admin.posts"))
 
 
 # ---------------------------------------------------------------------------
@@ -206,38 +258,21 @@ def delete_resource(resource_id):
 @admin_required
 def members():
     """Everyone registered on the site, newest account first."""
-    search = request.args.get("q", "").strip()
-    role = request.args.get("role", "all")
-    status = request.args.get("status", "all")
+    from laif_app.admin.content import filtered_members
 
-    query = User.query
-    if role in {"member", "admin"}:
-        query = query.filter_by(role=role)
-    if status == "suspended":
-        query = query.filter(User.is_active.is_(False))
-    elif status == "active":
-        query = query.filter(User.is_active.isnot(False))
-    if search:
-        like = f"%{search}%"
-        query = query.filter(db.or_(
-            User.name.ilike(like),
-            User.email.ilike(like),
-            User.phone.ilike(like),
-            User.skills.ilike(like),
-            User.city.ilike(like),
-            User.country.ilike(like),
-        ))
-
+    query, filters = filtered_members(request.args)
     return render_template(
         "admin/members.html",
-        members=query.order_by(User.id.desc()).all(),
+        members=query.all(),
         total=User.query.count(),
         member_count=User.query.filter_by(role="member").count(),
         admin_count=User.query.filter_by(role="admin").count(),
-        search=search,
-        role=role,
-        status=status,
         suspended_count=User.query.filter_by(is_active=False).count(),
+        cells=CellGroup.query.order_by(CellGroup.name).all(),
+        filters=filters,
+        # The export link carries the same filters as the page.
+        export_args={key: value for key, value in request.args.items()
+                     if key in {"q", "role", "status", "cell"} and value},
     )
 
 
@@ -253,6 +288,7 @@ def member_detail(user_id):
         links=member.links,
         media_count=len(member.portfolio),
         blocker=_delete_blocker(member),
+        cells=CellGroup.query.order_by(CellGroup.name).all(),
     )
 
 
@@ -291,6 +327,14 @@ def delete_member(user_id):
     for item in member.portfolio:
         delete_upload(item.filename)
 
+    # The code they joined with stays on record, by name, without the account.
+    for code in AccessCode.query.filter_by(used_by_id=member.id):
+        code.used_by_id = None
+    # So do their partnership and offerings, which belong to the church's
+    # records rather than to the account.
+    for record in (Offering, Partner):
+        record.query.filter_by(user_id=member.id).update({"user_id": None})
+
     db.session.delete(member)
     db.session.commit()
     flash(f"{name}'s account and everything they uploaded have been removed.", "success")
@@ -302,49 +346,22 @@ def delete_member(user_id):
 # ---------------------------------------------------------------------------
 
 
-def _money(raw):
-    """Read a typed amount. Returns (value, error); blank means "not set"."""
-    text = (raw or "").strip().replace(",", "").replace(" ", "")
-    if not text:
-        return None, None
-    try:
-        amount = Decimal(text)
-    except InvalidOperation:
-        return None, "Amounts must be plain numbers, for example 25000 or 1500.50."
-    if amount < 0:
-        return None, "Amounts cannot be negative."
-    if amount >= Decimal("10000000000"):
-        return None, "That amount is larger than this field can hold."
-    return amount, None
-
-
 def _read_project(project, form, files):
     """Copy a submitted form onto a project. Returns an error message or None."""
     title = form.get("title", "").strip()
     if not title:
         return "A project needs a title."
 
-    target, error = _money(form.get("target"))
+    target, error = read_money(form.get("target"))
     if error:
         return error
-    raised, error = _money(form.get("raised"))
+    raised, error = read_money(form.get("raised"))
     if error:
         return error
 
     status = form.get("status", "active")
     if status not in PROJECT_STATUSES:
         status = "active"
-
-    upload = files.get("image")
-    if upload and upload.filename:
-        _, filename, error = save_media(upload, kinds=("image",))
-        if error:
-            return error
-        delete_upload(project.image)
-        project.image = filename
-    elif form.get("remove_image"):
-        delete_upload(project.image)
-        project.image = ""
 
     project.title = title[:200]
     project.summary = form.get("summary", "").strip()[:400]
@@ -358,6 +375,49 @@ def _read_project(project, form, files):
     project.starts_on = form.get("starts_on", "").strip()[:80]
     project.featured = bool(form.get("featured"))
     return None
+
+
+def _update_project_photos(project, form, files):
+    """Apply the photograph part of the project form.
+
+    Runs once the project has an id. Photographs ticked for removal go first,
+    then the new ones are stored, then the cover is settled: the one the
+    admin picked, or failing that the first photograph there is. Returns
+    (changed, problems).
+    """
+    problems = []
+    doomed = {int(value) for value in form.getlist("remove_photo") if value.isdigit()}
+    kept = []
+    for photo in list(project.photos):
+        if photo.id in doomed:
+            delete_upload(photo.filename)
+            db.session.delete(photo)
+        else:
+            kept.append(photo)
+
+    uploads = [f for f in files.getlist("photos") if f and f.filename]
+    room = max(0, MAX_PROJECT_PHOTOS - len(kept))
+    added = []
+    for upload in uploads[:room]:
+        _, filename, error = save_media(upload, kinds=("image",))
+        if error:
+            problems.append(f"{upload.filename}: {error}")
+            continue
+        photo = ProjectImage(project_id=project.id, filename=filename,
+                             position=len(kept) + len(added))
+        db.session.add(photo)
+        added.append(photo)
+    if len(uploads) > room:
+        problems.append(f"A project carries up to {MAX_PROJECT_PHOTOS} photographs, so "
+                        f"{len(uploads) - room} of those were not added.")
+
+    everything = kept + added
+    chosen = next((p for p in kept if str(p.id) == form.get("cover", "")), None)
+    if chosen:
+        project.image = chosen.filename
+    elif project.image not in [p.filename for p in everything]:
+        project.image = everything[0].filename if everything else ""
+    return bool(doomed or uploads), problems
 
 
 @admin_bp.route("/projects")
@@ -379,15 +439,19 @@ def new_project():
         if error:
             flash(error, "error")
             return render_template("admin/project_form.html", project=None,
-                                   categories=PROJECT_CATEGORIES,
-                                   statuses=PROJECT_STATUSES, form=request.form)
+                                   categories=PROJECT_CATEGORIES, statuses=PROJECT_STATUSES,
+                                   form=request.form, max_photos=MAX_PROJECT_PHOTOS)
         db.session.add(project)
+        db.session.flush()
+        _changed, problems = _update_project_photos(project, request.form, request.files)
         db.session.commit()
+        for problem in problems[:4]:
+            flash(problem, "error")
         flash(f"“{project.title}” is now on the projects page.", "success")
         return redirect(url_for("admin.projects"))
     return render_template("admin/project_form.html", project=None,
-                           categories=PROJECT_CATEGORIES,
-                           statuses=PROJECT_STATUSES, form=None)
+                           categories=PROJECT_CATEGORIES, statuses=PROJECT_STATUSES,
+                           form=None, max_photos=MAX_PROJECT_PHOTOS)
 
 
 @admin_bp.route("/projects/<int:project_id>/edit", methods=["GET", "POST"])
@@ -397,14 +461,21 @@ def edit_project(project_id):
     if request.method == "POST":
         error = _read_project(project, request.form, request.files)
         if error:
+            db.session.rollback()
             flash(error, "error")
             return redirect(url_for("admin.edit_project", project_id=project.id))
+        changed, problems = _update_project_photos(project, request.form, request.files)
         db.session.commit()
+        for problem in problems[:4]:
+            flash(problem, "error")
         flash("Project updated.", "success")
+        # Stay on the form after a photograph change, so the result is in view.
+        if changed:
+            return redirect(url_for("admin.edit_project", project_id=project.id) + "#photos")
         return redirect(url_for("admin.projects"))
     return render_template("admin/project_form.html", project=project,
-                           categories=PROJECT_CATEGORIES,
-                           statuses=PROJECT_STATUSES, form=None)
+                           categories=PROJECT_CATEGORIES, statuses=PROJECT_STATUSES,
+                           form=None, max_photos=MAX_PROJECT_PHOTOS)
 
 
 @admin_bp.post("/projects/<int:project_id>/delete")
@@ -412,6 +483,8 @@ def edit_project(project_id):
 def delete_project(project_id):
     project = db.get_or_404(Project, project_id)
     title = project.title
+    for photo in project.photos:
+        delete_upload(photo.filename)
     delete_upload(project.image)
     db.session.delete(project)
     db.session.commit()
@@ -436,11 +509,17 @@ def _read_account(account, form):
     if not (values["account_number"] or values["iban"]):
         return "Add an account number or an IBAN, so givers have somewhere to send to."
 
+    places = {attr: bool(form.get(attr)) for attr, _label in GIVING_PLACES}
+    if form.get("is_active") and not any(places.values()):
+        return "Tick at least one place this account is for, so givers can find it."
+
     try:
         position = int(form.get("position") or 0)
     except ValueError:
         position = 0
 
+    for attr, chosen in places.items():
+        setattr(account, attr, chosen)
     account.currency = currency
     account.label = form.get("label", "").strip()[:120]
     for attr, value in values.items():
@@ -458,6 +537,7 @@ def _account_form(account, form=None):
         form=form,
         currencies=GIVING_CURRENCIES,
         fields=BANK_ACCOUNT_FIELDS,
+        places=GIVING_PLACES,
     )
 
 
@@ -472,6 +552,7 @@ def accounts():
         "admin/accounts.html",
         accounts=rows,
         currencies={code: (name, symbol) for code, name, symbol in GIVING_CURRENCIES},
+        places=GIVING_PLACES,
     )
 
 

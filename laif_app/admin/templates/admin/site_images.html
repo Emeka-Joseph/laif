@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Site pictures · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Site pictures.</h1>
+    <p>The photographs visitors see on the Home and About pages. Choose the new pictures from your computer, then press Save for that section — everything you chose goes up together.</p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('user.home') }}" target="_blank" rel="noopener">View the Home page</a>
+      <a class="btn outline" href="{{ url_for('user.about') }}" target="_blank" rel="noopener">View the About page</a>
+      <a class="btn outline" href="{{ url_for('admin.pastors') }}">Pastors ({{ pastor_count }})</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+
+    <div class="jump-links">
+      {% for slot in slots %}<a href="#{{ slot.key }}">{{ slot.page }} · {{ slot.title }}</a>{% endfor %}
+      <a href="{{ url_for('admin.pastors') }}">About page · Meet our pastors →</a>
+    </div>
+
+    {% for slot in slots %}
+      {% set many = slot.images|length > 1 %}
+      <div class="panel" id="{{ slot.key }}">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">{{ slot.page }}</div>
+            <h2>{{ slot.title }}</h2>
+          </div>
+          <span class="pill {{ 'active' if slot.images else 'suspended' }}">
+            {{ slot.images|length }}{% if not slot.fixed %} of up to {{ slot.max }}{% endif %} picture{{ '' if slot.images|length == 1 else 's' }}
+          </span>
+        </div>
+
+        <div class="panel-body">
+          <p class="dash-hint">{{ slot.hint }}</p>
+
+          {# One form, one Save button, for the whole section. The small
+             move and remove buttons belong to their own little forms further
+             down (by their form attribute), since a form cannot sit inside
+             another. #}
+          <form method="post" action="{{ url_for('admin.save_site_images', slot_key=slot.key) }}" enctype="multipart/form-data">
+            <div class="gallery admin-photo-grid site-picture-grid">
+              {% for image in slot.images %}
+                <figure class="admin-photo">
+                  <img id="site-picture-{{ image.id }}" src="{{ image_url(image.filename) }}" alt="" loading="lazy">
+                  <span class="photo-order">{{ loop.index }}</span>
+                  <figcaption>
+                    <label class="mini">Replace with
+                      <input type="file" name="replace_{{ image.id }}" accept="image/*" data-preview="site-picture-{{ image.id }}" data-mark-changed>
+                    </label>
+                    <div class="tile-actions">
+                      {% if many %}
+                        <button class="btn outline small" type="submit" form="move-up-{{ image.id }}" {% if loop.first %}disabled{% endif %} title="Move earlier" aria-label="Move earlier">←</button>
+                        <button class="btn outline small" type="submit" form="move-down-{{ image.id }}" {% if loop.last %}disabled{% endif %} title="Move later" aria-label="Move later">→</button>
+                      {% endif %}
+                      {% if slot.images|length > slot.min %}
+                        <button class="btn small danger" type="submit" form="remove-{{ image.id }}">Remove</button>
+                      {% endif %}
+                    </div>
+                  </figcaption>
+                </figure>
+              {% else %}
+                <p class="empty">No pictures here yet.</p>
+              {% endfor %}
+            </div>
+
+            {% if slot.room > 0 %}
+              <label for="add-{{ slot.key }}" style="margin-top:24px">Add more pictures</label>
+              <input id="add-{{ slot.key }}" type="file" name="pictures" accept="image/*" {% if slot.room > 1 %}multiple{% endif %} data-file-list="add-list-{{ slot.key }}">
+              <ul class="file-list" id="add-list-{{ slot.key }}" hidden></ul>
+              <p class="dash-hint" style="margin-top:8px">Room for {{ slot.room }} more{% if slot.room > 1 %} — select several at once{% endif %}. Wide, landscape photographs suit this section best; up to {{ max_upload_mb }}MB each.</p>
+            {% endif %}
+
+            <div class="save-bar">
+              <button class="btn" type="submit">Save {{ slot.title }}</button>
+              <span class="dash-hint">Uploads every picture you chose in this section.</span>
+            </div>
+          </form>
+
+          {% for image in slot.images %}
+            {% if many %}
+              <form id="move-up-{{ image.id }}" method="post" action="{{ url_for('admin.move_site_image', image_id=image.id) }}"><input type="hidden" name="direction" value="up"></form>
+              <form id="move-down-{{ image.id }}" method="post" action="{{ url_for('admin.move_site_image', image_id=image.id) }}"><input type="hidden" name="direction" value="down"></form>
+            {% endif %}
+            {% if slot.images|length > slot.min %}
+              <form id="remove-{{ image.id }}" method="post" action="{{ url_for('admin.delete_site_image', image_id=image.id) }}"
+                    onsubmit="return confirm('Remove this picture from “{{ slot.title }}”?')"></form>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+
+  </div>
+</section>
+
+{% endblock %}

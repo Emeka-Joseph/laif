@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Offerings · LAIF Admin{% endblock %}
+{% block content %}
+{% set args = {'purpose': purpose or none, 'show': show} %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Offerings &amp; prayer.</h1>
+    <p>People who said they are giving an offering, a tithe or another gift, and what they are trusting God for. {{ waiting_total }} waiting to be prayed for.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.export_offerings', **args) }}">Export to Excel</a>
+      <a class="btn outline" href="#purposes">What people can give</a>
+      <a class="btn outline" href="{{ url_for('admin.accounts') }}">Bank accounts</a>
+      <a class="btn outline" href="{{ url_for('user.offering') }}">View the public page</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    {% if not has_accounts %}
+      <div class="notice warn" style="margin-bottom:24px">No bank account is offered for Offering &amp; Tithe, so the form is closed. <a href="{{ url_for('admin.accounts') }}">Open Bank accounts</a> and tick “Offering &amp; Tithe” on at least one.</div>
+    {% endif %}
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{{ page.total }} record{{ '' if page.total == 1 else 's' }}</h2>
+        <form class="filter-bar" method="get">
+          <select name="purpose" aria-label="Filter by what was given">
+            <option value="">Every gift</option>
+            {% for name in names %}<option value="{{ name }}" {% if purpose == name %}selected{% endif %}>{{ name }} ({{ counts.get(name, 0) }})</option>{% endfor %}
+          </select>
+          <select name="show" aria-label="Filter by prayer">
+            <option value="waiting" {% if show == 'waiting' %}selected{% endif %}>Waiting for prayer</option>
+            <option value="prayed" {% if show == 'prayed' %}selected{% endif %}>Prayed for</option>
+            <option value="all" {% if show == 'all' %}selected{% endif %}>All</option>
+          </select>
+          <button class="btn small" type="submit">Show</button>
+        </form>
+      </div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Giving</th><th>Name</th><th>Trusting God for</th><th>Date</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for gift in page.items %}
+              <tr>
+                <td><strong>{{ gift.purpose }}</strong><div class="cell-sub">{{ gift.currency }}</div></td>
+                <td>
+                  {% if gift.user_id %}<a href="{{ url_for('admin.member_detail', user_id=gift.user_id) }}">{{ gift.name }}</a>
+                  {% else %}{{ gift.name or 'Not given' }}{% endif %}
+                  {% if gift.phone %}<div class="cell-sub"><a href="tel:{{ gift.phone }}">{{ gift.phone }}</a></div>{% endif %}
+                </td>
+                <td class="prayer-cell">{{ gift.prayer or '—' }}</td>
+                <td>{{ gift.created_at.strftime('%d %b %Y') }}{% if gift.prayed_at %}<div class="cell-sub">Prayed {{ gift.prayed_at.strftime('%d %b') }}</div>{% endif %}</td>
+                <td class="right">
+                  <div class="row-actions">
+                    <button class="btn outline small" form="prayed-{{ gift.id }}">{{ 'Undo' if gift.prayed_at else 'Prayed for' }}</button>
+                    <button class="btn small danger" form="drop-gift-{{ gift.id }}">Delete</button>
+                  </div>
+                  <form id="prayed-{{ gift.id }}" method="post" action="{{ url_for('admin.mark_prayed', offering_id=gift.id, page=page.page, **args) }}"></form>
+                  <form id="drop-gift-{{ gift.id }}" method="post" action="{{ url_for('admin.delete_offering', offering_id=gift.id, page=page.page, **args) }}" onsubmit="return confirm('Delete this record?')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty">{{ 'Everyone has been prayed for.' if show == 'waiting' and counts else 'No records yet.' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.pages > 1 %}
+        <p class="panel-foot message-nav">
+          {% if page.has_prev %}<a href="{{ url_for('admin.offerings', page=page.prev_num, **args) }}">← Newer</a>{% else %}<span></span>{% endif %}
+          <span>Page {{ page.page }} of {{ page.pages }}</span>
+          {% if page.has_next %}<a href="{{ url_for('admin.offerings', page=page.next_num, **args) }}">Older →</a>{% else %}<span></span>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="panel" id="purposes">
+      <div class="panel-head"><h2>What people can give</h2></div>
+      <div class="panel-body">
+        <p class="dash-hint">The choices on the Offering &amp; Tithe page.</p>
+        {% with entries = purposes, save = 'admin.save_purpose', drop = 'admin.delete_purpose', key = 'purpose_id', noun = 'choice', with_period = false %}{% include "admin/_entry_list.html" %}{% endwith %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

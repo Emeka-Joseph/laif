@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}{{ branch.name }} · Branches · LAIF Community{% endblock %}
+{% block description %}{{ branch.name }}{% if branch.location %}, {{ branch.location }}{% endif %} — address, contacts, service times and special programmes.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">{{ 'Headquarters' if branch.is_headquarters else 'LAIF branch' }}{% if branch.location %} · {{ branch.location }}{% endif %}</div>
+    <h1>{{ branch.name }}</h1>
+    {% if branch.pastor %}<p>Led by {{ branch.pastor }}.</p>{% endif %}
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('user.branches') }}">← All branches</a>
+      {% if branch.map_url %}<a class="btn" href="{{ branch.map_url }}" target="_blank" rel="noopener noreferrer">Get directions ↗</a>{% endif %}
+      {% if current_user and current_user.role == 'admin' %}
+        <a class="btn outline" href="{{ url_for('admin.edit_branch', branch_id=branch.id) }}">Edit this branch</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container work-detail">
+
+    <div class="work-detail-main">
+      {% if preview %}
+        <div class="notice warn" style="margin-bottom:22px">
+          <strong>Preview.</strong> This branch is hidden from visitors. You are seeing it because you are signed in as an administrator.
+        </div>
+      {% endif %}
+
+      {% if branch.photo %}
+        <img class="project-hero-image branch-photo" src="{{ image_url(branch.photo) }}" alt="{{ branch.name }}" decoding="async">
+      {% endif %}
+
+      {% if branch.about %}
+        <div class="work-story" {% if not branch.photo %}style="margin-top:0"{% endif %}>
+          <h2>About this branch</h2>
+          {% for paragraph in branch.about.split('\n') %}
+            {% if paragraph.strip() %}<p>{{ paragraph }}</p>{% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- ---------- Services ---------- -->
+      <div class="work-story" id="services">
+        <h2>Services</h2>
+        {% if branch.services %}
+          <ul class="service-list">
+            {% for service in branch.services %}
+              <li>
+                <div class="service-when">
+                  <strong>{{ service.day or 'Day to be announced' }}</strong>
+                  {% if service.time %}<span>{{ service.time }}</span>{% endif %}
+                </div>
+                <div class="service-what">
+                  <strong>{{ service.name }}</strong>
+                  {% if service.venue %}<span>{{ service.venue }}</span>{% endif %}
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>Service times for this branch will be posted soon. Please contact the branch for the latest times.</p>
+        {% endif %}
+      </div>
+
+      <!-- ---------- Special programmes ---------- -->
+      <div class="work-story" id="programmes">
+        <h2>Special programmes</h2>
+        {% if programmes %}
+          <div class="programme-list">
+            {% for programme in programmes %}
+              <article class="programme-card">
+                <div class="programme-date big">
+                  <strong>{{ programme.starts_on.day }}</strong>
+                  <span>{{ programme.starts_on.strftime('%b') }}</span>
+                  <em>{{ programme.starts_on.year }}</em>
+                </div>
+                <div class="programme-body">
+                  {% if programme.is_on(today) %}<span class="pill active">Happening now</span>{% endif %}
+                  <h3>{{ programme.title }}</h3>
+                  <p class="programme-meta">
+                    {{ programme.when }}{% if programme.time %} · {{ programme.time }}{% endif %}{% if programme.venue %} · {{ programme.venue }}{% endif %}
+                  </p>
+                  {% for paragraph in (programme.description or '').split('\n') %}
+                    {% if paragraph.strip() %}<p>{{ paragraph }}</p>{% endif %}
+                  {% endfor %}
+                  {% if programme.image %}
+                    {% set src = image_url(programme.image) %}
+                    <div data-lightbox>
+                      <button type="button" class="tile-open programme-flyer" data-kind="image" data-src="{{ src }}"
+                              data-title="{{ programme.title }}" data-caption="{{ programme.when }}"
+                              aria-label="Open the flyer for {{ programme.title }}">
+                        <img src="{{ src }}" alt="Flyer for {{ programme.title }}" loading="lazy" decoding="async">
+                      </button>
+                    </div>
+                  {% endif %}
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p>No special programmes are announced at the moment. Check back soon.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside class="work-detail-side">
+      <div class="side-card">
+        <div class="eyebrow">Visit us</div>
+        <h3>Where we meet</h3>
+        {% if branch.address or branch.location %}
+          <p class="branch-address">
+            {% for line in (branch.address or '').split('\n') %}{% if line.strip() %}{{ line }}<br>{% endif %}{% endfor %}
+            {% if branch.location and branch.location not in (branch.address or '') %}{{ branch.location }}{% endif %}
+          </p>
+        {% else %}
+          <p class="dash-hint">The address will be posted soon.</p>
+        {% endif %}
+        {% if branch.map_url %}
+          <a class="btn outline small" href="{{ branch.map_url }}" target="_blank" rel="noopener noreferrer">Open in maps ↗</a>
+        {% endif %}
+      </div>
+
+      {% if branch.phone or branch.whatsapp_url or branch.email %}
+        <div class="side-card">
+          <div class="eyebrow">Get in touch</div>
+          <h3>Contact</h3>
+          <ul class="contact-lines">
+            {% if branch.phone %}
+              <li><span>Phone</span>{% if branch.phone_link %}<a href="tel:{{ branch.phone_link }}">{{ branch.phone }}</a>{% else %}{{ branch.phone }}{% endif %}</li>
+            {% endif %}
+            {% if branch.whatsapp_url %}
+              <li><span>WhatsApp</span><a href="{{ branch.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{{ branch.whatsapp }}</a></li>
+            {% endif %}
+            {% if branch.email %}
+              <li><span>Email</span><a href="mailto:{{ branch.email }}">{{ branch.email }}</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      {% endif %}
+
+      {% if others %}
+        <div class="side-card">
+          <div class="eyebrow">Other branches</div>
+          <ul class="work-nav">
+            {% for other in others %}
+              <li><a href="{{ url_for('user.branch_detail', branch_id=other.id, slug=other.slug) }}">{{ other.name }}{% if other.location %} · {{ other.location }}{% endif %} →</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}

@@ -2,16 +2,16 @@
 {% block content %}
 
 <article class="section">
-  <div class="container" style="max-width:800px">
+  <div class="container narrow">
     <div class="eyebrow">LAIF journal · {{ post.created_at.strftime('%d %b %Y') }}</div>
     <h1 style="font-size:clamp(2.2rem,4.6vw,3.6rem);font-weight:500;margin:12px 0 14px">{{ post.title }}</h1>
     <p class="meta">By {{ post.author.name }} · {{ post.likes }} like{{ '' if post.likes == 1 else 's' }}</p>
 
-    <img class="post-image" style="margin:34px 0" src="/images/{{ post.image or '4C4A3603.JPG' }}" alt="" decoding="async">
+    <img class="post-image" style="margin:34px 0" src="{{ image_url(post.image, '4C4A3603.JPG') }}" alt="" decoding="async">
 
     <p style="font-size:1.12rem;line-height:1.85;white-space:pre-line">{{ post.content }}</p>
 
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:38px;padding-top:26px;border-top:1px solid var(--line)">
+    <div class="share-row">
       <form method="post" action="{{ url_for('user.like_post',post_id=post.id) }}">
         <button class="btn outline" type="submit" style="margin-top:0">♥ Like</button>
       </form>

@@ -211,6 +211,48 @@ Two more things to set before announcing the site:
 
 ---
 
+## Updating a running site to the November 2026 release
+
+For a site already set up with the steps above. `laif-update-nov2026.zip` holds
+only the files that changed since the October release (bank accounts and the
+donate dialog). It brings cell groups and invitation codes per cell, the daily
+devotional (filled from the devotional PDF), the annual Bible reading plan with
+the King James text, the Listen button that reads both aloud, branches, the
+inbox for contact messages, site pictures and pastors managed from the admin,
+and resources with covers and full pages.
+
+1. **Back up first.** Export the database (cPanel → phpMyAdmin → Export) and
+   download `laif_app/static/uploads/`. Nothing in this update deletes either,
+   but a backup costs a minute.
+2. **Upload** `laif-update-nov2026.zip` into the application root and
+   **extract it there**, letting it overwrite. It never contains
+   `local_settings.py`, `.env` or `laif_app/static/uploads/`, so the settings
+   and everything uploaded so far stay as they are.
+3. **Install the one new library**, `pypdf` (it reads the Bible plan PDF). In
+   the Terminal, after the `source …/activate && cd …` line from step 5:
+   ```bash
+   pip install -r requirements.txt
+   ```
+   Pure Python, so nothing is compiled. Without a Terminal, use **Run Pip
+   Install** on the Setup Python App page.
+4. **Restart** on the Setup Python App page. On its first start the app adds
+   the new tables and columns by itself and puts in the starting content: the
+   resource categories, the home and About page pictures, the pastors and the
+   LAIF Kuwait branch (with Headquarters, Ghana and USA hidden for the office
+   to fill in).
+5. **Check** with `python check_deploy.py` (step 7), then open the site:
+   Daily Devotional, Branches and Resources are in the menu, and the admin
+   menu has the new sections.
+
+Optional settings, in `local_settings.py` or the environment as in step 4:
+`LAIF_CONTACT_NOTIFY` — an address told of each new contact message;
+`LAIF_UTC_OFFSET_HOURS` — when the devotional and the day's reading turn over
+(default 3, Kuwait time). The contact form now confirms the sender's email
+with a passcode, so the mail settings from step 4 must be working.
+
+The Listen button uses the reader's own phone or computer to speak, so there
+is nothing to install or pay for on the server.
+
 ## Afterwards
 
 **Uploading new code.** Replace the changed files, then press **Restart** on the

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invitation codes{% if cell %} · {{ cell.name_with_country }}{% endif %} · LAIF Community</title>
+{# A sheet for the cell leader, printed or saved as a PDF. Self-contained, so
+   it prints the same on any device, without the site's bar and footer. #}
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3ecdf; color: #0e1b2a; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  .sheet { max-width: 800px; margin: 24px auto; background: #fff; padding: 40px 44px; border-radius: 14px; box-shadow: 0 6px 30px rgba(14, 27, 42, .08); }
+  header { display: flex; align-items: center; gap: 16px; border-bottom: 2px solid #a81f2d; padding-bottom: 18px; }
+  header img { width: 64px; height: 64px; border-radius: 50%; }
+  header h1 { font: 600 1.55rem/1.2 Georgia, "Times New Roman", serif; color: #10304f; margin: 0; }
+  header p { margin: 4px 0 0; color: #6d6759; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 18px 0 6px; }
+  .facts div span { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #a81f2d; font-weight: 700; }
+  .facts div strong { font-size: 1.02rem; }
+  .how { background: #fbf8f1; border: 1px solid #e7dfd0; border-radius: 10px; padding: 14px 18px; margin: 18px 0 22px; }
+  .how h2 { font-size: .95rem; margin: 0 0 6px; color: #10304f; }
+  .how ol { margin: 0; padding-left: 20px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #6d6759; border-bottom: 1.5px solid #10304f; padding: 8px 10px; }
+  td { border-bottom: 1px solid #e7dfd0; padding: 10px; vertical-align: top; }
+  td.no { color: #6d6759; width: 36px; }
+  td.code { font: 700 1.08rem/1.2 ui-monospace, Consolas, "Courier New", monospace; letter-spacing: .04em; white-space: nowrap; }
+  td.link { font-size: .78rem; color: #1d456d; word-break: break-all; }
+  td.given { width: 30%; }
+  td.given span { display: block; border-bottom: 1px dotted #b9ae98; height: 1.3em; }
+  .used td.code { text-decoration: line-through; color: #8a8273; }
+  .empty { text-align: center; color: #6d6759; padding: 30px 0; }
+  footer { margin-top: 22px; color: #6d6759; font-size: .8rem; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .tools { max-width: 800px; margin: 20px auto 0; display: flex; gap: 10px; flex-wrap: wrap; padding: 0 12px; }
+  .tools button, .tools a { font: 600 .9rem/1 system-ui, Arial, sans-serif; border-radius: 999px; padding: 12px 22px; border: 1.5px solid #10304f; color: #10304f; background: #fff; cursor: pointer; text-decoration: none; }
+  .tools .primary { background: #a81f2d; border-color: #a81f2d; color: #fff; }
+  .tools p { flex-basis: 100%; margin: 2px 4px 0; color: #6d6759; font-size: .85rem; }
+  @media (max-width: 640px) { .sheet { padding: 24px 18px; margin: 12px; } td.link { display: none; } th.link { display: none; } }
+  @media print {
+    body { background: #fff; }
+    .tools { display: none; }
+    .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; border-radius: 0; }
+    tr { break-inside: avoid; }
+    @page { margin: 16mm; }
+  }
+</style>
+</head>
+<body>
+  <div class="tools">
+    <button type="button" class="primary" onclick="window.print()">Print / Save as PDF</button>
+    <a href="{{ url_for('admin.export_codes', **request.args) }}">Download Excel</a>
+    <a href="{{ url_for('admin.codes', cell=cell.id if cell else None) }}">Back to codes</a>
+    <p>To send it as a file: choose <strong>Save as PDF</strong> as the printer, then attach the PDF in WhatsApp or email.</p>
+  </div>
+
+  <main class="sheet">
+    <header>
+      <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="LAIF Church crest">
+      <div>
+        <h1>Member invitation codes</h1>
+        <p>LAIF Community · Life Abundant International Fountain Church</p>
+      </div>
+    </header>
+
+    <div class="facts">
+      <div><span>Cell group</span><strong>{{ cell.name ~ ' · ' ~ cell.country if cell else 'Every cell group' }}</strong></div>
+      {% if cell and cell.leader %}<div><span>Cell leader</span><strong>{{ cell.leader }}</strong></div>{% endif %}
+      <div><span>Codes</span><strong>{{ codes|length }}{% if show == 'used' %} used{% elif show == 'unused' %} not used yet{% endif %}</strong></div>
+      <div><span>Date</span><strong>{{ today.strftime('%d %B %Y') }}</strong></div>
+    </div>
+
+    {% if show != 'used' %}
+    <div class="how">
+      <h2>How a new member signs up</h2>
+      <ol>
+        <li>Open <strong>{{ signup_url }}</strong>, or the member's own link below, which already holds their code.</li>
+        <li>Type the code exactly as shown, if it is not filled in already.</li>
+        <li>Fill in full name, email address and phone number, choose a password, and press <strong>Create account</strong>.</li>
+      </ol>
+      <p style="margin:8px 0 0;color:#6d6759;font-size:.85rem">Each code works once. Write the member's name beside the code you give them.</p>
+    </div>
+    {% endif %}
+
+    <table>
+      <thead>
+        <tr><th>#</th><th>Code</th><th class="link">Personal sign-up link</th><th>{{ 'Used by' if show == 'used' else 'Given to' }}</th></tr>
+      </thead>
+      <tbody>
+        {% for code in codes %}
+          <tr class="{{ 'used' if code.is_used }}">
+            <td class="no">{{ loop.index }}</td>
+            <td class="code">{{ code.code }}</td>
+            <td class="link">{{ signup_link(code.code) }}</td>
+            <td class="given">{% if code.is_used %}{{ code.used_by_name or 'A member' }}, {{ code.used_at.strftime('%d %b %Y') }}{% else %}<span></span>{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">There are no codes for this choice.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <footer>
+      <span>Questions: the church office, +965 6633 2846</span>
+      <span>laifchurchglobal.org</span>
+    </footer>
+  </main>
+</body>
+</html>
