@@ -4,7 +4,8 @@ The daily devotional and the Bible reading plan are both keyed by month and
 day, with no year. That is what lets a 365-day devotional be uploaded once and
 simply come round again: nothing has to be re-dated each January.
 
-"Today" is the church's today, not the server's. A shared host is often in
+"Today" is the church's today, not the server's; the devotional and the
+reading plan open on the visitor's own date (visitor_today). A shared host is often in
 another timezone, and a devotional that turns over at four in the afternoon is
 wrong for everyone, so the date is worked out from UTC plus a fixed offset
 (Kuwait, UTC+3, by default).
@@ -14,7 +15,7 @@ import calendar
 import re
 from datetime import date, datetime, timedelta
 
-from flask import current_app
+from flask import current_app, has_request_context, request
 
 MONTHS = list(calendar.month_name)[1:]
 MONTH_ABBR = list(calendar.month_abbr)[1:]
@@ -31,6 +32,22 @@ def church_now():
 
 def church_today():
     return church_now().date()
+
+
+def visitor_today():
+    """The date where the visitor is, for the pages that open day by day.
+
+    main.js keeps the visitor's clock, in minutes ahead of UTC, in a cookie.
+    Without it (a first visit, a search engine) the church's date is used.
+    """
+    raw = request.cookies.get("laif_clock", "") if has_request_context() else ""
+    try:
+        ahead = int(raw)
+    except ValueError:
+        return church_today()
+    if not -12 * 60 <= ahead <= 14 * 60:
+        return church_today()
+    return (datetime.utcnow() + timedelta(minutes=ahead)).date()
 
 
 def valid_day(month, day):

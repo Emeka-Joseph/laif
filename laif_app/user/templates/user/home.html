@@ -60,7 +60,7 @@
 </section>
 
 {% if today.devotional or today.reading %}
-<section class="section tint today-section">
+<section class="section tint today-section" data-today="{{ today.date.isoformat() }}">
   <div class="container">
     <div class="section-head">
       <div>

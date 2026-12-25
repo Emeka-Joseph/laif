@@ -1,4 +1,4 @@
-"""Turning the morning devotional notification on and off (see laif_app/push.py)."""
+"""Turning the daily devotional notification on and off (see laif_app/push.py)."""
 
 from datetime import datetime
 
@@ -21,7 +21,7 @@ def push_key():
     if not push.available():
         return _unavailable()
     return jsonify({"ok": True, "publicKey": push.public_key(),
-                    "hour": current_app.config["PUSH_HOUR"]})
+                    "when": push.push_time()})
 
 
 @user_bp.route("/push/subscribe", methods=["POST"])
@@ -59,10 +59,10 @@ def push_subscribe():
     if user:
         subscription.user_id = user.id
 
-    welcome = new or bool(data.get("welcome"))
-    if welcome:
-        # Today's devotional is on its way in the welcome, so once the morning
-        # hour has passed the regular reminder starts again tomorrow.
+    welcome = bool(data.get("welcome"))
+    if new or welcome:
+        # They are on the site now, and the welcome links to today's
+        # devotional, so the daily notification starts with the next day's.
         now = push.local_now(subscription, datetime.utcnow())
         if now.hour >= current_app.config["PUSH_HOUR"]:
             subscription.last_sent_on = now.date()

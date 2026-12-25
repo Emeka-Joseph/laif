@@ -60,6 +60,7 @@ def create_app(config_class=Config):
         from laif_app.helpers import optimization_active
 
         from laif_app.helpers import image_url
+        from laif_app.push import push_time
 
         optimizing = optimization_active()
         ceiling = MAX_IMAGE_SOURCE_BYTES if optimizing else MAX_IMAGE_BYTES
@@ -86,6 +87,7 @@ def create_app(config_class=Config):
             "image_url": image_url,
             "waiting": waiting,
             "social_links": SOCIAL_LINKS,
+            "push_time": push_time(),
         }
 
     @app.errorhandler(413)

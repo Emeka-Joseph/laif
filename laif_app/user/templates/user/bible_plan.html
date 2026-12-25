@@ -34,7 +34,7 @@
   <div class="container">
 
     <!-- ---------- Today ---------- -->
-    <div class="plan-today">
+    <div class="plan-today" data-today="{{ today.isoformat() }}">
       <div class="plan-today-main">
         <div class="eyebrow">{{ today.strftime('%A') }} · {{ today_label }} · Day {{ day_of_year }}</div>
         {% if todays_reading %}

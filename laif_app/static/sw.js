@@ -29,7 +29,9 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_PAGE)));
 });
 
-/* The morning devotional notification (laif_app/push.py sends it). */
+/* The daily devotional notification (laif_app/push.py sends it). It arrives at
+   midnight, so where the device allows it stays on the screen until it is
+   tapped or closed (message.stay) rather than fading while nobody is there. */
 self.addEventListener("push", (event) => {
   let message = {};
   try { message = event.data ? event.data.json() : {}; } catch (e) { message = { body: event.data && event.data.text() }; }
@@ -39,8 +41,35 @@ self.addEventListener("push", (event) => {
     icon: "/static/icons/icon-192.png",
     badge: "/static/icons/badge-96.png",
     tag: message.tag || "laif",
+    renotify: true,
+    requireInteraction: message.stay === true,
     data: { url: message.url || "/devotional" },
   }));
+});
+
+/* Now and then a browser replaces a device's push address by itself. Without
+   this the site would keep writing to the old one and the member would hear
+   nothing more, so the new address is sent in straight away. */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    let subscription = event.newSubscription;
+    if (!subscription) {
+      const { publicKey } = await (await fetch("/push/key")).json();
+      const padded = (publicKey + "=".repeat((4 - (publicKey.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+      subscription = await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)),
+      });
+    }
+    let timezone = "";
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* the offset is enough */ }
+    await fetch("/push/subscribe", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...subscription.toJSON(), timezone, offset: -new Date().getTimezoneOffset(), welcome: false }),
+    });
+  })());
 });
 
 /* A tap opens the devotional: in the app's window if it is open, else a new one. */

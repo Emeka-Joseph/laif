@@ -5,6 +5,20 @@
 document.addEventListener("DOMContentLoaded", () => {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---- The visitor's clock ----
+     The devotional and the reading open at midnight where the reader is, so
+     the server is told how far this device is from UTC. On the first visit
+     (or after travelling) a page showing another day is loaded once more. */
+  const clock = String(-new Date().getTimezoneOffset());
+  const clockSaved = () => (document.cookie.match(/(?:^|; )laif_clock=([^;]*)/) || [])[1] === clock;
+  if (!clockSaved()) {
+    document.cookie = `laif_clock=${clock}; path=/; max-age=31536000; SameSite=Lax`;
+    const shown = document.querySelector("[data-today]");
+    const now = new Date();
+    const here = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    if (shown && shown.dataset.today !== here && clockSaved()) window.location.reload();
+  }
+
   /* ---- Sticky nav state ---- */
   const nav = document.querySelector(".nav");
   if (nav) {

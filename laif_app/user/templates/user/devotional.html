@@ -3,7 +3,7 @@
 {% block description %}{% if entry and entry.title %}{{ entry.title }} — the LAIF Church devotional for {{ when }}.{% else %}The LAIF Church daily devotional: a word for every day of the year.{% endif %}{% endblock %}
 {% block content %}
 
-<section class="page-hero devotional-hero">
+<section class="page-hero devotional-hero"{% if is_today %} data-today="{{ today.isoformat() }}"{% endif %}>
   <div class="container">
     <div class="eyebrow">Daily devotional · Day {{ '%03d'|format(day_number) }}</div>
     <h1>{% if entry and entry.title %}{{ entry.title }}{% elif is_today %}Today's devotional{% else %}Devotional for {{ when }}{% endif %}</h1>

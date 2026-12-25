@@ -916,7 +916,7 @@ class SiteSetting(db.Model):
 
 
 class PushSubscription(db.Model):
-    """A phone, tablet or computer that asked for the 5 AM devotional reminder.
+    """A phone, tablet or computer that asked for the daily devotional notification.
 
     The endpoint is the address the device's own push service (Google, Apple,
     Mozilla, Microsoft) gave it; p256dh and auth are the keys a message is
@@ -927,11 +927,12 @@ class PushSubscription(db.Model):
     endpoint = db.Column(db.String(500), unique=True, nullable=False)
     p256dh = db.Column(db.String(200), nullable=False)
     auth = db.Column(db.String(100), nullable=False)
-    # The device's own clock, so 5 AM is 5 AM where the member is.
+    # The device's own clock, so midnight is midnight where the member is.
     timezone = db.Column(db.String(64), default="")
     utc_offset_minutes = db.Column(db.Integer, default=180)
     user_id = db.Column(db.Integer, nullable=True)
     last_sent_on = db.Column(db.Date, nullable=True)
-    failures = db.Column(db.Integer, default=0)
+    failures = db.Column(db.Integer, default=0)      # tries in a row that failed
+    retry_at = db.Column(db.DateTime, nullable=True)  # after a failed try, when to try again (UTC)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

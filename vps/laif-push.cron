@@ -1,4 +1,5 @@
-# The morning devotional notification (send_notifications.py). Copy to
+# The daily devotional notification (send_notifications.py). Optional: the
+# website sends it by itself, and this is a second pair of hands. Copy to
 # /etc/cron.d/laif-push. Every five minutes, as the site's own user; flock
 # stops a slow run overlapping the next. What it prints goes to the system
 # journal:  journalctl -t laif-push

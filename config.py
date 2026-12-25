@@ -273,6 +273,8 @@ class Config:
     SQLALCHEMY_DATABASE_URI = (
         f"mysql+pymysql://{_DB_USER}:{_DB_PASSWORD}@{_DB_HOST}:{_DB_PORT}/{_DB_NAME}?charset=utf8mb4"
     )
+    # A connection the database closed overnight is replaced before it is used.
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = UPLOAD_DIR
     # The whole request, which for the gallery is a batch of photographs.
@@ -300,10 +302,10 @@ class Config:
     # Hours ahead of UTC the church's clock runs.
     UTC_OFFSET_HOURS = float(_setting("LAIF_UTC_OFFSET_HOURS", DEFAULT_UTC_OFFSET_HOURS))
 
-    # The morning devotional notification: the hour it goes out on each
-    # device's own clock, where its signing keys are kept (made on first use,
+    # The daily devotional notification: the hour it goes out on each
+    # device's own clock (0 is midnight, as the new day opens), where its signing keys are kept (made on first use,
     # never committed), and the contact push services are given for the site.
-    PUSH_HOUR = int(_setting("LAIF_PUSH_HOUR", "5"))
+    PUSH_HOUR = int(_setting("LAIF_PUSH_HOUR", "0"))
     PUSH_KEYS_FILE = _setting("LAIF_PUSH_KEYS_FILE", os.path.join(BASE_DIR, "push_keys.json"))
     PUSH_CONTACT = _setting("LAIF_PUSH_CONTACT", "mailto:laifoffice2020@gmail.com")
 

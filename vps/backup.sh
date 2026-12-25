@@ -17,8 +17,8 @@ mysqldump --single-transaction --routines laifdb | gzip > "$DEST/laifdb-$STAMP.s
 tar -czf "$DEST/uploads-$STAMP.tar.gz" -C /srv/laif/laif_app/static uploads
 
 # The settings file(s) and the notification keys, so the server can be
-# rebuilt exactly (lose the keys and every phone must turn the morning
-# reminder on again). Readable by root only: they hold the passwords.
+# rebuilt exactly (lose the keys and every phone must turn the daily
+# notification on again). Readable by root only: they hold the passwords.
 for name in local_settings.py .env push_keys.json; do
     if [ -f "/srv/laif/$name" ]; then
         install -m 600 "/srv/laif/$name" "$DEST/settings-$STAMP-$name"

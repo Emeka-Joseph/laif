@@ -29,12 +29,16 @@ def post_fork(server, worker):
     The app was built (and the database touched) before the workers were
     forked; connections inherited from that moment must not be shared
     between processes, so each worker starts with an empty pool.
+
+    Each also keeps the time for the daily devotional notification.
     """
     from app import application
+    from laif_app import push
     from laif_app.extensions import db
 
     with application.app_context():
         db.engine.dispose(close=False)
+    push.start_clock(application)
 
 
 # Logs go to the systemd journal: journalctl -u laif

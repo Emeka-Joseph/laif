@@ -1,7 +1,7 @@
 """The pages people come back to daily: the devotional and the Bible plan.
 
-Both are keyed by month and day (see laif_app/daily.py), and both take "today"
-from the church's clock rather than the server's.
+Both are keyed by month and day (see laif_app/daily.py), and both open a new
+day at midnight where the reader is, with the church's date as the fallback.
 """
 
 import re
@@ -63,7 +63,7 @@ def active_plan():
 
 @user_bp.route("/devotional")
 def devotional():
-    today = daily.church_today()
+    today = daily.visitor_today()
     return _show_devotional(today.month, today.day)
 
 
@@ -73,7 +73,7 @@ def devotional_day(month, day):
         return redirect(url_for("user.devotional"))
     # Each day opens on its day. Earlier ones stay available to catch up on;
     # an administrator can look ahead to check what has been uploaded.
-    if daily.is_future(month, day) and not _is_admin():
+    if daily.is_future(month, day, daily.visitor_today()) and not _is_admin():
         flash(f"The devotional for {daily.label(month, day)} opens on the day. "
               "Here is today's.", "info")
         return redirect(url_for("user.devotional"))
@@ -81,7 +81,7 @@ def devotional_day(month, day):
 
 
 def _show_devotional(month, day):
-    today = daily.church_today()
+    today = daily.visitor_today()
     admin = _is_admin()
     is_today = (month, day) == (today.month, today.day)
 
@@ -130,6 +130,7 @@ def _show_devotional(month, day):
         year=today.year,
         day_number=daily.day_number(month, day),
         is_today=is_today,
+        today=today,
         is_future=daily.is_future(month, day, today),
         previous=previous,
         following=following,
@@ -152,7 +153,7 @@ def _last_day(month):
 
 @user_bp.route("/bible-plan")
 def bible_plan():
-    today = daily.church_today()
+    today = daily.visitor_today()
     plan = active_plan()
     month = request.args.get("month", type=int)
     if not month or not 1 <= month <= 12:
@@ -194,7 +195,7 @@ def bible_plan():
 
 @user_bp.route("/bible-plan/read")
 def read_today():
-    today = daily.church_today()
+    today = daily.visitor_today()
     return redirect(url_for("user.read_passage", month=today.month, day=today.day))
 
 
@@ -210,7 +211,7 @@ def read_passage(month, day):
         flash(f"No reading is set for {daily.label(month, day)}.", "info")
         return redirect(url_for("user.bible_plan", month=month))
 
-    today = daily.church_today()
+    today = daily.visitor_today()
     # Step to the neighbouring days that have a reading, skipping any gaps.
     neighbours = {}
     for name, by in (("previous", -1), ("following", 1)):
@@ -413,7 +414,7 @@ def tick_plan():
 
 def today_summary():
     """What the home page shows under "Today": devotional and reading."""
-    today = daily.church_today()
+    today = daily.visitor_today()
     return {
         "date": today,
         "label": daily.label(today.month, today.day),
