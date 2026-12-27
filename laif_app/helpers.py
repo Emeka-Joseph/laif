@@ -9,13 +9,13 @@ from flask import current_app, flash, redirect, request, session, url_for
 
 from config import (
     BANK_ACCOUNT_FIELDS,
-    GIVING_CURRENCIES,
     GIVING_PLACES,
     IMAGE_EXTENSIONS,
     LINK_SCHEMES,
     MAX_IMAGE_BYTES,
     MAX_IMAGE_SOURCE_BYTES,
     MAX_RESOURCE_BYTES,
+    MAX_TESTIMONY_CHARS,
     MAX_VIDEO_BYTES,
     MEDIA_EXTENSIONS,
     RESOURCE_AUDIO,
@@ -26,7 +26,7 @@ from config import (
     VIDEO_EXTENSIONS,
 )
 from laif_app.extensions import db
-from laif_app.models import BankAccount, User
+from laif_app.models import BankAccount, Currency, User
 
 
 def current_user():
@@ -281,12 +281,11 @@ def human_size(byte_count):
     return f"{byte_count} bytes"
 
 
-def currency_info(code):
-    """(name, symbol) for a currency code, falling back to the code itself."""
-    for known, name, symbol in GIVING_CURRENCIES:
-        if known == code:
-            return name, symbol
-    return code, code
+def currencies():
+    """The currencies the office has ticked, in its order: what givers choose
+    from everywhere on the site."""
+    return (Currency.query.filter_by(is_active=True)
+            .order_by(Currency.position, Currency.id).all())
 
 
 # Account fields that get a copy button in the donate dialog.
@@ -294,14 +293,14 @@ _COPYABLE = {"account_name", "account_number", "iban", "swift", "sort_code"}
 
 
 def giving_options(place="for_projects"):
-    """Active bank accounts grouped by currency, for one place on the site.
+    """The currencies givers can choose from, with the accounts for each, for
+    one place on the site.
 
     `place` is an attribute from GIVING_PLACES; only accounts the office
-    ticked for it are offered there.
-
-    Currencies come out in the order GIVING_CURRENCIES lists them, and only
-    those with at least one account appear, so a giver is never offered a
-    currency that leads to nothing.
+    ticked for it are offered there. Every ticked currency is listed, in the
+    office's order. One with no account yet has an empty `accounts`, and the
+    page points the giver to the church office instead. With no account in any
+    of them there is nothing to offer, and the list is empty.
     """
     assert place in dict(GIVING_PLACES)
     accounts = (
@@ -310,7 +309,6 @@ def giving_options(place="for_projects"):
         .order_by(BankAccount.position, BankAccount.id)
         .all()
     )
-    order = [code for code, _name, _symbol in GIVING_CURRENCIES]
     groups = {}
     for account in accounts:
         # (label, value, whether a giver would want to copy it)
@@ -321,12 +319,18 @@ def giving_options(place="for_projects"):
         groups.setdefault(account.currency, []).append(
             {"label": account.label, "fields": fields, "note": account.note}
         )
-    codes = sorted(groups, key=lambda c: (order.index(c) if c in order else len(order), c))
-    options = []
-    for code in codes:
-        name, symbol = currency_info(code)
-        options.append({"code": code, "name": name, "symbol": symbol, "accounts": groups[code]})
-    return options
+    options = [{"code": currency.code, "name": currency.name, "symbol": currency.symbol or currency.code,
+                "accounts": groups.get(currency.code, [])} for currency in currencies()]
+    return options if any(option["accounts"] for option in options) else []
+
+
+def chosen_option(options, code):
+    """The option for a currency; if it is no longer offered, the first that
+    has an account to give into."""
+    for option in options:
+        if option["code"] == code:
+            return option
+    return next((option for option in options if option["accounts"]), None)
 
 
 def read_money(raw):
@@ -360,6 +364,21 @@ def whatsapp_number(phone):
     if raw.startswith("+") or raw.startswith("00") or len(digits) >= 10:
         return digits if len(digits) >= 8 else ""
     return ""
+
+
+def read_testimony(form):
+    """The submitted words. Returns (title, body, error)."""
+    title = " ".join(form.get("title", "").split())
+    # Browsers send line breaks as two characters but count them as one.
+    body = form.get("body", "").replace("\r\n", "\n").strip()
+    error = None
+    if not title or not body:
+        error = "Please give your testimony a title and tell us what God has done."
+    elif len(title) > 160:
+        error = "Please shorten the title to 160 characters."
+    elif len(body) > MAX_TESTIMONY_CHARS:
+        error = f"Please shorten your testimony to {MAX_TESTIMONY_CHARS:,} characters."
+    return title, body, error
 
 
 def notify_office(subject, body):

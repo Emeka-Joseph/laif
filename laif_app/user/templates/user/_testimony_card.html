@@ -7,9 +7,9 @@
   {% if long %}<a class="text-link" href="{{ url_for('user.testimonies') }}#testimony-{{ testimony.id }}">Read the full testimony</a>{% endif %}
   <div class="side-member">
     <span class="member-avatar small">
-      {% if testimony.user.photo %}<img src="{{ url_for('static', filename='uploads/' ~ testimony.user.photo) }}" alt="" loading="lazy">
-      {% else %}<span>{{ testimony.user.initials }}</span>{% endif %}
+      {% if testimony.author_photo %}<img src="{{ url_for('static', filename='uploads/' ~ testimony.author_photo) }}" alt="" loading="lazy">
+      {% else %}<span>{{ testimony.author_initials }}</span>{% endif %}
     </span>
-    <div><strong>{{ testimony.user.name }}</strong><em>{{ testimony.published_at.strftime('%d %b %Y') }}</em></div>
+    <div><strong>{{ testimony.author_name }}</strong><em>{{ testimony.published_at.strftime('%d %b %Y') }}</em></div>
   </div>
 </article>

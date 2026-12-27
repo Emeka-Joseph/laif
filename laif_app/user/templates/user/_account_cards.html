@@ -1,6 +1,7 @@
 {# The bank accounts under one currency. Expects `option`, one entry of
    helpers.giving_options(). Shared by the donate dialog, Offering & Tithe
-   and Partnership. #}
+   and Partnership. A currency the office has ticked but has no account for
+   yet sends the giver to the church office. #}
 {% for account in option.accounts %}
   <div class="donate-account">
     {% if account.label %}<div class="eyebrow">{{ account.label }}</div>{% endif %}
@@ -19,4 +20,11 @@
     </dl>
     {% if account.note %}<p class="donate-note">{{ account.note }}</p>{% endif %}
   </div>
+{% else %}
+  <div class="notice inline">
+    To give in {{ option.name }} ({{ option.code }}), please message the church office on
+    <a href="tel:+96566332846">+965 6633 2846</a> and they will tell you where to send it.
+  </div>
+  <a class="btn whatsapp ask-office" target="_blank" rel="noopener"
+     href="https://wa.me/96566332846?text={{ ('Hello, I would like to give to LAIF Church in ' ~ option.name ~ ' (' ~ option.code ~ '). Where can I send it?')|urlencode }}">Ask on WhatsApp</a>
 {% endfor %}

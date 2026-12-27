@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Testimony from {{ member.name }} · LAIF Admin{% endblock %}
+{% block title %}Testimony from {{ testimony.author_name }} · LAIF Admin{% endblock %}
 {% block content %}
 
 <section class="page-hero admin-hero">
@@ -14,48 +14,57 @@
 <section class="section admin-section">
   <div class="container admin-detail">
     <div class="panel">
-      <div class="panel-head"><h2>In {{ member.name.split()[0] }}'s words</h2></div>
+      <div class="panel-head"><h2>Read, correct, publish</h2></div>
       <div class="panel-body">
-        <div class="message-body">{{ testimony.body }}</div>
-        <div class="save-bar">
-          {% if testimony.status != 'published' %}
-            <form method="post" action="{{ url_for('admin.review_testimony', testimony_id=testimony.id) }}">
-              <input type="hidden" name="revision" value="{{ testimony.revision }}">
-              <button class="btn" name="decision" value="published">Approve and publish</button>
-            </form>
-          {% endif %}
-          {% if testimony.status != 'declined' %}
-            <form method="post" action="{{ url_for('admin.review_testimony', testimony_id=testimony.id) }}">
-              <button class="btn outline" name="decision" value="declined">{{ 'Take off the website' if testimony.status == 'published' else 'Do not publish' }}</button>
-            </form>
-          {% endif %}
-        </div>
+        {# "Save corrections" comes first so that pressing Enter in a box
+           saves, and never publishes. #}
+        <form class="testimony-edit" method="post" action="{{ url_for('admin.review_testimony', testimony_id=testimony.id) }}">
+          <input type="hidden" name="revision" value="{{ testimony.revision }}">
+          <label>Title<input name="title" maxlength="160" required value="{{ draft.title }}"></label>
+          <label>Testimony<textarea class="tall" name="body" maxlength="{{ max_testimony }}" required>{{ draft.body }}</textarea></label>
+          {% if not member %}<label>Name shown with it<input name="name" maxlength="120" required value="{{ draft.name }}"></label>{% endif %}
+          <div class="save-bar">
+            <button class="btn outline" name="decision" value="saved">Save corrections</button>
+            {% if testimony.status != 'published' %}<button class="btn" name="decision" value="published">Publish testimony</button>{% endif %}
+            {% if testimony.status != 'declined' %}<button class="btn danger" name="decision" value="declined" formnovalidate>{{ 'Take off the website' if testimony.status == 'published' else 'Do not publish' }}</button>{% endif %}
+          </div>
+          <p class="dash-hint" style="margin-top:14px">{{ 'Saved corrections show on the website straight away.' if testimony.status == 'published' else 'Publishing also saves any corrections you have made above.' }}</p>
+        </form>
+        {% if testimony.original %}
+          <details class="as-sent">
+            <summary>See it as {{ testimony.author_name.split()[0] }} sent it</summary>
+            <div class="message-body">{{ testimony.original }}</div>
+          </details>
+        {% endif %}
       </div>
     </div>
 
     <aside class="admin-detail-side">
       <div class="side-card">
-        <h3>{{ member.name }}</h3>
+        <h3>{{ testimony.author_name }}</h3>
         <div class="profile-contact stacked">
-          <span><a href="{{ url_for('admin.member_detail', user_id=member.id) }}">Open their account</a></span>
-          {% if member.phone %}<span><a href="tel:{{ member.phone }}">{{ member.phone }}</a></span>{% endif %}
-          <span><a href="mailto:{{ member.email }}?subject={{ ('Your testimony: ' ~ testimony.title)|urlencode }}">{{ member.email }}</a></span>
+          {% if member %}<span><a href="{{ url_for('admin.member_detail', user_id=member.id) }}">Open their account</a></span>
+          {% else %}<span>Visitor, without an account</span>{% endif %}
+          {% if testimony.author_phone %}<span><a href="tel:{{ testimony.author_phone }}">{{ testimony.author_phone }}</a></span>{% endif %}
+          {% if testimony.author_email %}<span><a href="mailto:{{ testimony.author_email }}?subject={{ ('Your testimony: ' ~ testimony.title)|urlencode }}">{{ testimony.author_email }}</a></span>{% endif %}
         </div>
         {% if whatsapp %}<a class="btn small whatsapp" style="margin-top:16px" href="{{ whatsapp }}" target="_blank" rel="noopener">Message on WhatsApp</a>{% endif %}
       </div>
 
-      <div class="side-card">
-        <h3>Something to change?</h3>
-        <p class="dash-hint">{{ member.name.split()[0] }} sees this note on their dashboard, edits the testimony and sends it back to you. It stays off the website until you approve it.</p>
-        <form method="post" action="{{ url_for('admin.review_testimony', testimony_id=testimony.id) }}">
-          <label>What should change?<textarea name="note" maxlength="500" required style="min-height:100px">{{ testimony.note or '' }}</textarea></label>
-          <button class="btn outline small" name="decision" value="changes" style="margin-top:14px">Ask for changes</button>
-        </form>
-      </div>
+      {% if member %}
+        <div class="side-card">
+          <h3>Rather they changed it?</h3>
+          <p class="dash-hint">{{ member.name.split()[0] }} sees this note on their dashboard, edits the testimony and sends it back to you. It stays off the website until you publish it.</p>
+          <form method="post" action="{{ url_for('admin.review_testimony', testimony_id=testimony.id) }}">
+            <label>What should change?<textarea name="note" maxlength="500" required style="min-height:100px">{{ testimony.note or '' }}</textarea></label>
+            <button class="btn outline small" name="decision" value="changes" style="margin-top:14px">Ask for changes</button>
+          </form>
+        </div>
+      {% endif %}
 
       <div class="side-card danger-card">
         <h3>Delete this testimony</h3>
-        <p class="dash-hint">Removes it for good, from the member's dashboard too.</p>
+        <p class="dash-hint">Removes it for good{{ ", from the member's dashboard too" if member }}.</p>
         <form method="post" action="{{ url_for('admin.remove_testimony', testimony_id=testimony.id) }}" onsubmit="return confirm('Delete this testimony for good?')">
           <button class="btn danger" type="submit">Delete testimony</button>
         </form>

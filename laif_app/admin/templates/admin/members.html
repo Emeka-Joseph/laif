@@ -22,6 +22,42 @@
 <section class="section admin-section">
   <div class="container">
 
+    <div class="panel" id="pinned">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">Skills &amp; Talents page</div>
+          <h2>Shown first</h2>
+        </div>
+        <a class="btn outline small" href="{{ url_for('user.skills') }}">View the page</a>
+      </div>
+      {% if pinned %}
+        <ol class="pin-list">
+          {% for member in pinned %}
+            <li>
+              <span class="pin-number">{{ loop.index }}</span>
+              <span class="member-avatar small">
+                {% if member.photo %}<img src="{{ url_for('static', filename='uploads/' ~ member.photo) }}" alt="">{% else %}<span>{{ member.initials }}</span>{% endif %}
+              </span>
+              <span class="person-body">
+                <strong><a href="{{ url_for('admin.member_detail', user_id=member.id) }}">{{ member.name }}</a></strong>
+                {% if not member.active %}<em>Deactivated, so not shown at the moment</em>{% elif member.skill_list %}<em>{{ member.skill_list|join(', ') }}</em>{% endif %}
+              </span>
+              <span class="row-actions">
+                <button class="btn outline small" type="submit" form="pin-form" formaction="{{ url_for('admin.move_pin', user_id=member.id, way='up', **export_args) }}" aria-label="Move {{ member.name }} up" {% if loop.first %}disabled{% endif %}>↑</button>
+                <button class="btn outline small" type="submit" form="pin-form" formaction="{{ url_for('admin.move_pin', user_id=member.id, way='down', **export_args) }}" aria-label="Move {{ member.name }} down" {% if loop.last %}disabled{% endif %}>↓</button>
+                <button class="btn outline small" type="submit" form="pin-form" formaction="{{ url_for('admin.pin_member', user_id=member.id, **export_args) }}">Unpin</button>
+              </span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+      <p class="panel-foot">
+        {% if pinned %}These members come first, in this order. Everyone else follows alphabetically.
+        {% else %}Nobody is pinned, so everyone is in alphabetical order. Press <strong>Pin</strong> beside a member below: the first you pin is shown first, the next second, and so on.{% endif %}
+      </p>
+    </div>
+    <form id="pin-form" method="post"></form>
+
     <div class="panel">
       <div class="panel-head">
         <div>
@@ -111,6 +147,11 @@
                 <td class="right">
                   <div class="row-actions">
                     <a class="btn outline small" href="{{ url_for('admin.member_detail', user_id=member.id) }}">View</a>
+                    {% if member.role != 'admin' %}
+                      <button class="btn outline small{{ ' pinned' if member.pin_position }}" type="submit" form="pin-form"
+                              formaction="{{ url_for('admin.pin_member', user_id=member.id, **export_args) }}"
+                              title="{{ 'Pinned at number ' ~ member.pin_position ~ ' on Skills & Talents' if member.pin_position else 'Show first on Skills & Talents' }}">{{ 'Unpin' if member.pin_position else 'Pin' }}</button>
+                    {% endif %}
                     {% if member.role == 'admin' or member.id == current_user.id %}
                       <button class="btn small danger" type="button" disabled
                               title="Administrator accounts cannot be deleted here.">Delete</button>

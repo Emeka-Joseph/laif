@@ -110,6 +110,20 @@
         {% endif %}
       </div>
 
+      {% if member.role != 'admin' %}
+      <div class="side-card">
+        <div class="eyebrow">Skills &amp; Talents page</div>
+        <h3>{{ 'Pinned at number ' ~ member.pin_position if member.pin_position else 'Show this member first' }}</h3>
+        <p class="dash-hint">
+          {% if member.pin_position %}Change the order on the <a href="{{ url_for('admin.members') }}#pinned">members page</a>.
+          {% else %}Pinned members come before everyone else, in the order you pin them.{% endif %}
+        </p>
+        <form method="post" action="{{ url_for('admin.pin_member', user_id=member.id, **{'from': 'member'}) }}">
+          <button class="btn outline small" type="submit" style="margin-top:14px">{{ 'Unpin' if member.pin_position else 'Pin to the top' }}</button>
+        </form>
+      </div>
+      {% endif %}
+
       {% if member.role != 'admin' and cells %}
       <div class="side-card">
         <div class="eyebrow">Cell group</div>

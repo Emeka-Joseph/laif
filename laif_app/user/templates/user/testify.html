@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Share your testimony · LAIF Community{% endblock %}
+{% block description %}Tell the LAIF Church family what the Lord has done for you.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Testimonies</div>
+    <h1>Share your testimony.</h1>
+    <p>What has the Lord done for you? You do not need to be a member to tell it.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow-page">
+    <form class="dash-card" method="post" action="{{ url_for('user.send_testimony') }}">
+      <label>Title<input name="title" maxlength="160" required value="{{ form.title or '' }}" placeholder="e.g. God healed my son"></label>
+      <label>Your testimony<textarea class="tall" name="body" maxlength="{{ max_testimony }}" required placeholder="What was the situation, and what did God do?">{{ form.body or '' }}</textarea></label>
+      <label>Your name<input name="name" maxlength="120" required value="{{ form.name or '' }}" autocomplete="name"></label>
+      <div class="field-grid">
+        <label>Phone / WhatsApp<input name="phone" type="tel" maxlength="60" value="{{ form.phone or '' }}" autocomplete="tel" placeholder="+965 0000 0000"></label>
+        <label>Email<input name="email" type="email" maxlength="160" value="{{ form.email or '' }}" autocomplete="email" placeholder="you@example.com"></label>
+      </div>
+      <p class="dash-hint" style="margin-top:10px">Give a phone number or an email address, whichever you prefer. Only the church office sees it.</p>
+      <label class="not-for-people" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="btn" type="submit">Send for approval</button>
+      <p class="dash-hint" style="margin-top:14px">The church office reads each testimony first and may correct the wording. Once approved, it appears on the website with your name.</p>
+      <p class="dash-hint">Already a member? <a class="text-link" href="{{ url_for('user.login', next=url_for('user.testify')) }}">Sign in to testify</a> and your profile picture appears beside it.</p>
+    </form>
+  </div>
+</section>
+
+{% endblock %}

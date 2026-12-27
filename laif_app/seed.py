@@ -1,12 +1,19 @@
 from flask import current_app
 from sqlalchemy import LargeBinary, Text, inspect, text
 
-from config import DEFAULT_ADMIN_PASSWORD, GIVING_FIELDS, RESOURCE_CATEGORIES
+from config import (
+    DEFAULT_ADMIN_PASSWORD,
+    DEFAULT_CURRENCIES,
+    GIVING_FIELDS,
+    MORE_CURRENCIES,
+    RESOURCE_CATEGORIES,
+)
 from laif_app.extensions import db
 from laif_app.models import (
     BankAccount,
     Branch,
     BranchService,
+    Currency,
     GivingPurpose,
     PartnershipPlan,
     Pastor,
@@ -112,6 +119,20 @@ def sync_columns():
             if fill is not None:
                 db.session.execute(text(f"UPDATE {table.name} SET {column.name} = :value"), {"value": fill})
             db.session.commit()
+
+
+def open_testimonies():
+    """Let a testimony stand without a member account behind it.
+
+    The table was first made for members only, with user_id required. Visitors
+    testify too now, so the requirement is lifted where it still stands.
+    """
+    if db.engine.dialect.name not in ("mysql", "mariadb"):
+        return
+    column = next(c for c in inspect(db.engine).get_columns("testimony") if c["name"] == "user_id")
+    if not column["nullable"]:
+        db.session.execute(text("ALTER TABLE testimony MODIFY user_id INTEGER NULL"))
+        db.session.commit()
 
 
 def backfill_works():
@@ -285,6 +306,26 @@ def seed_giving():
     db.session.commit()
 
 
+def seed_currencies():
+    """The first list of currencies; the office runs it from then on.
+
+    A currency that already has an account givers can see starts ticked, so
+    nothing they could use before disappears.
+    """
+    if not _once("currencies"):
+        return
+    known = {code: (name, symbol) for code, name, symbol in DEFAULT_CURRENCIES + MORE_CURRENCIES}
+    ticked = [code for code, _name, _symbol in DEFAULT_CURRENCIES]
+    for account in BankAccount.query.order_by(BankAccount.position, BankAccount.id):
+        if account.is_active is not False and account.currency not in ticked:
+            ticked.append(account.currency)
+    for code in ticked + [code for code in known if code not in ticked]:
+        name, symbol = known.get(code, (code, code))
+        db.session.add(Currency(code=code, name=name, symbol=symbol, is_active=code in ticked,
+                                position=ticked.index(code) + 1 if code in ticked else 0))
+    db.session.commit()
+
+
 def backfill_project_photos():
     """Give each project's single cover picture a place in its new gallery."""
     changed = False
@@ -299,6 +340,7 @@ def backfill_project_photos():
 def seed():
     db.create_all()
     sync_columns()
+    open_testimonies()
     backfill_works()
     activate_existing_accounts()
     carry_over_giving_details()
@@ -307,6 +349,7 @@ def seed():
     seed_pastors()
     seed_branches()
     seed_giving()
+    seed_currencies()
     backfill_project_photos()
     if not User.query.filter_by(role="admin").first():
         admin_user = User(

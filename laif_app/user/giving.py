@@ -13,10 +13,16 @@ from decimal import Decimal
 
 from flask import flash, redirect, render_template, request, session, url_for
 
-from config import GIVING_CURRENCIES
 from laif_app.countries import COUNTRIES
 from laif_app.extensions import db
-from laif_app.helpers import current_user, giving_options, notify_office, read_money
+from laif_app.helpers import (
+    chosen_option,
+    currencies,
+    current_user,
+    giving_options,
+    notify_office,
+    read_money,
+)
 from laif_app.models import GivingPurpose, Offering, Partner, PartnershipPlan, SiteSetting
 from laif_app.user import user_bp
 from laif_app.user.routes import _EMAIL
@@ -109,7 +115,7 @@ def offering_accounts():
         return redirect(url_for("user.offering"))
     giving = giving_options("for_offerings")
     wanted = request.args.get("currency") or gift.currency
-    chosen = next((o for o in giving if o["code"] == wanted), giving[0] if giving else None)
+    chosen = chosen_option(giving, wanted)
     return render_template("user/offering_accounts.html", gift=gift, giving=giving, chosen=chosen)
 
 
@@ -130,7 +136,7 @@ def _partnership_page(form=None):
     return render_template(
         "user/partnership.html",
         plans=_plans(),
-        currencies=GIVING_CURRENCIES,
+        currencies=currencies(),
         countries=COUNTRIES,
         intro=SiteSetting.get("partnership_intro", DEFAULT_PARTNERSHIP_INTRO),
         mine=mine,
@@ -168,7 +174,7 @@ def join_partnership():
         pass
     elif not amount:
         error = "Please enter the amount you would like to give."
-    elif currency not in [code for code, _name, _symbol in GIVING_CURRENCIES]:
+    elif currency not in [option.code for option in currencies()]:
         error = "Please choose a currency."
     elif not name:
         error = "Please enter your full name."
@@ -303,7 +309,7 @@ def partner_details():
         return redirect(url_for("user.find_partnership"))
     giving = giving_options("for_partners")
     wanted = request.args.get("currency") or partners[0].currency
-    chosen = next((o for o in giving if o["code"] == wanted), giving[0] if giving else None)
+    chosen = chosen_option(giving, wanted)
     return render_template(
         "user/partner_details.html", partners=partners, giving=giving, chosen=chosen,
         several_names=len({p.name.lower() for p in partners}) > 1,
@@ -319,7 +325,7 @@ def partner_welcome():
         return redirect(url_for("user.partnership"))
     giving = giving_options("for_partners")
     wanted = request.args.get("currency") or partner.currency
-    chosen = next((o for o in giving if o["code"] == wanted), giving[0] if giving else None)
+    chosen = chosen_option(giving, wanted)
     return render_template(
         "user/partner_welcome.html", partner=partner, giving=giving, chosen=chosen,
         group=SiteSetting.get("partnership_whatsapp"),

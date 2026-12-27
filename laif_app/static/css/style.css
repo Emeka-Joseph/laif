@@ -3515,6 +3515,12 @@ body.listen-open { padding-bottom: 104px; }
 .testimony-list h3 { margin: 0; font-size: 1.14rem; font-weight: 600; color: var(--navy); overflow-wrap: anywhere; }
 .testimony-list summary { display: inline-block; padding: 6px 0; color: var(--crimson); font-size: .9rem; font-weight: 600; cursor: pointer; }
 .testimony-list details form + form { margin-top: -8px; }
+textarea.tall { min-height: 260px; }
+.testimony-edit textarea.tall { min-height: 340px; line-height: 1.7; }
+.testimony-edit > label:first-of-type { margin-top: 0; }
+.as-sent { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.as-sent summary { color: var(--crimson); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.as-sent .message-body { margin-top: 14px; font-size: .98rem; color: var(--muted); }
 
 .pill.published { background: rgba(76, 122, 46, .13); color: var(--green); }
 .pill.pending, .pill.new { background: rgba(194, 152, 74, .2); color: #7a5c1c; }
@@ -3544,4 +3550,77 @@ body.listen-open { padding-bottom: 104px; }
   .page-tabs a { padding: 12px 18px; }
   .entry-fields, #plans .entry-fields { grid-template-columns: 1fr 1fr; }
   .entry-fields .wide { grid-column: 1 / -1; }
+}
+
+/* ============================================================
+   Finding a talent, pinned members, currencies, sharing pictures
+   ============================================================ */
+
+.talent-search { margin: 0 0 22px; }
+.talent-search label { margin: 0 0 8px; font-weight: 600; color: var(--navy); }
+.talent-search-row { display: flex; gap: 10px; }
+.talent-search input { flex: 1; min-width: 0; margin: 0; padding: 16px 20px; font-size: 1.05rem; background: #fff; }
+.talent-search .btn { margin: 0; }
+.talent-search.live .btn { display: none; }
+.skill-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.skill-buttons a {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-size: .88rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.skill-buttons a:hover { border-color: var(--crimson); }
+.skill-buttons a.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.skill-buttons a span { opacity: .65; margin-left: 3px; }
+.talent-count { margin: 0 0 20px; color: var(--muted); font-size: .95rem; }
+#talent-results { transition: opacity .15s var(--ease); }
+#talent-results[aria-busy="true"] { opacity: .55; }
+#talent-results .cards > .notice { grid-column: 1 / -1; }
+.member-card .eyebrow, .member-card h3 { overflow-wrap: anywhere; }
+
+.pin-list { list-style: none; margin: 0; padding: 0; }
+.pin-list li { display: flex; align-items: center; gap: 14px; padding: 14px 30px; border-top: 1px solid var(--line); }
+.pin-list li:first-child { border-top: 0; }
+.pin-list .person-body { flex: 1; min-width: 0; }
+.pin-number { flex: none; min-width: 22px; font-family: var(--display); font-size: 1.2rem; font-weight: 600; color: var(--crimson); }
+.pin-list .btn[disabled] { opacity: .35; cursor: default; }
+.btn.outline.pinned { border-color: var(--crimson); color: var(--crimson); }
+
+.currency-table input { margin: 0; padding: 10px 12px; }
+.currency-table input[type="checkbox"] { width: 20px; height: 20px; padding: 0; accent-color: var(--crimson); }
+.currency-table input[name^="symbol_"] { width: 92px; }
+.currency-table input[name^="position_"] { width: 78px; }
+.currency-name { display: flex; align-items: center; gap: 10px; min-width: 250px; }
+.currency-picks { margin-top: 0; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.currency-pick { display: flex; flex-direction: column; gap: 4px; }
+.currency-pick .choice { flex: 1; }
+.currency-pick .link-button { align-self: flex-start; }
+.currency-new { display: grid; grid-template-columns: 110px minmax(0, 1fr) 170px; gap: 12px; }
+.currency-table td:last-child { min-width: 240px; }
+.choice-box .currency-symbol { flex: none; }
+.btn.ask-office { margin: 14px 0 18px; }
+.notice a[href^="tel:"] { white-space: nowrap; }
+
+.share-row .btn[hidden], .share-box img[hidden] { display: none; }
+.share-note { margin-top: 14px; }
+.share-box { width: min(620px, calc(100vw - 32px)); }
+.share-box-body { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 26px; align-items: start; }
+.share-box-body img { width: 100%; border-radius: var(--r-md); border: 1px solid var(--line); }
+.share-box-body p { margin-top: 0; }
+.share-box-body ol { margin: 0; padding-left: 1.2em; }
+.share-box-body li { margin-bottom: 12px; }
+.share-box-body li .btn { margin: 0; gap: .3em; }
+
+@media (max-width: 720px) {
+  .pin-list li { flex-wrap: wrap; padding: 14px 18px; }
+  .pin-list .row-actions { width: 100%; justify-content: flex-start; padding-left: 36px; }
+  .currency-new { grid-template-columns: 1fr 1fr; }
+  .currency-new label:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .currency-picks { grid-template-columns: 1fr; }
+  .share-box-body { grid-template-columns: 1fr; }
+  .share-box-body img { max-width: 170px; }
 }

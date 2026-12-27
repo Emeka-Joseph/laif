@@ -39,7 +39,15 @@
         </select>
       </label>
 
-      <label>Currency<input name="currency" value="{{ value('currency', 'KWD') }}" maxlength="10"></label>
+      {% set codes = currencies|map(attribute='code')|list %}
+      {% set counted_in = value('currency', codes[0] if codes else 'KWD')|trim %}
+      <label>Currency
+        <select name="currency">
+          {# A project may be counted in a currency since unticked; keep it. #}
+          {% if counted_in and counted_in not in codes %}<option value="{{ counted_in }}" selected>{{ counted_in }}</option>{% endif %}
+          {% for option in currencies %}<option value="{{ option.code }}" {% if option.code == counted_in %}selected{% endif %}>{{ option.name }} ({{ option.code }})</option>{% endfor %}
+        </select>
+      </label>
 
       <label>Target amount
         <input name="target" inputmode="decimal"

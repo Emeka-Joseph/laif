@@ -11,14 +11,19 @@
 <div class="form-wrap wide">
   <div class="eyebrow">Admin dashboard</div>
   <h2>{{ "Edit bank account" if account else "Add a bank account" }}</h2>
-  <p class="intro">Givers see these details after choosing this currency. Leave a field blank to hide it.</p>
+  <p class="intro">Givers see these details after choosing this currency. Leave a field blank to hide it. The currencies themselves are chosen under <a class="text-link" href="{{ url_for('admin.currencies') }}">Currencies</a>.</p>
 
   <form method="post">
     <div class="field-grid">
       <label>Currency
+        {% set wanted = value('currency', request.args.get('currency') or 'KWD')|trim %}
         <select name="currency" required>
-          {% for code, name, symbol in currencies %}
-            <option value="{{ code }}" {% if value('currency', 'KWD') == code %}selected{% endif %}>{{ symbol }} · {{ name }} ({{ code }})</option>
+          {% for shown, group in currencies|groupby('is_active')|reverse %}
+            <optgroup label="{{ 'Shown to givers' if shown else 'Not ticked under Currencies' }}">
+              {% for option in group %}
+                <option value="{{ option.code }}" {% if wanted == option.code %}selected{% endif %}>{{ option.name }} ({{ option.code }})</option>
+              {% endfor %}
+            </optgroup>
           {% endfor %}
         </select>
       </label>

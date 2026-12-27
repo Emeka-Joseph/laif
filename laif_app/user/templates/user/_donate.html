@@ -27,13 +27,13 @@
     <div class="donate-step" data-donate-step="{{ option.code }}" hidden>
       <button type="button" class="donate-back" data-donate-back>← Choose another currency</button>
       <h3><span class="currency-symbol small" aria-hidden="true">{{ option.symbol }}</span> {{ option.name }} ({{ option.code }})</h3>
-      <p class="donate-lead">
+      {% if option.accounts %}<p class="donate-lead">
         {% if reference %}
           Please use <strong>{{ reference }}</strong> as the transfer reference, and keep your receipt.
         {% else %}
           Please add the name of the project as the transfer reference, and keep your receipt.
         {% endif %}
-      </p>
+      </p>{% endif %}
 
       {% include "user/_account_cards.html" %}
     </div>

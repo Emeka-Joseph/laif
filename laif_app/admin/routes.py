@@ -6,7 +6,6 @@ from flask import flash, redirect, render_template, request, session, url_for
 
 from config import (
     BANK_ACCOUNT_FIELDS,
-    GIVING_CURRENCIES,
     GIVING_PLACES,
     MAX_ALBUM_PHOTOS,
     MAX_PROJECT_PHOTOS,
@@ -18,6 +17,7 @@ from laif_app.admin import admin_bp
 from laif_app.extensions import db
 from laif_app.helpers import (
     admin_required,
+    currencies,
     current_user,
     delete_upload,
     human_size,
@@ -34,6 +34,7 @@ from laif_app.models import (
     CellGroup,
     Comment,
     ContactMessage,
+    Currency,
     Devotional,
     GalleryAlbum,
     GalleryPhoto,
@@ -270,10 +271,64 @@ def members():
         suspended_count=User.query.filter_by(is_active=False).count(),
         cells=CellGroup.query.order_by(CellGroup.name).all(),
         filters=filters,
+        pinned=_pinned(),
         # The export link carries the same filters as the page.
         export_args={key: value for key, value in request.args.items()
                      if key in {"q", "role", "status", "cell"} and value},
     )
+
+
+# ---- Pinned to the top of Skills & Talents ----
+
+
+def _pinned():
+    """The pinned members, first to last."""
+    return (User.query.filter(User.pin_position.isnot(None))
+            .order_by(User.pin_position, User.id).all())
+
+
+def _back_from_pin(member):
+    """To the member's page if the button was there, else the list as filtered."""
+    if request.args.get("from") == "member":
+        return redirect(url_for("admin.member_detail", user_id=member.id))
+    args = {key: value for key, value in request.args.items() if key in {"q", "role", "status", "cell"}}
+    return redirect(url_for("admin.members", **args))
+
+
+@admin_bp.post("/members/<int:user_id>/pin")
+@admin_required
+def pin_member(user_id):
+    """Pin a member after those already pinned, or let them go again."""
+    member = db.get_or_404(User, user_id)
+    order = [other for other in _pinned() if other.id != member.id]
+    if member.pin_position is not None:
+        member.pin_position = None
+        flash(f"{member.name} is back in alphabetical order.", "success")
+    elif member.role == "admin":
+        flash("Administrator accounts are not part of Skills & Talents, so they cannot be pinned.", "error")
+    else:
+        order.append(member)
+        flash(f"{member.name} is pinned at number {len(order)} on Skills & Talents.", "success")
+    for place, other in enumerate(order, start=1):
+        other.pin_position = place
+    db.session.commit()
+    return _back_from_pin(member)
+
+
+@admin_bp.post("/members/<int:user_id>/pin/<any(up, down):way>")
+@admin_required
+def move_pin(user_id, way):
+    member = db.get_or_404(User, user_id)
+    order = _pinned()
+    if member in order:
+        here = order.index(member)
+        there = here + (-1 if way == "up" else 1)
+        if 0 <= there < len(order):
+            order[here], order[there] = order[there], order[here]
+        for place, other in enumerate(order, start=1):
+            other.pin_position = place
+        db.session.commit()
+    return _back_from_pin(member)
 
 
 @admin_bp.route("/members/<int:user_id>")
@@ -336,6 +391,9 @@ def delete_member(user_id):
         record.query.filter_by(user_id=member.id).update({"user_id": None})
 
     db.session.delete(member)
+    db.session.flush()
+    for place, other in enumerate(_pinned(), start=1):
+        other.pin_position = place
     db.session.commit()
     flash(f"{name}'s account and everything they uploaded have been removed.", "success")
     return redirect(url_for("admin.members"))
@@ -368,7 +426,9 @@ def _read_project(project, form, files):
     project.description = form.get("description", "").strip()
     project.category = form.get("category", "").strip()[:80]
     project.status = status
-    project.currency = (form.get("currency", "").strip() or "KWD")[:10]
+    # One of the ticked currencies, or the one the project already had.
+    if form.get("currency") in [option.code for option in currencies()]:
+        project.currency = form["currency"]
     project.target = target
     project.raised = raised
     project.location = form.get("location", "").strip()[:160]
@@ -440,6 +500,7 @@ def new_project():
             flash(error, "error")
             return render_template("admin/project_form.html", project=None,
                                    categories=PROJECT_CATEGORIES, statuses=PROJECT_STATUSES,
+                           currencies=currencies(),
                                    form=request.form, max_photos=MAX_PROJECT_PHOTOS)
         db.session.add(project)
         db.session.flush()
@@ -451,6 +512,7 @@ def new_project():
         return redirect(url_for("admin.projects"))
     return render_template("admin/project_form.html", project=None,
                            categories=PROJECT_CATEGORIES, statuses=PROJECT_STATUSES,
+                           currencies=currencies(),
                            form=None, max_photos=MAX_PROJECT_PHOTOS)
 
 
@@ -475,6 +537,7 @@ def edit_project(project_id):
         return redirect(url_for("admin.projects"))
     return render_template("admin/project_form.html", project=project,
                            categories=PROJECT_CATEGORIES, statuses=PROJECT_STATUSES,
+                           currencies=currencies(),
                            form=None, max_photos=MAX_PROJECT_PHOTOS)
 
 
@@ -500,7 +563,7 @@ def delete_project(project_id):
 def _read_account(account, form):
     """Copy a submitted form onto a bank account. Returns an error message or None."""
     currency = form.get("currency", "")
-    if currency not in [code for code, _name, _symbol in GIVING_CURRENCIES]:
+    if not Currency.query.filter_by(code=currency).first():
         return "Choose the currency this account receives."
 
     limits = {column.name: column.type.length for column in BankAccount.__table__.columns
@@ -530,12 +593,26 @@ def _read_account(account, form):
     return None
 
 
+def _currency_list():
+    """Every currency, the ticked ones first in the order givers see them."""
+    return Currency.query.order_by(Currency.is_active.desc(), Currency.position, Currency.name).all()
+
+
+def _account_saved(account, message):
+    """Say so, and point out an account givers cannot reach yet."""
+    currency = Currency.query.filter_by(code=account.currency).first()
+    if account.is_active and not currency.is_active:
+        flash(f"{message} Givers will not see it yet: {currency.name} is not ticked under Currencies.", "info")
+    else:
+        flash(message, "success")
+
+
 def _account_form(account, form=None):
     return render_template(
         "admin/account_form.html",
         account=account,
         form=form,
-        currencies=GIVING_CURRENCIES,
+        currencies=_currency_list(),
         fields=BANK_ACCOUNT_FIELDS,
         places=GIVING_PLACES,
     )
@@ -546,12 +623,13 @@ def _account_form(account, form=None):
 def accounts():
     """Every account givers can send to, grouped by currency."""
     rows = BankAccount.query.order_by(BankAccount.position, BankAccount.id).all()
-    order = [code for code, _name, _symbol in GIVING_CURRENCIES]
+    known = _currency_list()
+    order = [currency.code for currency in known]
     rows.sort(key=lambda a: order.index(a.currency) if a.currency in order else len(order))
     return render_template(
         "admin/accounts.html",
         accounts=rows,
-        currencies={code: (name, symbol) for code, name, symbol in GIVING_CURRENCIES},
+        currencies={currency.code: currency for currency in known},
         places=GIVING_PLACES,
     )
 
@@ -567,7 +645,7 @@ def new_account():
             return _account_form(None, request.form)
         db.session.add(account)
         db.session.commit()
-        flash(f"{account.currency} account added.", "success")
+        _account_saved(account, f"{account.currency} account added.")
         return redirect(url_for("admin.accounts"))
     return _account_form(None)
 
@@ -582,7 +660,7 @@ def edit_account(account_id):
             flash(error, "error")
             return _account_form(account, request.form)
         db.session.commit()
-        flash("Account updated.", "success")
+        _account_saved(account, "Account updated.")
         return redirect(url_for("admin.accounts"))
     return _account_form(account)
 

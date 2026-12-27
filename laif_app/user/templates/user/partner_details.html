@@ -26,7 +26,7 @@
     <div class="dash-card" id="accounts">
       <h2 class="dash-title">Where to give</h2>
       {% if chosen %}
-        <p>Please write <strong>Partnership</strong> and your name as the transfer reference.</p>
+        {% if chosen.accounts %}<p>Please write <strong>Partnership</strong> and your name as the transfer reference.</p>{% endif %}
         {% if chosen.code != partners[0].currency and not request.args.get('currency') %}
           <div class="notice inline">We do not have a {{ partners[0].currency }} account listed yet. You can use the one below, or ask the church office on +965 6633 2846.</div>
         {% endif %}

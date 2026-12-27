@@ -6,7 +6,7 @@
   <div class="container">
     <div class="eyebrow">Admin dashboard</div>
     <h1>Testimonies.</h1>
-    <p>Written by registered members. Nothing appears on the home page until you approve it.</p>
+    <p>Written by members and visitors. Nothing appears on the website until you publish it.</p>
     <div class="hero-actions">
       {% for status, label in statuses.items() %}
         <a class="btn {{ '' if show == status else 'outline' }}" href="{{ url_for('admin.testimonies', show=status) }}">{{ label }} ({{ counts.get(status, 0) }})</a>
@@ -25,7 +25,7 @@
           {% for testimony in testimonies %}
             <li class="{{ 'unread' if testimony.status == 'pending' }}">
               <a class="inbox-row" href="{{ url_for('admin.testimony_detail', testimony_id=testimony.id) }}">
-                <span class="inbox-from"><strong>{{ testimony.user.name }}</strong><em>{{ testimony.updated_at.strftime('%d %b %Y') }}</em></span>
+                <span class="inbox-from"><strong>{{ testimony.author_name }}</strong><em>{{ testimony.updated_at.strftime('%d %b %Y') }}{{ ' · visitor' if not testimony.user }}</em></span>
                 <span class="inbox-text"><strong>{{ testimony.title }}</strong> {{ testimony.body|first_words(24) }}</span>
                 <span class="pill {{ testimony.status }}">{{ testimony.status_label }}</span>
               </a>
@@ -33,7 +33,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <div class="panel-body"><p class="empty">{{ 'No testimonies yet. Members add them from their dashboard.' if show == 'all' else 'None here.' }}</p></div>
+        <div class="panel-body"><p class="empty">{{ 'No testimonies yet. Members and visitors send them with “Click to testify” on the home page.' if show == 'all' else 'None here.' }}</p></div>
       {% endif %}
     </div>
   </div>

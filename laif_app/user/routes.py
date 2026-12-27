@@ -21,7 +21,6 @@ from config import (
     OTP_RESEND_SECONDS,
     OTP_TTL_MINUTES,
     RESET_TTL_MINUTES,
-    TALENT_BIO_WORDS,
     TESTIMONY_WORDS,
     UPLOAD_DIR,
 )
@@ -431,18 +430,6 @@ def _download_name(resource):
     name = resource.original_name or resource.title or resource.filename
     extension = "." + resource.extension
     return name if name.lower().endswith(extension) else name + extension
-
-
-@user_bp.route("/skills")
-def skills():
-    members = (
-        User.query.filter_by(role="member")
-        .filter(User.is_active.isnot(False))
-        .filter(db.or_(User.skills != "", User.bio != ""))
-        .order_by(User.name)
-        .all()
-    )
-    return render_template("user/skills.html", members=members, bio_words=TALENT_BIO_WORDS)
 
 
 @user_bp.route("/members/<int:user_id>")

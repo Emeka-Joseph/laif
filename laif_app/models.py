@@ -9,6 +9,11 @@ from laif_app.countries import COUNTRY_NAMES
 from laif_app.extensions import db
 
 
+def initials_of(name):
+    """A monogram for someone without a picture."""
+    return "".join(part[0] for part in (name or "").split()[:2]).upper() or "?"
+
+
 class CellGroup(db.Model):
     """A cell of the church and the person who leads it.
 
@@ -102,6 +107,9 @@ class User(db.Model):
     # is copied here because it is what the pastor recognises at a glance.
     cell_group_id = db.Column(db.Integer, db.ForeignKey("cell_group.id"), nullable=True)
     invite_code = db.Column(db.String(40), default="")
+    # Shown first on Skills & Talents, in this order (1, 2, 3 ...), ahead of
+    # everyone else's alphabetical place. NULL for a member who is not pinned.
+    pin_position = db.Column(db.Integer, nullable=True)
     # NULL on accounts that predate the column.
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     cell_group = db.relationship("CellGroup", backref=db.backref("members", lazy=True))
@@ -127,8 +135,7 @@ class User(db.Model):
 
     @property
     def initials(self):
-        parts = [p for p in (self.name or "").split() if p]
-        return "".join(p[0] for p in parts[:2]).upper() or "?"
+        return initials_of(self.name)
 
 
 class Post(db.Model):
@@ -732,6 +739,22 @@ class GalleryPhoto(db.Model):
     )
 
 
+class Currency(db.Model):
+    """A currency gifts can be given in.
+
+    The ticked ones, in this order, are what every giving page offers; the
+    rest wait on the admin's list. Records keep the code itself (an offering,
+    a partner, a bank account), so changing this list never alters them.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(10), unique=True, nullable=False)
+    name = db.Column(db.String(80), nullable=False)
+    symbol = db.Column(db.String(10), nullable=False, default="")
+    position = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, nullable=False, default=False)
+
+
 class BankAccount(db.Model):
     """One account the church receives gifts into, in a single currency.
 
@@ -762,12 +785,12 @@ class BankAccount(db.Model):
 
 
 class Testimony(db.Model):
-    """What God has done, told by a registered member.
+    """What God has done, told by a member or by a visitor.
 
-    Nothing appears on the site until an administrator approves it. When the
-    member changes the words afterwards it goes back to waiting, and
-    `revision` goes up, so an approval always applies to the exact text the
-    administrator was reading.
+    Nothing appears on the site until an administrator publishes it, with any
+    corrections it needs. When a member changes the words afterwards it goes
+    back to waiting. `revision` goes up with every change of wording, so
+    publishing always applies to the exact text the administrator was reading.
     """
 
     STATUSES = {
@@ -778,9 +801,15 @@ class Testimony(db.Model):
     }
 
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    # Empty for a visitor, who leaves the three details below instead.
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+    name = db.Column(db.String(120), default="")
+    email = db.Column(db.String(160), default="")
+    phone = db.Column(db.String(60), default="")
     title = db.Column(db.String(160), nullable=False)
     body = db.Column(db.Text, nullable=False)
+    # The words as they were sent, kept once the office has corrected them.
+    original = db.Column(db.Text, default="")
     status = db.Column(db.String(20), nullable=False, default="pending", index=True)
     # What the office asked for, shown to the member on their dashboard.
     note = db.Column(db.String(500), default="")
@@ -798,11 +827,33 @@ class Testimony(db.Model):
     def status_label(self):
         return self.STATUSES.get(self.status, self.status)
 
+    # Who is testifying: from the account when there is one.
+    @property
+    def author_name(self):
+        return self.user.name if self.user else self.name
+
+    @property
+    def author_email(self):
+        return self.user.email if self.user else self.email
+
+    @property
+    def author_phone(self):
+        return self.user.phone if self.user else self.phone
+
+    @property
+    def author_photo(self):
+        return self.user.photo if self.user else None
+
+    @property
+    def author_initials(self):
+        return initials_of(self.author_name)
+
     @staticmethod
     def public():
-        """The approved testimonies of active members, newest first."""
-        return (Testimony.query.join(User).filter(Testimony.status == "published")
-                .filter(User.is_active.isnot(False))
+        """The published testimonies, newest first. Those of members whose
+        account is deactivated are left out."""
+        return (Testimony.query.outerjoin(User).filter(Testimony.status == "published")
+                .filter(db.or_(Testimony.user_id.is_(None), User.is_active.isnot(False)))
                 .order_by(Testimony.published_at.desc(), Testimony.id.desc()))
 
 

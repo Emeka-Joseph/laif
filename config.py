@@ -76,15 +76,53 @@ GIVING_FIELDS = [
     ("giving_note", "Anything else givers should know"),
 ]
 
-# Currencies the office can receive gifts in: (code, name, symbol shown to
-# givers). The admin picks from these when adding a bank account, and the
-# donate dialog offers them in this order.
-GIVING_CURRENCIES = [
+# The currencies the site starts with: (code, name, symbol shown to givers).
+# After that the office runs the list in the admin panel (Currencies), which
+# is the one place that decides what is offered wherever giving is mentioned.
+# The first list starts ticked, in this order; the second is there to tick.
+DEFAULT_CURRENCIES = [
     ("KWD", "Kuwaiti dinar", "KD"),
     ("NGN", "Nigerian naira", "₦"),
     ("USD", "US dollar", "$"),
-    ("EUR", "Euro", "€"),
     ("GBP", "British pound", "£"),
+    ("EUR", "Euro", "€"),
+    ("GHS", "Ghanaian cedi", "GH₵"),
+]
+MORE_CURRENCIES = [
+    ("AED", "UAE dirham", "AED"),
+    ("AUD", "Australian dollar", "A$"),
+    ("BHD", "Bahraini dinar", "BD"),
+    ("BRL", "Brazilian real", "R$"),
+    ("CAD", "Canadian dollar", "C$"),
+    ("CHF", "Swiss franc", "CHF"),
+    ("CNY", "Chinese yuan", "¥"),
+    ("DKK", "Danish krone", "kr"),
+    ("EGP", "Egyptian pound", "E£"),
+    ("ETB", "Ethiopian birr", "Br"),
+    ("GMD", "Gambian dalasi", "D"),
+    ("INR", "Indian rupee", "₹"),
+    ("JPY", "Japanese yen", "¥"),
+    ("KES", "Kenyan shilling", "KSh"),
+    ("LKR", "Sri Lankan rupee", "Rs"),
+    ("LRD", "Liberian dollar", "L$"),
+    ("MYR", "Malaysian ringgit", "RM"),
+    ("NOK", "Norwegian krone", "kr"),
+    ("NZD", "New Zealand dollar", "NZ$"),
+    ("OMR", "Omani rial", "RO"),
+    ("PHP", "Philippine peso", "₱"),
+    ("PKR", "Pakistani rupee", "Rs"),
+    ("QAR", "Qatari riyal", "QR"),
+    ("RWF", "Rwandan franc", "FRw"),
+    ("SAR", "Saudi riyal", "SR"),
+    ("SEK", "Swedish krona", "kr"),
+    ("SGD", "Singapore dollar", "S$"),
+    ("SLE", "Sierra Leonean leone", "Le"),
+    ("TZS", "Tanzanian shilling", "TSh"),
+    ("UGX", "Ugandan shilling", "USh"),
+    ("XAF", "Central African CFA franc", "FCFA"),
+    ("XOF", "West African CFA franc", "CFA"),
+    ("ZAR", "South African rand", "R"),
+    ("ZMW", "Zambian kwacha", "K"),
 ]
 
 # Where on the site a bank account can be offered: (attribute, label). The
@@ -107,7 +145,7 @@ SOCIAL_LINKS = [
 ]
 
 # Testimonies: how many the home page shows, how many words of each before
-# "Read more", and how many one member can have waiting for approval.
+# "Read more", and how many one person can have waiting for approval.
 HOME_TESTIMONIES = 5
 TESTIMONY_WORDS = 45
 MAX_TESTIMONY_CHARS = 4000

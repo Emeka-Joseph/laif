@@ -215,7 +215,7 @@
     <!-- ---------- Testimonies ---------- -->
     <div class="dash-card" id="testimony">
       <h2 class="dash-title">My testimonies</h2>
-      <p class="dash-hint">Tell the family what God has done. The church office reads each testimony first, and it appears on the home page, with your name and profile picture, once approved.</p>
+      <p class="dash-hint">Tell the family what God has done. The church office reads each testimony first and may correct the wording. Once approved, it appears on the website with your name and profile picture.</p>
 
       {% if can_testify %}
         <details class="adder" {% if not testimonies %}open{% endif %}>
@@ -236,6 +236,7 @@
             <li>
               <div class="testimony-list-head"><h3>{{ testimony.title }}</h3><span class="pill {{ testimony.status }}">{{ testimony.status_label }}</span></div>
               <p class="dash-hint">{{ testimony.created_at.strftime('%d %b %Y') }}</p>
+              {% if testimony.original %}<p class="dash-hint">The church office has corrected some of the wording.</p>{% endif %}
               {% if testimony.note %}<div class="notice inline"><strong>From the church office:</strong> {{ testimony.note }}</div>{% endif %}
               <details>
                 <summary>Read or edit</summary>

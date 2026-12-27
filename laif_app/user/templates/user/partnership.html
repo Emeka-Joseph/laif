@@ -45,7 +45,7 @@
             <label>Amount<input name="amount" value="{{ form.amount or '' }}" required inputmode="decimal" maxlength="20" placeholder="e.g. 20"></label>
             <label>Currency
               <select name="currency" required>
-                {% for code, name, symbol in currencies %}<option value="{{ code }}" {% if form.currency == code %}selected{% endif %}>{{ name }} ({{ code }})</option>{% endfor %}
+                {% for option in currencies %}<option value="{{ option.code }}" {% if form.currency == option.code %}selected{% endif %}>{{ option.name }} ({{ option.code }})</option>{% endfor %}
               </select>
             </label>
           </div>
