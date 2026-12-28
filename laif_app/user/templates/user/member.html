@@ -21,6 +21,7 @@
       <p>{{ member.bio or "A valued member of the LAIF family." }}</p>
       <div class="profile-contact">
         {% if member.location %}<span>📍 {{ member.location }}</span>{% endif %}
+        {% if member.nationality %}<span>🌍 {{ member.nationality }} national</span>{% endif %}
         {% if member.phone %}<span>📞 <a href="tel:{{ member.phone }}">{{ member.phone }}</a></span>{% endif %}
         <span>✉ <a href="mailto:{{ member.email }}">{{ member.email }}</a></span>
       </div>
@@ -43,13 +44,13 @@
     <div class="section-head">
       <div>
         <div class="eyebrow">Portfolio</div>
-        <h2>Previous work</h2>
+        <h2>Profile</h2>
       </div>
       <a class="btn outline" href="{{ url_for('user.skills') }}">Back to directory</a>
     </div>
 
     {% if works %}
-      <p class="intro">Click any job to see its pictures, the full story and where to browse further.</p>
+      <p class="intro">Click to view details</p>
       <div class="work-grid">
         {% for work in works %}
           <a class="work-card" href="{{ url_for('user.member_work', user_id=member.id, work_id=work.id) }}">

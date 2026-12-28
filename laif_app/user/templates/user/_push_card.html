@@ -1,0 +1,17 @@
+{# The daily devotional notification: "Turn on" / "Turn off". push.js shows it
+   only where the device can receive it, and says what to do where it cannot
+   yet (an iPhone has to install the app first). Set push_layout to "strip"
+   for the slim version under Today's Reading on the home page. #}
+<div class="push-card {{ 'push-strip' if push_layout == 'strip' else 'side-card' }}" data-push data-when="{{ push_time }}" hidden>
+  <span class="push-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+  </span>
+  <div class="push-text">
+    <strong>Daily devotional at {{ push_time }}</strong>
+    <p data-push-status>Get today's devotional as a notification every day.</p>
+  </div>
+  <div class="push-actions">
+    <button type="button" class="btn small" data-push-on>Turn on</button>
+    <button type="button" class="btn outline small" data-push-off hidden>Turn off</button>
+  </div>
+</div>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Partnership page · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Partners</div>
+    <h1>Partnership page.</h1>
+    <p>The WhatsApp group new partners join, the words on the page, and how often people can choose to give.</p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('admin.partners') }}">← All partners</a>
+      <a class="btn outline" href="{{ url_for('admin.accounts') }}">Bank accounts</a>
+      <a class="btn outline" href="{{ url_for('user.partnership') }}">View the public page</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    {% if not has_accounts %}
+      <div class="notice warn" style="margin-bottom:24px">No bank account is offered for Partnership, so partners are told the office will contact them about where to give. <a href="{{ url_for('admin.accounts') }}">Open Bank accounts</a> and tick “Partnership” on at least one.</div>
+    {% endif %}
+    <div class="panel">
+      <div class="panel-head"><h2>Page and WhatsApp group</h2></div>
+      <div class="panel-body">
+        <form method="post">
+          <label>WhatsApp group link<input name="whatsapp" value="{{ form.whatsapp }}" maxlength="300" inputmode="url" placeholder="https://chat.whatsapp.com/…"></label>
+          <p class="dash-hint" style="margin-top:8px">In WhatsApp, open the group, tap its name, then “Invite via link” and “Copy link”. It is shown only after someone has filled in the form.</p>
+          <label>Words at the top of the page<textarea name="intro" maxlength="2000">{{ form.intro }}</textarea></label>
+          <label>Thank-you message after the form<textarea name="thanks" maxlength="2000">{{ form.thanks }}</textarea></label>
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel" id="plans">
+      <div class="panel-head"><h2>Partnership plans</h2></div>
+      <div class="panel-body">
+        <p class="dash-hint">Partners choose one and type the amount themselves. “How often” completes the sentence “KWD 20 every month”. Untick every plan to close the form.</p>
+        {% with entries = plans, save = 'admin.save_plan', drop = 'admin.delete_plan', key = 'plan_id', noun = 'plan', with_period = true %}{% include "admin/_entry_list.html" %}{% endwith %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

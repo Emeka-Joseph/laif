@@ -12,8 +12,21 @@
         <a class="btn outline" href="{{ url_for('user.live') }}">Watch live</a>
       </div>
     </div>
-    <div class="hero-media">
-      <img src="/images/4C4A3475.JPG" alt="The LAIF church family at the 15th Annual Convention" fetchpriority="high" decoding="async">
+    {# One picture sits still; several fade from one to the next. #}
+    <div class="hero-media" {% if hero|length > 1 %}data-carousel data-interval="6500"{% endif %}>
+      {% for image in hero %}
+        <div class="slide fit {% if loop.first %}active{% endif %}" style="--photo:url('{{ image_url(image.filename) }}')">
+          <img src="{{ image_url(image.filename) }}" alt="{{ image.caption or 'The LAIF church family' }}"
+               {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+        </div>
+      {% else %}
+        <div class="slide fit active" style="--photo:url('/images/4C4A3475.JPG')">
+          <img src="/images/4C4A3475.JPG" alt="The LAIF church family" fetchpriority="high" decoding="async">
+        </div>
+      {% endfor %}
+      {% if hero|length > 1 %}
+        <div class="dots hero-dots">{% for image in hero %}<span class="dot {% if loop.first %}active{% endif %}"></span>{% endfor %}</div>
+      {% endif %}
     </div>
   </div>
 </section>
@@ -21,10 +34,10 @@
 <div class="hero-strip">
   <div class="container">
     <div class="inner">
-      <div class="cell"><strong>Friday · 8:30 AM</strong><span>Fellowship Hall</span></div>
-      <div class="cell"><strong>Friday · 9:00 AM</strong><span>Hall of Love</span></div>
-      <div class="cell"><strong>Friday · Shiloh Hour</strong><span>Hall of Faith</span></div>
-      <div class="cell"><strong>Sunday · 7:30 AM</strong><span>Hall of Faith</span></div>
+      <div class="cell"><strong>Friday · 9:00AM</strong><span>Fellowship Hall</span></div>
+      <div class="cell"><strong>Friday · 9:00AM</strong><span>Hall of Love</span></div>
+      <div class="cell"><strong>Friday · Shiloh Hour . 10:00PM</strong><span>Hall of Faith</span></div>
+      <div class="cell"><strong>Sunday · 7:30PM</strong><span>Hall of Faith</span></div>
     </div>
   </div>
 </div>
@@ -39,14 +52,55 @@
       <a class="btn dark" href="{{ url_for('user.about') }}">Discover LAIF</a>
     </div>
     <div class="photo-stack">
-      <img src="/images/4C4A3651.JPG" alt="LAIF gathering" loading="lazy" decoding="async">
-      <img src="/images/pastor_Zinny.JPG" alt="Pastor Dr. Zinny Njoku" loading="lazy" decoding="async">
-      <img src="/images/4C4A3644.JPG" alt="Members of the church family" loading="lazy" decoding="async">
+      {% for image in welcome[:3] %}
+        <figure class="fit" style="--photo:url('{{ image_url(image.filename) }}')"><img src="{{ image_url(image.filename) }}" alt="{{ image.caption }}" loading="lazy" decoding="async"></figure>
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<section class="scripture" style="background-image:url('/images/4C4A3603.JPG')">
+{% if today.devotional or today.reading %}
+<section class="section tint today-section" data-today="{{ today.date.isoformat() }}">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">{{ today.weekday }} · {{ today.label }}</div>
+        <h2>Today's Reading</h2>
+      </div>
+      <p class="intro">A word for the day and a passage to read — fresh every morning.</p>
+    </div>
+    <div class="today-grid {% if not (today.devotional and today.reading) %}single{% endif %}">
+      {% if today.devotional %}
+        <a class="today-card devotional" href="{{ url_for('user.devotional') }}">
+          {% if today.devotional.image %}
+            <span class="today-thumb"><img src="{{ image_url(today.devotional.image) }}" alt="" loading="lazy" decoding="async"></span>
+          {% endif %}
+          <span class="today-body">
+            <span class="tag">Daily devotional</span>
+            <strong>{{ today.devotional.title or "Today's devotional" }}</strong>
+            {% if today.devotional.scripture %}<em>{{ today.devotional.scripture }}</em>{% endif %}
+            {% if today.devotional.body %}<span class="today-text">{{ today.devotional.body|first_words(32) }}</span>{% endif %}
+            <span class="today-action">Read/Listen today's devotional →</span>
+          </span>
+        </a>
+      {% endif %}
+      {% if today.reading %}
+        <a class="today-card reading" href="{{ url_for('user.read_today') }}">
+          <span class="today-body">
+            <span class="tag">Bible reading plan</span>
+            <strong>{{ today.reading }}</strong>
+            <span class="today-text">Today's passage in our journey through the Bible in a year.</span>
+            <span class="today-action">Read today's passage →</span>
+          </span>
+        </a>
+      {% endif %}
+    </div>
+    {% with push_layout = 'strip' %}{% include "user/_push_card.html" %}{% endwith %}
+  </div>
+</section>
+{% endif %}
+
+<section class="scripture" style="background-image:url('{{ image_url(scripture.filename if scripture else '4C4A3603.JPG') }}')">
   <div class="container">
     <blockquote>Go ye therefore, and teach all nations.</blockquote>
     <cite>Matthew 28:19 · Our mission</cite>
@@ -63,17 +117,35 @@
       <p class="intro">Power-packed services every Friday and Sunday at the NECK Compound, Kuwait City. Call or SMS +965 6633 2846 to register for a training class.</p>
     </div>
     <div class="cards">
-      <div class="card service-card"><strong>Friday · 8:30 AM</strong><h3>Fellowship Hall</h3><p>Early morning fellowship and worship to start your weekend right.</p></div>
+      <div class="card service-card"><strong>Friday · 9:00 AM</strong><h3>Fellowship Hall</h3><p>Early morning fellowship and worship to start your weekend right.</p></div>
       <div class="card service-card"><strong>Friday · 9:00 AM</strong><h3>Hall of Love</h3><p>Our main Friday celebration service — worship, the Word and ministry.</p></div>
-      <div class="card service-card"><strong>Friday · Shiloh Hour</strong><h3>Hall of Faith</h3><p>A night of prayer, encounter and breakthrough for the LAIF family.</p></div>
-      <div class="card service-card"><strong>Sunday · 7:30 AM</strong><h3>Hall of Faith</h3><p>Sunday celebration service — a power-packed time of worship and the Word.</p></div>
+      <div class="card service-card"><strong>Friday · Shiloh Hour . 10:00PM</strong><h3>Hall of Faith</h3><p>A night of prayer, encounter and breakthrough for the LAIF family.</p></div>
+      <div class="card service-card"><strong>Sunday · 7:30 PM</strong><h3>Hall of Faith</h3><p>Sunday celebration service — a power-packed time of worship and the Word.</p></div>
       <div class="card service-card"><strong>Ongoing</strong><h3>Trainings</h3><p>Foundation Class, Believers Class, Discipleship Class, Evangelism and Missionary Training, Ministerial Training and Bible School.</p></div>
-      <div class="card service-card"><strong>Every week</strong><h3>Cell groups</h3><p>Sunday Cell, Shiloh Cell, Children Cell and Online Members Cell — small groups for fellowship and growth.</p></div>
+      <div class="card service-card"><strong>Every week</strong><h3>Cell groups</h3><p>Join a cell group today — small groups for fellowship and growth.</p></div>
     </div>
   </div>
 </section>
 
-<section class="section">
+<section class="section" id="testimonies">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">What God has done</div>
+        <h2>Testimonies</h2>
+      </div>
+      {% if testimony_total > testimonies|length %}<a class="btn outline" href="{{ url_for('user.testimonies') }}">All {{ testimony_total }} testimonies</a>{% endif %}
+    </div>
+    <div class="cards testimony-grid">
+      {% for testimony in testimonies %}
+        {% with words = testimony_words %}{% include "user/_testimony_card.html" %}{% endwith %}
+      {% endfor %}
+      {% include "user/_testify_card.html" %}
+    </div>
+  </div>
+</section>
+
+<section class="section tint">
   <div class="container">
     <div class="section-head">
       <div>
@@ -82,18 +154,23 @@
       </div>
       <p class="intro">Many stories, one beautiful community — conventions, children's church, worship and the everyday moments in between.</p>
     </div>
-    <div class="slider">
+    <div class="slider" data-carousel data-dots="moments-dots">
       {% for item in gallery %}
       <div class="slide {% if loop.first %}active{% endif %}">
-        <img src="/images/{{ item.file }}" alt="{{ item.caption }}" loading="{% if loop.first %}eager{% else %}lazy{% endif %}" decoding="async">
+        <img src="{{ image_url(item.filename) }}" alt="{{ item.caption }}" loading="{% if loop.first %}eager{% else %}lazy{% endif %}" decoding="async">
+        {% if item.caption %}
         <div class="slide-copy">
           <div class="eyebrow">Our family</div>
           <h3>{{ item.caption }}</h3>
         </div>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
-    <div class="dots">{% for item in gallery %}<span class="dot {% if loop.first %}active{% endif %}"></span>{% endfor %}</div>
+    {% if gallery|length > 1 %}
+      <div class="dots" id="moments-dots">{% for item in gallery %}<span class="dot {% if loop.first %}active{% endif %}"></span>{% endfor %}</div>
+    {% endif %}
+    <p class="section-more"><a href="{{ url_for('user.gallery') }}">See the photo gallery →</a></p>
   </div>
 </section>
 

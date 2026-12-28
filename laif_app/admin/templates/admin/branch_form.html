@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}{{ branch.name if branch else "Create a branch" }} · Branches · LAIF Admin{% endblock %}
+{% block content %}
+
+{# `form` carries back what was typed when a save was refused. #}
+{% macro value(field) -%}
+  {{ form[field] if form else (branch[field] if branch and branch[field] else '') }}
+{%- endmacro %}
+{% macro ticked(field, default) -%}
+  {%- if form -%}{{ 'checked' if form.get(field) else '' }}
+  {%- elif branch -%}{{ 'checked' if branch[field] else '' }}
+  {%- else -%}{{ 'checked' if default else '' }}{%- endif -%}
+{%- endmacro %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Branches</div>
+    <h1>{{ branch.name if branch else "Create a branch" }}</h1>
+    <p>
+      {% if branch %}
+        {% if branch.is_active %}Shown on the website.{% else %}Hidden from the website for now.{% endif %}
+        Change anything below and press Save.
+      {% else %}
+        Fill in what you know now — every detail can be changed later.
+      {% endif %}
+    </p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('admin.branches') }}">← All branches</a>
+      {% if branch %}
+        <a class="btn outline" href="{{ url_for('user.branch_detail', branch_id=branch.id, slug=branch.slug) }}" target="_blank" rel="noopener">{{ 'View on the website' if branch.is_active else 'Preview' }}</a>
+        <a class="btn outline" href="#programmes">Special programmes ({{ programmes|length }})</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+
+    <form method="post" enctype="multipart/form-data" class="branch-form">
+
+      <!-- ---------- The branch ---------- -->
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="eyebrow">1 · The branch</div><h2>Name and place</h2></div>
+        </div>
+        <div class="panel-body">
+          <div class="field-grid">
+            <label>Branch name<input name="name" value="{{ value('name') }}" required maxlength="160" placeholder="e.g. LAIF Kuwait"></label>
+            <label>Lead pastor(s)<input name="pastor" value="{{ value('pastor') }}" maxlength="200" placeholder="e.g. Pastor Joel &amp; Pastor Grace"></label>
+            <label>City<input name="city" value="{{ value('city') }}" maxlength="120" placeholder="e.g. Kuwait City"></label>
+            <label>Country<input name="country" value="{{ value('country') }}" maxlength="120" placeholder="e.g. Kuwait"></label>
+          </div>
+          <label class="check" style="margin-top:18px"><input type="checkbox" name="is_active" value="1" {{ ticked('is_active', true) }}> Show on the website</label>
+          <label class="check"><input type="checkbox" name="is_headquarters" value="1" {{ ticked('is_headquarters', false) }}> This is the church's headquarters</label>
+        </div>
+      </div>
+
+      <!-- ---------- Where and how to reach it ---------- -->
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="eyebrow">2 · Finding and reaching it</div><h2>Address and contacts</h2></div>
+        </div>
+        <div class="panel-body">
+          <label>Address
+            <textarea name="address" rows="3" style="min-height:90px" placeholder="Street, building, area — as a visitor would need it">{{ value('address') }}</textarea>
+          </label>
+          <label>Map link (optional)
+            <input name="map_link" value="{{ value('map_link') }}" inputmode="url" maxlength="500" placeholder="Paste a Google Maps link to the exact spot">
+          </label>
+          <p class="dash-hint" style="margin-top:8px">Without one, the “Get directions” button searches maps for the address above.</p>
+          <div class="field-grid">
+            <label>Phone<input name="phone" type="tel" value="{{ value('phone') }}" maxlength="60" placeholder="+965 6633 2846"></label>
+            <label>WhatsApp<input name="whatsapp" type="tel" value="{{ value('whatsapp') }}" maxlength="60" placeholder="Include the country code"></label>
+            <label>Email<input name="email" type="email" value="{{ value('email') }}" maxlength="160" placeholder="branch@example.com"></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- Services ---------- -->
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="eyebrow">3 · Every week</div><h2>Services and their times</h2></div>
+        </div>
+        <div class="panel-body">
+          <p class="dash-hint">One row per service, in the order you want them listed. Leave a row empty to drop it.</p>
+          <datalist id="service-days">
+            {% for day in day_suggestions %}<option value="{{ day }}"></option>{% endfor %}
+          </datalist>
+          <div class="service-rows" data-repeat="{{ max_services }}">
+            {% for row in service_rows %}
+              <div class="repeat-row service-row">
+                <label>Service<input name="service_name" value="{{ row.name }}" maxlength="160" placeholder="e.g. Sunday Service"></label>
+                <label>Day<input name="service_day" value="{{ row.day }}" maxlength="80" list="service-days" placeholder="e.g. Sunday"></label>
+                <label>Time<input name="service_time" value="{{ row.time }}" maxlength="80" placeholder="e.g. 7:30 AM – 10:00 AM"></label>
+                <label>Venue / hall<input name="service_venue" value="{{ row.venue }}" maxlength="160" placeholder="e.g. Hall of Faith"></label>
+                <button class="btn outline small row-remove" type="button" data-repeat-remove hidden aria-label="Remove this service">✕</button>
+              </div>
+            {% endfor %}
+            <button class="btn outline small" type="button" data-repeat-add hidden>+ Add another service</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- About ---------- -->
+      <div class="panel">
+        <div class="panel-head">
+          <div><div class="eyebrow">4 · Tell its story</div><h2>About and photograph</h2></div>
+        </div>
+        <div class="panel-body">
+          <label>About this branch
+            <textarea name="about" rows="6" placeholder="A few words for visitors: when it began, who it serves, what to expect on a first visit.">{{ value('about') }}</textarea>
+          </label>
+
+          <label for="branch-photo">Photograph</label>
+          <input id="branch-photo" type="file" name="photo" accept="image/*" data-preview="branch-photo-preview">
+          <p class="dash-hint" style="margin-top:8px">A wide picture of the congregation or the building suits best. Up to {{ max_upload_mb }}MB.</p>
+          {% if branch and branch.photo %}
+            <div class="avatar-row">
+              <img id="branch-photo-preview" class="avatar-preview wide" src="{{ image_url(branch.photo) }}" alt="Current photograph">
+              <div>
+                <p class="dash-hint">The current photograph. Choose a new file above to replace it.</p>
+                <label class="check"><input type="checkbox" name="remove_photo" value="1"> Remove the photograph</label>
+              </div>
+            </div>
+          {% else %}
+            <img id="branch-photo-preview" class="avatar-preview wide" hidden alt="Chosen photograph" style="margin-top:12px">
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="save-bar sticky-save">
+        <button class="btn" type="submit">{{ "Save changes" if branch else "Create branch" }}</button>
+        <a class="btn outline" href="{{ url_for('admin.branches') }}">Cancel</a>
+      </div>
+    </form>
+
+    <!-- ---------- Special programmes ---------- -->
+    {% if branch %}
+      <div class="panel" id="programmes">
+        <div class="panel-head">
+          <div><div class="eyebrow">5 · Coming up</div><h2>Special programmes</h2></div>
+        </div>
+        <div class="panel-body">
+          <p class="dash-hint">Conventions, crusades, retreats, thanksgiving services — anything with a date. Programmes show on the branch page until their last day has passed.</p>
+
+          {% if programmes %}
+            <ul class="programme-admin-list">
+              {% for programme in programmes %}
+                <li class="{{ 'past' if programme.is_past(today) else '' }}">
+                  <div class="programme-date">
+                    <strong>{{ programme.starts_on.day }}</strong>
+                    <span>{{ programme.starts_on.strftime('%b %Y') }}</span>
+                  </div>
+                  <div class="programme-admin-body">
+                    <strong>{{ programme.title }}</strong>
+                    <span>{{ programme.when }}{% if programme.time %} · {{ programme.time }}{% endif %}{% if programme.venue %} · {{ programme.venue }}{% endif %}</span>
+                    {% if programme.is_past(today) %}<span class="pill paused">Finished — no longer shown</span>
+                    {% elif programme.is_on(today) %}<span class="pill active">On now</span>{% endif %}
+                  </div>
+                  <div class="row-actions">
+                    <a class="btn outline small" href="{{ url_for('admin.edit_branch_programme', programme_id=programme.id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('admin.delete_branch_programme', programme_id=programme.id) }}"
+                          onsubmit="return confirm('Remove “{{ programme.title }}”?')">
+                      <button class="btn small danger" type="submit">Remove</button>
+                    </form>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty">No special programmes yet.</p>
+          {% endif %}
+
+          <details class="adder" {% if not programmes %}open{% endif %}>
+            <summary class="btn outline small add-new">+ Add a programme</summary>
+            <form method="post" action="{{ url_for('admin.add_branch_programme', branch_id=branch.id) }}" enctype="multipart/form-data">
+              {% with programme=None %}{% include "admin/_programme_fields.html" %}{% endwith %}
+              <button class="btn" type="submit">Add programme</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    {% else %}
+      <div class="notice">Special programmes are added once the branch is created — press “Create branch” and they appear below.</div>
+    {% endif %}
+
+  </div>
+</section>
+
+{% endblock %}

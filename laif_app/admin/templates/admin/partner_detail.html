@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ partner.name }} · Partners · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Partner</div>
+    <h1>{{ partner.name }}</h1>
+    <p>{{ partner.pledge }}</p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('admin.partners') }}">← All partners</a>
+      {% if whatsapp %}<a class="btn whatsapp" href="{{ whatsapp }}" target="_blank" rel="noopener">{{ 'Send the group link on WhatsApp' if has_group else 'Message on WhatsApp' }}</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container admin-detail">
+    <div class="panel">
+      <div class="panel-head"><h2>Details</h2></div>
+      <div class="panel-body">
+        <dl class="detail-list">
+          <div><dt>Plan</dt><dd>{{ partner.plan_name }}</dd></div>
+          <div><dt>Amount</dt><dd>{{ partner.pledge }}</dd></div>
+          <div><dt>Phone / WhatsApp</dt><dd><a href="tel:{{ partner.phone }}">{{ partner.phone }}</a></dd></div>
+          <div><dt>Email address</dt><dd><a href="mailto:{{ partner.email }}">{{ partner.email }}</a></dd></div>
+          <div><dt>Country</dt><dd>{{ partner.country or 'Not given' }}</dd></div>
+          <div><dt>Website member</dt><dd>{% if member %}<a href="{{ url_for('admin.member_detail', user_id=member.id) }}">{{ member.name }}</a>{% else %}No{% endif %}</dd></div>
+          <div><dt>Signed up</dt><dd>{{ partner.created_at.strftime('%d %b %Y') }}</dd></div>
+        </dl>
+        {% if partner.prayer %}<div class="detail-bio"><dt>Prayer request</dt><p class="message-body">{{ partner.prayer }}</p></div>{% endif %}
+      </div>
+    </div>
+
+    <aside class="admin-detail-side">
+      <div class="side-card">
+        <h3>Follow-up</h3>
+        <form method="post">
+          <label>Status
+            <select name="status">{% for status, label in statuses.items() %}<option value="{{ status }}" {% if partner.status == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          </label>
+          <label>Office notes<textarea name="admin_notes" maxlength="4000" placeholder="Only administrators see this" style="min-height:110px">{{ partner.admin_notes or '' }}</textarea></label>
+          <button class="btn small" type="submit" style="margin-top:14px">Save</button>
+        </form>
+      </div>
+      <div class="side-card danger-card">
+        <h3>Delete this record</h3>
+        <p class="dash-hint">If they have stopped partnering, set the status to Ended instead, so the record is kept.</p>
+        <form method="post" action="{{ url_for('admin.delete_partner', partner_id=partner.id) }}" onsubmit="return confirm('Delete this partnership record for good?')">
+          <button class="btn danger" type="submit">Delete record</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% endblock %}

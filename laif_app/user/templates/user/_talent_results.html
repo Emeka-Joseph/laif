@@ -1,0 +1,41 @@
+{# The directory's list: skills to tap, how many people, and their cards.
+   Included by skills.html and sent on its own while someone is typing. #}
+{% if skills %}
+  <div class="skill-buttons" aria-label="{{ 'Matching skills' if query else 'Common skills' }}">
+    {% for label, count in skills %}
+      <a href="{{ url_for('user.skills', q=label) }}" data-skill="{{ label }}" {% if label|lower == query|lower %}class="on"{% endif %}>{{ label }} <span>{{ count }}</span></a>
+    {% endfor %}
+  </div>
+{% endif %}
+{% if total %}
+  <p class="talent-count" role="status">
+    {% if query %}{{ members|length }} {{ 'person' if members|length == 1 else 'people' }} for “{{ query }}” · <a class="text-link" href="{{ url_for('user.skills') }}" data-skill="">Show everyone</a>
+    {% else %}{{ total }} {{ 'person' if total == 1 else 'people' }}{% endif %}
+  </p>
+{% endif %}
+<div class="cards">
+  {% for member in members %}
+    <a class="card member-card" href="{{ url_for('user.member_profile', user_id=member.id) }}">
+      <div class="member-avatar">
+        {% if member.photo %}
+          <img src="{{ url_for('static', filename='uploads/' ~ member.photo) }}" alt="{{ member.name }}" loading="lazy">
+        {% else %}
+          <span>{{ member.initials }}</span>
+        {% endif %}
+      </div>
+      <div class="eyebrow">{{ member.skills or "Member" }}</div>
+      <h3>{{ member.name }}</h3>
+      {# A summary only — the whole bio is on the member's own page. #}
+      <p>{{ (member.bio or "A valued member of the LAIF family.")|first_words(bio_words) }}</p>
+      <span class="member-meta">
+        {% set count = work_counts.get(member.id, 0) %}
+        {% if count %}{{ count }} item{{ '' if count == 1 else 's' }} of work{% else %}View profile{% endif %}
+      </span>
+    </a>
+  {% else %}
+    <div class="notice">
+      {% if query %}Nobody matches “{{ query }}” yet. Try a shorter word, or <a href="{{ url_for('user.skills') }}" data-skill="">see everyone</a>.
+      {% else %}The directory is just getting started. Sign up to be one of the first profiles.{% endif %}
+    </div>
+  {% endfor %}
+</div>

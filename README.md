@@ -9,7 +9,7 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-Open `http://127.0.0.1:5000`. The admin panel lives at `http://127.0.0.1:5000/admin/login`.
+Open `http://127.0.0.1:6900`. The admin panel lives at `http://127.0.0.1:6900/admin/login`.
 
 For putting the site on a server, see [DEPLOY.md](DEPLOY.md).
 

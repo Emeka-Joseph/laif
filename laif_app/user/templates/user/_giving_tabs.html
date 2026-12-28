@@ -1,0 +1,5 @@
+{# The two halves of "Project & Offering". Expects `tab`: projects | offering. #}
+<nav class="page-tabs" aria-label="Project and offering">
+  <a href="{{ url_for('user.projects') }}" {% if tab == 'projects' %}class="on" aria-current="page"{% endif %}>Projects</a>
+  <a href="{{ url_for('user.offering') }}" {% if tab == 'offering' %}class="on" aria-current="page"{% endif %}>Offering &amp; Tithe</a>
+</nav>

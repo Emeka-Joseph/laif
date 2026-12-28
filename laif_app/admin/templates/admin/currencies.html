@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Currencies · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Giving</div>
+    <h1>Currencies.</h1>
+    <p>One list for the whole website. What you tick here is what people can choose on Projects, Offering &amp; Tithe and Partnership.</p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('admin.accounts') }}">Bank accounts</a>
+      <a class="btn outline" href="{{ url_for('user.offering') }}">View the giving page</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+
+    <form method="post" action="{{ url_for('admin.save_currencies') }}">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">Shown to givers</div>
+            <h2>{{ shown|length }} ticked</h2>
+          </div>
+          <button class="btn small" type="submit">Save</button>
+        </div>
+        <div class="table-scroll">
+          <table class="table currency-table">
+            <thead><tr><th>Show</th><th>Currency</th><th>Symbol</th><th>Order</th><th>Where to give</th></tr></thead>
+            <tbody>
+              {% for currency in shown %}
+                <tr>
+                  <td><input type="checkbox" name="show" value="{{ currency.id }}" checked aria-label="Show {{ currency.name }} to givers"></td>
+                  <td><div class="currency-name"><input name="name_{{ currency.id }}" value="{{ currency.name }}" maxlength="80" aria-label="Name of {{ currency.code }}"><code class="code-chip">{{ currency.code }}</code></div></td>
+                  <td><input name="symbol_{{ currency.id }}" value="{{ currency.symbol }}" maxlength="10" aria-label="Symbol of {{ currency.name }}"></td>
+                  <td><input name="position_{{ currency.id }}" type="number" value="{{ currency.position }}" aria-label="Order of {{ currency.name }}"></td>
+                  <td>
+                    {% set count = accounts.get(currency.code, 0) %}
+                    {% if count %}<span class="pill active">{{ count }} bank account{{ '' if count == 1 else 's' }}</span>
+                    {% else %}<span class="pill paused">No account yet</span>
+                      <div class="cell-sub">Givers are asked to message the office. <a href="{{ url_for('admin.new_account', currency=currency.code) }}">Add an account</a></div>{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-foot">Untick a currency and save to take it off the giving pages. Its bank accounts and past records are kept.</p>
+      </div>
+
+      {% if others %}
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Not shown</div>
+              <h2>Tick to add</h2>
+            </div>
+            <button class="btn small" type="submit">Save</button>
+          </div>
+          <div class="panel-body">
+            <div class="choice-grid currency-picks">
+              {% for currency in others %}
+                <div class="currency-pick">
+                  <label class="choice">
+                    <input type="checkbox" name="show" value="{{ currency.id }}">
+                    <span class="choice-box row"><span class="currency-symbol small" aria-hidden="true">{{ currency.symbol or currency.code }}</span><span><strong>{{ currency.name }}</strong><span>{{ currency.code }}</span></span></span>
+                  </label>
+                  {% if currency.id in removable %}<button class="link-button danger" type="submit" form="drop-currency-{{ currency.id }}">Remove</button>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    </form>
+    {% for currency in others if currency.id in removable %}
+      <form id="drop-currency-{{ currency.id }}" method="post" action="{{ url_for('admin.delete_currency', currency_id=currency.id) }}"></form>
+    {% endfor %}
+
+    <div class="panel">
+      <div class="panel-head"><h2>Add one that is not listed</h2></div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('admin.add_currency') }}">
+          <div class="currency-new">
+            <label class="mini">Code<input name="code" required maxlength="3" pattern="[A-Za-z]{3}" placeholder="e.g. MAD" title="The three-letter code, such as GHS"></label>
+            <label class="mini">Name<input name="name" required maxlength="80" placeholder="e.g. Moroccan dirham"></label>
+            <label class="mini">Symbol (optional)<input name="symbol" maxlength="10" placeholder="e.g. DH"></label>
+          </div>
+          <button class="btn small" type="submit" style="margin-top:14px">Add currency</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

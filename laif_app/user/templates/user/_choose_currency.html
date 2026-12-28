@@ -1,0 +1,9 @@
+{# The accounts for the chosen currency, and links to the others. Expects
+   `giving`, `chosen` and `here` (the endpoint to come back to). #}
+<h3 class="currency-heading"><span class="currency-symbol small" aria-hidden="true">{{ chosen.symbol }}</span> {{ chosen.name }} ({{ chosen.code }})</h3>
+{% with option = chosen %}{% include "user/_account_cards.html" %}{% endwith %}
+{% if giving|length > 1 %}
+  <p class="dash-hint">Giving in another currency?
+    {% for option in giving if option.code != chosen.code %}<a class="text-link" href="{{ url_for(here, currency=option.code) }}#accounts">{{ option.name }}</a>{{ ' · ' if not loop.last }}{% endfor %}
+  </p>
+{% endif %}

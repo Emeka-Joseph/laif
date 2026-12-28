@@ -1,0 +1,31 @@
+{# An editable list: offering purposes or partnership plans. Expects
+   `entries`, `save`, `drop` (endpoints), `key` (their id argument), `noun`
+   and `with_period` (plans also say how often). #}
+{% macro fields(entry) %}
+  <div class="entry-fields">
+    <label class="mini">Name<input name="name" value="{{ entry.name if entry }}" maxlength="80" required placeholder="{{ 'e.g. Weekly' if with_period else 'e.g. First Fruit' }}"></label>
+    {% if with_period %}<label class="mini">How often<input name="period" value="{{ entry.period if entry }}" maxlength="60" required placeholder="e.g. every week"></label>{% endif %}
+    <label class="mini wide">Short note (optional)<input name="description" value="{{ entry.description if entry }}" maxlength="300"></label>
+    <label class="mini">Order<input name="position" type="number" value="{{ entry.position if entry else entries|length }}"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="is_active" value="1" {% if not entry or entry.is_active is not false %}checked{% endif %}> Show on the website</label>
+{% endmacro %}
+<ul class="edit-list">
+  {% for entry in entries %}
+    <li>
+      <form method="post" action="{{ url_for(save, **{key: entry.id}) }}">
+        {{ fields(entry) }}
+        <div class="row-actions start">
+          <button class="btn outline small" type="submit">Save</button>
+          <button class="link-button danger" type="submit" form="drop-{{ key }}-{{ entry.id }}">Remove</button>
+        </div>
+      </form>
+      <form id="drop-{{ key }}-{{ entry.id }}" method="post" action="{{ url_for(drop, **{key: entry.id}) }}" onsubmit="return confirm('Remove this {{ noun }}? Records already made with it are kept.')"></form>
+    </li>
+  {% endfor %}
+</ul>
+<form class="entry-new" method="post" action="{{ url_for(save) }}">
+  <h3>Add a {{ noun }}</h3>
+  {{ fields(none) }}
+  <button class="btn small" type="submit" style="margin-top:14px">Add</button>
+</form>

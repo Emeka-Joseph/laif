@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Skills &amp; talents · LAIF Community{% endblock %}
+{% block title %}Skills &amp; Talents · LAIF Community{% endblock %}
 {% block content %}
 
 <section class="page-hero">
@@ -21,29 +21,21 @@
       {% endif %}
     </div>
 
-    <div class="cards">
-      {% for member in members %}
-        <a class="card member-card" href="{{ url_for('user.member_profile', user_id=member.id) }}">
-          <div class="member-avatar">
-            {% if member.photo %}
-              <img src="{{ url_for('static', filename='uploads/' ~ member.photo) }}" alt="{{ member.name }}" loading="lazy">
-            {% else %}
-              <span>{{ member.initials }}</span>
-            {% endif %}
-          </div>
-          <div class="eyebrow">{{ member.skills or "Member" }}</div>
-          <h3>{{ member.name }}</h3>
-          {# A summary only — the whole bio is on the member's own page. #}
-          <p>{{ (member.bio or "A valued member of the LAIF family.")|first_words(bio_words) }}</p>
-          <span class="member-meta">
-            {% if member.portfolio %}{{ member.portfolio|length }} item(s) of work{% else %}View profile{% endif %}
-          </span>
-        </a>
-      {% else %}
-        <div class="notice">The directory is just getting started. Sign up to be one of the first profiles.</div>
-      {% endfor %}
-    </div>
+    <form class="talent-search" method="get" action="{{ url_for('user.skills') }}" role="search"
+          data-talent-search="{{ url_for('user.skills_results') }}">
+      <label for="talent-query">Find someone by skill, talent or name</label>
+      <div class="talent-search-row">
+        <input id="talent-query" type="search" name="q" value="{{ query }}" maxlength="80" autocomplete="off"
+               autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-controls="talent-results"
+               placeholder="e.g. IT, photography, Grace">
+        <button class="btn" type="submit">Search</button>
+      </div>
+    </form>
+
+    <div id="talent-results">{% include "user/_talent_results.html" %}</div>
   </div>
 </section>
 
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/talents.js') }}"></script>{% endblock %}

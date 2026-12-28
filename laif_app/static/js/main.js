@@ -5,6 +5,20 @@
 document.addEventListener("DOMContentLoaded", () => {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---- The visitor's clock ----
+     The devotional and the reading open at midnight where the reader is, so
+     the server is told how far this device is from UTC. On the first visit
+     (or after travelling) a page showing another day is loaded once more. */
+  const clock = String(-new Date().getTimezoneOffset());
+  const clockSaved = () => (document.cookie.match(/(?:^|; )laif_clock=([^;]*)/) || [])[1] === clock;
+  if (!clockSaved()) {
+    document.cookie = `laif_clock=${clock}; path=/; max-age=31536000; SameSite=Lax`;
+    const shown = document.querySelector("[data-today]");
+    const now = new Date();
+    const here = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    if (shown && shown.dataset.today !== here && clockSaved()) window.location.reload();
+  }
+
   /* ---- Sticky nav state ---- */
   const nav = document.querySelector(".nav");
   if (nav) {
@@ -31,11 +45,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* ---- Gallery crossfade ---- */
-  const slides = [...document.querySelectorAll(".slide")];
-  const dots = [...document.querySelectorAll(".dot")];
-  if (slides.length > 1) {
-    let index = 0;
+  /* ---- Crossfading carousels ----
+     The home page has two: the opening pictures and "Life at LAIF". Each
+     [data-carousel] runs on its own clock with its own dots, which are
+     either inside it or named by data-dots. */
+  document.querySelectorAll("[data-carousel]").forEach((carousel) => {
+    const slides = [...carousel.querySelectorAll(".slide")];
+    if (slides.length < 2) return;
+
+    const dotHost = carousel.dataset.dots
+      ? document.getElementById(carousel.dataset.dots)
+      : carousel.querySelector(".dots");
+    const dots = dotHost ? [...dotHost.querySelectorAll(".dot")] : [];
+    const interval = parseInt(carousel.dataset.interval, 10) || 5200;
+    let index = Math.max(0, slides.findIndex((slide) => slide.classList.contains("active")));
     let timer;
 
     const show = (next) => {
@@ -46,30 +69,50 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dots[index]) dots[index].classList.add("active");
     };
 
+    const stop = () => clearInterval(timer);
     const start = () => {
       if (reduceMotion) return;
       stop();
-      timer = setInterval(() => show(index + 1), 5200);
+      timer = setInterval(() => show(index + 1), interval);
     };
-    const stop = () => clearInterval(timer);
 
     dots.forEach((dot, i) => {
       dot.style.cursor = "pointer";
       dot.setAttribute("role", "button");
+      dot.setAttribute("tabindex", "0");
       dot.setAttribute("aria-label", `Show photo ${i + 1}`);
-      dot.addEventListener("click", () => {
+      const go = () => {
         show(i);
         start();
+      };
+      dot.addEventListener("click", go);
+      dot.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          go();
+        }
       });
     });
 
-    const slider = document.querySelector(".slider");
-    if (slider) {
-      slider.addEventListener("mouseenter", stop);
-      slider.addEventListener("mouseleave", start);
-    }
+    carousel.addEventListener("mouseenter", stop);
+    carousel.addEventListener("mouseleave", start);
+
+    // A swipe moves one picture along, as a thumb expects.
+    let touchX = null;
+    carousel.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+    carousel.addEventListener("touchend", (e) => {
+      if (touchX === null) return;
+      const moved = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(moved) < 40) return;
+      show(index + (moved < 0 ? 1 : -1));
+      start();
+    }, { passive: true });
+
+    // No point turning pictures over in a tab nobody is looking at.
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
     start();
-  }
+  });
 
   /* ---- Scroll reveal ----
      Classes are added by JS so that content is never hidden when JS or
@@ -111,6 +154,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!file || !file.type.startsWith("image/")) return;
       target.src = URL.createObjectURL(file);
       target.hidden = false;
+      // On the site-pictures screen, flag the tile as changed but unsaved.
+      if (input.hasAttribute("data-mark-changed")) {
+        const tile = input.closest(".admin-photo");
+        if (tile) tile.classList.add("changed");
+      }
       const initials = document.getElementById("avatar-initials");
       if (initials) initials.hidden = true;
     });
@@ -129,18 +177,36 @@ document.addEventListener("DOMContentLoaded", () => {
     if (limit < 2) return;
     add.hidden = false;
 
+    const clear = (row) => {
+      row.querySelectorAll("input, textarea").forEach((input) => {
+        input.value = "";
+        input.removeAttribute("required");
+      });
+      row.querySelectorAll("select").forEach((select) => { select.selectedIndex = 0; });
+    };
+
     add.addEventListener("click", () => {
       const rows = group.querySelectorAll(".repeat-row");
       if (rows.length >= limit) return;
       const row = first.cloneNode(true);
-      row.querySelectorAll("input").forEach((input) => {
-        input.value = "";
-        input.removeAttribute("required");
-      });
+      clear(row);
       rows[rows.length - 1].after(row);
       if (rows.length + 1 >= limit) add.hidden = true;
       const focusTarget = row.querySelector("input");
       if (focusTarget) focusTarget.focus();
+    });
+
+    // A row's own remove button takes it out; the last row is emptied
+    // instead, so there is always one to type into. With JS off the
+    // buttons stay hidden and an emptied row is simply ignored on save.
+    group.querySelectorAll("[data-repeat-remove]").forEach((button) => { button.hidden = false; });
+    group.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-repeat-remove]");
+      if (!button) return;
+      const row = button.closest(".repeat-row");
+      if (group.querySelectorAll(".repeat-row").length > 1) row.remove();
+      else clear(row);
+      add.hidden = false;
     });
   });
 
@@ -303,18 +369,259 @@ document.addEventListener("DOMContentLoaded", () => {
                       e.clientY < box.top || e.clientY > box.bottom;
       if (outside) close();
     });
+  }
 
-    donate.querySelectorAll("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+  /* ---- Chosen files ----
+     A multi-file input only says "12 files". Listing the names lets the
+     admin see what is about to go up before pressing the button. */
+  document.querySelectorAll('input[type="file"][data-file-list]').forEach((input) => {
+    const list = document.getElementById(input.dataset.fileList);
+    if (!list) return;
+    const size = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`);
+    input.addEventListener("change", () => {
+      const files = [...(input.files || [])];
+      list.innerHTML = "";
+      list.hidden = files.length === 0;
+      files.slice(0, 12).forEach((file) => {
+        const item = document.createElement("li");
+        item.textContent = `${file.name} · ${size(file.size)}`;
+        list.appendChild(item);
+      });
+      if (files.length > 12) {
+        const more = document.createElement("li");
+        more.className = "more";
+        more.textContent = `+ ${files.length - 12} more`;
+        list.appendChild(more);
+      }
+    });
+  });
+
+  /* ---- Copy to clipboard ---- */
+  document.querySelectorAll("[data-copy-text]").forEach((btn) => {
+    const label = btn.textContent;
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copyText);
+      } catch (err) {
+        return; // No clipboard access: the text is on the page to select by hand.
+      }
+      btn.textContent = "Copied";
+      btn.classList.add("done");
+      setTimeout(() => { btn.textContent = label; btn.classList.remove("done"); }, 1800);
+    });
+  });
+
+  /* ---- A select that takes you somewhere ---- */
+  document.querySelectorAll("select[data-go]").forEach((select) => {
+    select.addEventListener("change", () => {
+      if (select.value) window.location.href = select.value;
+    });
+  });
+
+  /* ---- Bible reading plan: ticking days off ----
+     Two ways of remembering. Someone who has joined the plan (or is signed
+     in as a member) has each tick sent to the server, so it is there on
+     every device they use. Anyone else has their ticks kept in this
+     browser's own storage. Each plan has its own record, so next year's
+     plan starts clean. */
+  const plan = document.querySelector("[data-plan]");
+  if (plan) {
+    const key = `laif-bible-plan-${plan.dataset.planId}`;
+    const total = parseInt(plan.dataset.planTotal, 10) || 365;
+    const synced = plan.hasAttribute("data-plan-synced");
+
+    const stored = () => {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+      } catch (err) {
+        return new Set();
+      }
+    };
+
+    let read = stored();
+    if (synced) {
+      try {
+        read = new Set(JSON.parse(plan.dataset.planRead || "[]"));
+      } catch (err) {
+        read = new Set();
+      }
+    }
+
+    const boxes = [...plan.querySelectorAll("[data-plan-day]")];
+    const count = plan.querySelector("[data-plan-count]");
+    const bar = plan.querySelector("[data-plan-bar]");
+    const status = plan.querySelector("[data-plan-status]");
+
+    const paint = () => {
+      boxes.forEach((box) => {
+        const done = read.has(box.dataset.planDay);
+        box.checked = done;
+        const row = box.closest(".plan-row");
+        if (row) row.classList.toggle("read", done);
+      });
+      if (count) count.textContent = read.size;
+      if (bar) bar.style.width = `${Math.min(100, (read.size / total) * 100)}%`;
+    };
+
+    let statusTimer;
+    const say = (text, bad) => {
+      if (!status) return;
+      status.textContent = text;
+      status.classList.toggle("bad", Boolean(bad));
+      clearTimeout(statusTimer);
+      if (!bad) statusTimer = setTimeout(() => { status.textContent = ""; }, 2600);
+    };
+
+    const send = (days, isRead) =>
+      fetch(plan.dataset.planTick, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days, read: isRead }),
+      }).then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      });
+
+    // Ticks made on this device before joining are carried into the record,
+    // then the local copy is cleared so there is one source of truth.
+    if (synced) {
+      const earlier = [...stored()].filter((day) => !read.has(day));
+      const forget = () => {
         try {
-          await navigator.clipboard.writeText(btn.dataset.copy);
+          localStorage.removeItem(key);
         } catch (err) {
-          return; // No clipboard access (an insecure origin, say): the text is still there to select.
+          /* nothing to clear */
         }
-        btn.textContent = "Copied";
-        btn.classList.add("done");
-        setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
+      };
+      if (earlier.length) {
+        earlier.forEach((day) => read.add(day));
+        send(earlier, true)
+          .then((data) => {
+            read = new Set(data.read);
+            forget();
+            paint();
+          })
+          .catch(() => { /* kept locally; tried again on the next visit */ });
+      } else {
+        forget();
+      }
+    }
+
+    boxes.forEach((box) => {
+      box.addEventListener("change", () => {
+        const day = box.dataset.planDay;
+        const nowRead = box.checked;
+        if (nowRead) read.add(day);
+        else read.delete(day);
+        paint();
+
+        if (!synced) {
+          try {
+            localStorage.setItem(key, JSON.stringify([...read]));
+          } catch (err) {
+            /* Private browsing: the ticks last until the page is closed. */
+          }
+          return;
+        }
+
+        send([day], nowRead)
+          .then((data) => {
+            read = new Set(data.read);
+            paint();
+            say(nowRead ? "Saved to your record." : "Removed from your record.");
+          })
+          .catch(() => {
+            // Put the box back as it was: better than showing a tick that
+            // has not actually been recorded.
+            if (nowRead) read.delete(day);
+            else read.add(day);
+            paint();
+            say("That could not be saved. Check your connection and try again.", true);
+          });
       });
     });
+    paint();
+  }
+
+  /* ---- Chapters in a reading ----
+     The row of chapter buttons stays pinned under the menu (that part is
+     CSS). This lights up the chapter being read and keeps its button in
+     view when the row is wider than a phone. */
+  const chapterBar = document.querySelector("[data-chapter-bar]");
+  if (chapterBar) {
+    const links = [...chapterBar.querySelectorAll("[data-chapter]")];
+    const chapters = links
+      .map((link) => document.getElementById(link.dataset.chapter))
+      .filter(Boolean);
+    let lit = null;
+
+    const light = (id) => {
+      if (id === lit) return;
+      lit = id;
+      let current = null;
+      links.forEach((link) => {
+        const on = link.dataset.chapter === id;
+        link.classList.toggle("on", on);
+        if (on) {
+          link.setAttribute("aria-current", "true");
+          current = link;
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+      if (!current) return;
+      const left = current.offsetLeft - (chapterBar.clientWidth - current.offsetWidth) / 2;
+      chapterBar.scrollTo({ left: Math.max(0, left), behavior: reduceMotion ? "auto" : "smooth" });
+    };
+
+    // The chapter being read is the last one whose start has passed up
+    // under the pinned row.
+    const update = () => {
+      const line = chapterBar.getBoundingClientRect().bottom + 28;
+      let current = chapters[0];
+      chapters.forEach((chapter) => {
+        if (chapter.getBoundingClientRect().top <= line) current = chapter;
+      });
+      if (current) light(current.id);
+    };
+
+    // Run straight from the scroll event: it is a handful of measurements,
+    // and browsers already deliver scroll events once per frame.
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
   }
 });
+
+/* ---- Show / hide password ----
+   Every password box gets an eye button: tap to see what was typed, tap
+   again to hide it. Added here rather than in each form, so sign-in,
+   sign-up, password reset and the admin's own pages all have it. */
+(() => {
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.8 3.8"/><path d="M6.6 6.6A17.3 17.3 0 0 0 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    const wrap = document.createElement("span");
+    wrap.className = "password-field";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "password-toggle";
+    const show = (visible) => {
+      input.type = visible ? "text" : "password";
+      toggle.innerHTML = visible ? EYE_OFF : EYE;
+      toggle.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      toggle.setAttribute("aria-pressed", String(visible));
+    };
+    show(false);
+    toggle.addEventListener("click", () => {
+      show(input.type === "password");
+      input.focus();
+    });
+    wrap.appendChild(toggle);
+    // Never leave a password showing when the form is sent.
+    if (input.form) input.form.addEventListener("submit", () => show(false));
+  });
+})();

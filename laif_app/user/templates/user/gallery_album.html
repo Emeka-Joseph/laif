@@ -22,7 +22,7 @@
         {% for photo in photos %}
           {% set src = url_for('static', filename='uploads/' ~ photo.filename) %}
           <figure class="tile">
-            <button type="button" class="tile-open"
+            <button type="button" class="tile-open fit" style="--photo:url('{{ src }}')"
                     data-kind="image"
                     data-src="{{ src }}"
                     data-title="{{ album.title }}"

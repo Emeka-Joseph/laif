@@ -1,0 +1,5 @@
+# For a VPS (see DEPLOY-VPS.md): the site's own libraries, plus Gunicorn,
+# the server that runs the app behind Nginx. cPanel does not need this file;
+# Passenger plays Gunicorn's part there.
+-r requirements.txt
+gunicorn==23.0.0

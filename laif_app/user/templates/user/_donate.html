@@ -27,33 +27,15 @@
     <div class="donate-step" data-donate-step="{{ option.code }}" hidden>
       <button type="button" class="donate-back" data-donate-back>← Choose another currency</button>
       <h3><span class="currency-symbol small" aria-hidden="true">{{ option.symbol }}</span> {{ option.name }} ({{ option.code }})</h3>
-      <p class="donate-lead">
+      {% if option.accounts %}<p class="donate-lead">
         {% if reference %}
           Please use <strong>{{ reference }}</strong> as the transfer reference, and keep your receipt.
         {% else %}
           Please add the name of the project as the transfer reference, and keep your receipt.
         {% endif %}
-      </p>
+      </p>{% endif %}
 
-      {% for account in option.accounts %}
-        <div class="donate-account">
-          {% if account.label %}<div class="eyebrow">{{ account.label }}</div>{% endif %}
-          <dl class="giving-list">
-            {% for label, value, copyable in account.fields %}
-              <div>
-                <dt>{{ label }}</dt>
-                <dd>
-                  <span>{{ value }}</span>
-                  {% if copyable %}
-                    <button type="button" class="copy-btn" data-copy="{{ value }}" aria-label="Copy {{ label }}">Copy</button>
-                  {% endif %}
-                </dd>
-              </div>
-            {% endfor %}
-          </dl>
-          {% if account.note %}<p class="donate-note">{{ account.note }}</p>{% endif %}
-        </div>
-      {% endfor %}
+      {% include "user/_account_cards.html" %}
     </div>
   {% endfor %}
 </dialog>

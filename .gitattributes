@@ -1,0 +1,6 @@
+# Files that run on a Linux server keep Linux line endings, even when the
+# repository is checked out on Windows: a shell script or systemd unit with
+# Windows line endings fails on the server.
+*.sh text eol=lf
+*.service text eol=lf
+vps/* text eol=lf
