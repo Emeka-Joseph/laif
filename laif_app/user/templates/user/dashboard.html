@@ -261,7 +261,6 @@
       <div class="dash-card partner-mine" id="partnership">
         <h2 class="dash-title">My partnership</h2>
         {% for partner in partnerships %}<p><strong>{{ partner.pledge }}</strong> · {{ partner.plan_name }}, since {{ partner.created_at.strftime('%d %b %Y') }}</p>{% endfor %}
-        {% if partners_group %}<a class="btn whatsapp" href="{{ partners_group }}" target="_blank" rel="noopener">Open the partners' WhatsApp group</a>{% endif %}
         <p class="dash-hint" style="margin-top:14px">To change or end your partnership, please contact the church office.</p>
       </div>
     {% endif %}

@@ -63,6 +63,11 @@
         <span class="stat-label">Offerings waiting for prayer</span>
         <span class="stat-more">Open →</span>
       </a>
+      <a class="stat-tile {% if stats.donors_waiting %}warn{% endif %}" href="{{ url_for('admin.donors') }}">
+        <span class="stat-value">{{ stats.donors }}</span>
+        <span class="stat-label">Donors to projects{% if stats.donors_waiting %} · {{ stats.donors_waiting }} to pray for{% endif %}</span>
+        <span class="stat-more">Open →</span>
+      </a>
       <a class="stat-tile {% if stats.partners_new %}warn{% endif %}" href="{{ url_for('admin.partners') }}">
         <span class="stat-value">{{ stats.partners }}</span>
         <span class="stat-label">Partners{% if stats.partners_new %} · {{ stats.partners_new }} new{% endif %}</span>

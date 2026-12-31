@@ -324,21 +324,58 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   /* ---- Donate dialog ----
-     Any [data-donate] button opens it. The giver picks a currency, then sees
-     the accounts the office has entered for it. With a single currency the
-     picking step is skipped. */
+     Any [data-donate] button opens it. The giver fills in the small form,
+     which is sent without leaving the page, and then sees the account for the
+     currency they chose. Giving quietly skips the form: they pick a currency
+     instead, or go straight to the accounts when there is only one. */
   const donate = document.getElementById("donate");
   if (donate) {
     const steps = [...donate.querySelectorAll("[data-donate-step]")];
     const choices = donate.querySelectorAll("[data-currency]");
     const single = choices.length === 1;
+    const donor = donate.querySelector("[data-donor-form]");
+    const problem = donate.querySelector("[data-donor-problem]");
+    const thanks = donate.querySelector("[data-donate-thanks]");
 
     const show = (name) => {
       steps.forEach((step) => { step.hidden = step.dataset.donateStep !== name; });
       const current = steps.find((step) => !step.hidden);
-      const target = current && current.querySelector("button");
+      // The form's only button is at its foot, so nothing there is focused.
+      const target = name !== "tell" && current && current.querySelector("button");
       if (target) target.focus();
+      donate.scrollTop = 0;
     };
+    const accounts = () => show(single ? choices[0].dataset.currency : "pick");
+
+    donate.querySelector("[data-donate-quiet]").addEventListener("click", accounts);
+    donor.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const button = donor.querySelector('[type="submit"]');
+      if (button.disabled) return;
+      button.disabled = true;
+      problem.hidden = true;
+      let answer = null;
+      try {
+        const reply = await fetch(donor.getAttribute("action"), {
+          method: "POST", body: new FormData(donor), headers: { "X-Requested-With": "fetch" },
+        });
+        answer = await reply.json();
+      } catch (_) { /* no connection, or not the answer expected */ }
+      button.disabled = false;
+      if (!answer || answer.error) {
+        problem.textContent = answer ? answer.error
+          : "This could not be sent. Please check your connection and try again, or go straight to the account details below.";
+        problem.hidden = false;
+        const field = answer && donor.elements[answer.field];
+        if (field && field.focus) field.focus();
+        else problem.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      donor.reset();
+      thanks.textContent = answer.thanks;
+      thanks.hidden = false;
+      show(steps.some((step) => step.dataset.donateStep === answer.show) ? answer.show : "done");
+    });
 
     donate.querySelectorAll("[data-donate-back]").forEach((btn) => {
       if (single) btn.hidden = true;
@@ -347,7 +384,9 @@ document.addEventListener("DOMContentLoaded", () => {
     choices.forEach((btn) => btn.addEventListener("click", () => show(btn.dataset.currency)));
 
     const open = () => {
-      show(single ? choices[0].dataset.currency : "pick");
+      thanks.hidden = true;
+      problem.hidden = true;
+      show("tell");
       if (typeof donate.showModal === "function") donate.showModal();
       else donate.setAttribute("open", "");
       document.body.classList.add("donate-open");
@@ -358,7 +397,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     document.querySelectorAll("[data-donate]").forEach((btn) => btn.addEventListener("click", open));
-    donate.querySelector("[data-donate-close]").addEventListener("click", close);
+    donate.querySelectorAll("[data-donate-close]").forEach((btn) => btn.addEventListener("click", close));
     donate.addEventListener("close", () => document.body.classList.remove("donate-open"));
     // A click on the backdrop lands on the dialog element itself — but so
     // does one on its padding, so only close when it is outside the box.

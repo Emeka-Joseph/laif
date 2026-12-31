@@ -83,7 +83,11 @@
   </div>
 </section>
 
-{% with reference=None %}{% include "user/_donate.html" %}{% endwith %}
+{% with target=None, options=active %}{% include "user/_donate.html" %}{% endwith %}
 {% endif %}
 
+{% include "user/_progress_viewer.html" %}
+
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/progress.js') }}"></script>{% endblock %}

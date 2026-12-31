@@ -51,7 +51,6 @@ from laif_app.models import (
     Resource,
     ResourceCategory,
     SiteImage,
-    SiteSetting,
     Testimony,
     User,
     WorkLink,
@@ -578,7 +577,6 @@ def dashboard():
         max_testimony=MAX_TESTIMONY_CHARS,
         partnerships=(Partner.query.filter_by(user_id=user.id).filter(Partner.status != "ended")
                       .order_by(Partner.id.desc()).all()),
-        partners_group=SiteSetting.get("partnership_whatsapp"),
     )
 
 
@@ -1051,6 +1049,7 @@ def projects():
         active=active,
         completed=completed,
         paused=paused,
+        countries=COUNTRIES,
         # With no bank accounts entered the giving panel and the donate
         # buttons are hidden rather than leading to an empty dialog.
         giving=giving_options(),
@@ -1070,6 +1069,7 @@ def project_detail(project_id):
         "user/project_detail.html",
         project=project,
         others=others,
+        countries=COUNTRIES,
         giving=giving_options(),
     )
 

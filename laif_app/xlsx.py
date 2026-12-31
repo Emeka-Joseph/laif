@@ -8,6 +8,7 @@ failing to install on the host.
 
 import io
 import zipfile
+from decimal import Decimal
 from xml.sax.saxutils import escape
 
 _CONTENT_TYPES = (
@@ -82,6 +83,8 @@ def _cell(row, column, value, style):
         return ""
     reference = f"{_column(column)}{row}"
     style_attr = f' s="{style}"' if style else ""
+    if isinstance(value, Decimal):
+        return f'<c r="{reference}"{style_attr}><v>{value:f}</v></c>'
     return (f'<c r="{reference}" t="inlineStr"{style_attr}>'
             f'<is><t xml:space="preserve">{escape(text)}</t></is></c>')
 
@@ -91,7 +94,8 @@ def workbook(headings, rows, sheet_name="Sheet1"):
 
     Every value is written as text, which is deliberate: a phone number or an
     invitation code that Excel read as a number would lose its leading zeros
-    and its plus sign.
+    and its plus sign. The exception is a Decimal, an amount of money, which
+    goes in as a number so that it can be added up.
     """
     table = [list(headings)] + [list(row) for row in rows]
 

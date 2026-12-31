@@ -9,7 +9,7 @@
     <p>{{ partner.pledge }}</p>
     <div class="hero-actions">
       <a class="btn outline" href="{{ url_for('admin.partners') }}">← All partners</a>
-      {% if whatsapp %}<a class="btn whatsapp" href="{{ whatsapp }}" target="_blank" rel="noopener">{{ 'Send the group link on WhatsApp' if has_group else 'Message on WhatsApp' }}</a>{% endif %}
+      {% if whatsapp %}<a class="btn whatsapp" href="{{ whatsapp }}" target="_blank" rel="noopener">{{ 'Invite to the WhatsApp group' if group else 'Message on WhatsApp' }}</a>{% endif %}
     </div>
   </div>
 </section>
@@ -33,6 +33,13 @@
     </div>
 
     <aside class="admin-detail-side">
+      {% if group %}
+        <div class="side-card">
+          <h3>WhatsApp group</h3>
+          <p class="dash-hint">{% if whatsapp %}“Invite to the WhatsApp group” above opens WhatsApp with the message written out. You can also copy the link and send it yourself.{% else %}This phone number has no country code, so WhatsApp cannot be opened from here. Copy the link and send it yourself.{% endif %} Partners do not see the link on the website.</p>
+          <button type="button" class="copy-btn" data-copy-text="{{ group }}">Copy the group link</button>
+        </div>
+      {% endif %}
       <div class="side-card">
         <h3>Follow-up</h3>
         <form method="post">

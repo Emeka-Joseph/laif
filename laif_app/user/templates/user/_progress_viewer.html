@@ -1,0 +1,17 @@
+{# The pictures of one project, opened over the page by any [data-progress]
+   button. progress.js fills it in and slides through them. #}
+<dialog class="donate progress-view" id="progress-view" aria-labelledby="progress-title">
+  <div class="donate-head">
+    <div>
+      <div class="eyebrow">Project progress</div>
+      <h2 id="progress-title"></h2>
+    </div>
+    <button class="donate-close" type="button" data-progress-close aria-label="Close">&times;</button>
+  </div>
+  <div class="slides-frame">
+    <div class="slides" data-slides tabindex="0" aria-label="Project pictures"></div>
+    <button class="slide-step back" type="button" data-slide="-1" aria-label="Previous picture">&#8249;</button>
+    <button class="slide-step next" type="button" data-slide="1" aria-label="Next picture">&#8250;</button>
+  </div>
+  <p class="slides-count" data-slides-count aria-live="polite"></p>
+</dialog>

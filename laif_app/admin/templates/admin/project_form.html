@@ -76,7 +76,7 @@
 
       {% if photos %}
         <label>Photographs on this project</label>
-        <p class="dash-hint" style="margin-top:6px">The cover is the one shown on the project's tile. Tick any you want taken off, then save.</p>
+        <p class="dash-hint" style="margin-top:6px">The cover is the one shown on the project's tile. Visitors slide through all of them with the “View progress” button. Tick any you want taken off, then save.</p>
         <div class="photo-picker">
           {% for photo in photos %}
             <figure class="photo-pick {% if photo.filename == project.image %}is-cover{% endif %}">
@@ -96,7 +96,7 @@
         <p class="dash-hint" style="margin-top:8px">
           Choose several at once — hold Ctrl (or Cmd) to pick more than one, or select them all on a phone.
           Up to {{ max_photos }} per project{% if photos %}, so {{ room }} more{% endif %}; {{ max_upload_mb }}MB each{% if optimizing %}, resized for the web automatically{% endif %}.
-          {% if not photos %}The first becomes the cover.{% endif %}
+          {% if not photos %}The first becomes the cover, and visitors slide through all of them with the “View progress” button.{% endif %}
         </p>
         <ul class="file-list" id="project-photos-list" hidden></ul>
       {% else %}

@@ -13,13 +13,8 @@
 <section class="section">
   <div class="container narrow-page">
     <div class="dash-card partner-mine">
-      <h2 class="dash-title">Join the partners' WhatsApp group</h2>
-      {% if group %}
-        <p>This is where partners are told about special prayers and meetings. Please join now, while this page is open.</p>
-        <a class="btn whatsapp" href="{{ group }}" target="_blank" rel="noopener">Join the WhatsApp group</a>
-      {% else %}
-        <p>The church office will add you to the partners' WhatsApp group on <strong>{{ partner.phone }}</strong>.</p>
-      {% endif %}
+      <h2 class="dash-title">The partners' WhatsApp group</h2>
+      <p>This is where partners are told about special prayers and meetings. The church office will send your invitation to <strong>{{ partner.phone }}</strong>.</p>
     </div>
 
     <div class="dash-card" id="accounts">

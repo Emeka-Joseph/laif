@@ -26,7 +26,7 @@ def _excel(headings, rows, sheet, filename):
 
 def _back(fallback):
     """To the list as it was filtered, which the form carries along."""
-    args = {key: value for key, value in request.args.items() if key in {"purpose", "show", "page"}}
+    args = {key: value for key, value in request.args.items() if key in {"purpose", "show", "page", "q", "project", "kind"}}
     return redirect(url_for(fallback, **args))
 
 
@@ -174,6 +174,15 @@ def _filtered_partners(args):
     return query.order_by(Partner.id.desc()), filters
 
 
+def _invitation(partner, group):
+    """The WhatsApp message inviting a partner to the group, ready to send.
+    Blank when their number has no country code to send it to."""
+    number = whatsapp_number(partner.phone)
+    text = (f"Hello {partner.name.split()[0]}, thank you for partnering with LAIF Church."
+            + (f" Please join our partners' WhatsApp group here: {group}" if group else ""))
+    return f"https://wa.me/{number}?text={quote(text)}" if number else ""
+
+
 @admin_bp.route("/partners")
 @admin_required
 def partners():
@@ -183,12 +192,14 @@ def partners():
               .filter(Partner.status != "ended")
               .group_by(Partner.plan_name, Partner.currency)
               .order_by(Partner.plan_name, Partner.currency).all())
+    group, shown = SiteSetting.get("partnership_whatsapp"), query.all()
     return render_template(
         "admin/partners.html",
-        partners=query.all(), filters=filters, totals=totals, statuses=Partner.STATUSES,
+        invitations={p.id: _invitation(p, group) for p in shown} if group else {},
+        partners=shown, filters=filters, totals=totals, statuses=Partner.STATUSES,
         total=Partner.query.count(),
         plan_names=[name for (name,) in db.session.query(Partner.plan_name).distinct().order_by(Partner.plan_name)],
-        has_group=bool(SiteSetting.get("partnership_whatsapp")),
+        has_group=bool(group),
         export_args={key: value for key, value in filters.items() if value},
     )
 
@@ -219,13 +230,10 @@ def partner_detail(partner_id):
         return redirect(url_for("admin.partner_detail", partner_id=partner.id))
 
     group = SiteSetting.get("partnership_whatsapp")
-    number = whatsapp_number(partner.phone)
-    text = (f"Hello {partner.name.split()[0]}, thank you for partnering with LAIF Church."
-            + (f" Please join our partners' WhatsApp group here: {group}" if group else ""))
     return render_template(
         "admin/partner_detail.html", partner=partner, statuses=Partner.STATUSES,
         member=db.session.get(User, partner.user_id) if partner.user_id else None,
-        whatsapp=f"https://wa.me/{number}?text={quote(text)}" if number else "", has_group=bool(group),
+        whatsapp=_invitation(partner, group), group=group,
     )
 
 

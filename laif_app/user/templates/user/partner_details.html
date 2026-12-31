@@ -15,11 +15,7 @@
     <div class="dash-card partner-mine">
       <h2 class="dash-title">Your partnership</h2>
       {% for partner in partners %}<p>{% if several_names %}{{ partner.name }}: {% endif %}<strong>{{ partner.pledge }}</strong> · {{ partner.plan_name }}, since {{ partner.created_at.strftime('%d %b %Y') }}</p>{% endfor %}
-      {% if group %}
-        <a class="btn whatsapp" href="{{ group }}" target="_blank" rel="noopener">Open the partners' WhatsApp group</a>
-      {% else %}
-        <p>The church office will add you to the partners' WhatsApp group.</p>
-      {% endif %}
+      <p>Not in the partners' WhatsApp group yet? The church office will invite you.</p>
       <p class="dash-hint" style="margin-top:14px">To change or end your partnership, please contact the church office on <a class="text-link" href="tel:+96566332846">+965 6633 2846</a>.</p>
     </div>
 

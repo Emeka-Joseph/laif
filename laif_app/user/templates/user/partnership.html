@@ -18,7 +18,6 @@
       <div class="dash-card partner-mine">
         <h2 class="dash-title">You are a partner</h2>
         {% for partner in mine %}<p><strong>{{ partner.pledge }}</strong> · {{ partner.plan_name }}, since {{ partner.created_at.strftime('%d %b %Y') }}</p>{% endfor %}
-        {% if group %}<a class="btn whatsapp" href="{{ group }}" target="_blank" rel="noopener">Open the partners' WhatsApp group</a>{% endif %}
         <a class="btn outline" href="{{ url_for('user.partner_details') }}">See where to give</a>
       </div>
     {% endif %}
@@ -67,7 +66,7 @@
 
         <label class="not-for-people" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
         <button class="btn" type="submit">Become a partner</button>
-        <p class="dash-hint" style="margin-top:14px">Next you will see the link to the partners' WhatsApp group and where to send your gift. Nothing is taken from you automatically. You can come back to those details at any time with your email address or phone number.</p>
+        <p class="dash-hint" style="margin-top:14px">Next you will see where to send your gift, and the church office will invite you to the partners' WhatsApp group. Nothing is taken from you automatically. You can come back to those details at any time with your email address or phone number.</p>
       </form>
     {% else %}
       <div class="notice">The partnership form is closed just now. Please call or WhatsApp the church office on

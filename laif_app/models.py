@@ -947,6 +947,51 @@ class Offering(db.Model):
     prayed_at = db.Column(db.DateTime, nullable=True)
 
 
+class Donation(db.Model):
+    """A gift to a project, in the giver's own words: given, or still to come.
+
+    Money goes by bank transfer, so nothing here is proof of payment, and
+    `Project.raised` is still the office's to update.
+    """
+
+    ANY_PROJECT = "Where it is needed most"
+
+    id = db.Column(db.Integer, primary_key=True)
+    # The title is copied, so the record outlives the project.
+    project_id = db.Column(db.Integer, nullable=True)
+    project_title = db.Column(db.String(200), nullable=False, default=ANY_PROJECT)
+    user_id = db.Column(db.Integer, nullable=True)  # blank for a non-member
+    name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(60), nullable=False)
+    country = db.Column(db.String(120), nullable=False, default="")
+    currency = db.Column(db.String(10), nullable=False, default="KWD")
+    amount = db.Column(db.Numeric(14, 3), nullable=False)
+    is_given = db.Column(db.Boolean, nullable=False, default=False)
+    prayer = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    prayed_at = db.Column(db.DateTime, nullable=True)
+
+    @staticmethod
+    def waiting_for_prayer():
+        """The condition for a gift whose prayer request is still open."""
+        return db.and_(Donation.prayer != "", Donation.prayed_at.is_(None))
+
+    @property
+    def kind_label(self):
+        return "Given" if self.is_given else "To give"
+
+    @property
+    def amount_text(self):
+        """KWD 20, KWD 12.50, KWD 12.125"""
+        whole, _, part = f"{self.amount:,.3f}".partition(".")
+        part = part[:2] if part.endswith("0") else part
+        return f"{self.currency} {whole}" + (f".{part}" if part.strip("0") else "")
+
+    def same_as(self, other):
+        return all(getattr(self, field) == getattr(other, field) for field in
+                   ("project_id", "phone", "country", "currency", "amount", "is_given", "prayer"))
+
+
 class PrayerRequest(db.Model):
     """What somebody asked the church to pray about. Never shown in public.
 

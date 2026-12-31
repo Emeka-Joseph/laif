@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Donors · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Donors.</h1>
+    <p>People who filled in the form in the Donate window on the projects pages. The amounts are what they typed, so please check them with the bank.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.export_donors', **filters) }}">Export to Excel</a>
+      <a class="btn" href="{{ url_for('admin.export_donors_pdf', **filters) }}">Export to PDF</a>
+      <a class="btn outline" href="{{ url_for('user.projects') }}">View the public page</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    {% if totals %}
+      <div class="panel">
+        <div class="panel-head"><h2>Totals{% if filters %} for this list{% endif %}</h2></div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr><th>Currency</th><th>Given</th><th>To give</th></tr></thead>
+            <tbody>{% for currency, given, to_give in totals %}<tr><td>{{ currency }}</td><td>{{ '{:,.2f}'.format(given|float) }}</td><td>{{ '{:,.2f}'.format(to_give|float) }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        <p class="panel-foot">These do not change the “Raised so far” figure on a project. Update that on the project once the money has arrived.</p>
+      </div>
+    {% endif %}
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{{ page.total }} record{{ '' if page.total == 1 else 's' }}{% if filters %} <span class="of-total">of {{ total }}</span>{% endif %}</h2>
+        <form class="filter-bar" method="get">
+          <input name="q" value="{{ filters.q or '' }}" placeholder="Search name, phone, country" aria-label="Search donors">
+          <select name="project" aria-label="Filter by project"><option value="">Every project</option>{% for title in titles %}<option value="{{ title }}" {% if filters.project == title %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+          <select name="kind" aria-label="Filter by given or to give">{% for value, label in kinds.items() %}<option value="{{ value }}" {% if (filters.kind or '') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <button class="btn small" type="submit">Show</button>
+          {% if filters %}<a class="btn outline small" href="{{ url_for('admin.donors') }}">Clear</a>{% endif %}
+        </form>
+      </div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Donor</th><th>Gift</th><th>Project</th><th>Prayer request</th><th>Date</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for gift in page.items %}
+              <tr>
+                <td>
+                  {% if gift.user_id %}<a href="{{ url_for('admin.member_detail', user_id=gift.user_id) }}">{{ gift.name }}</a>
+                  {% else %}<strong>{{ gift.name }}</strong>{% endif %}
+                  <div class="cell-sub"><a href="tel:{{ gift.phone }}">{{ gift.phone }}</a></div>
+                  <div class="cell-sub">{{ gift.country }}</div>
+                </td>
+                <td>{{ gift.amount_text }}<div><span class="pill {{ 'active' if gift.is_given else 'paused' }}">{{ gift.kind_label }}</span></div></td>
+                <td>{{ gift.project_title }}</td>
+                <td class="prayer-cell">{{ gift.prayer or '—' }}</td>
+                <td>{{ gift.created_at.strftime('%d %b %Y') }}{% if gift.prayed_at %}<div class="cell-sub">Prayed {{ gift.prayed_at.strftime('%d %b') }}</div>{% endif %}</td>
+                <td class="right">
+                  <div class="row-actions">
+                    <button class="btn outline small" form="given-{{ gift.id }}">{{ 'Undo given' if gift.is_given else 'Mark as given' }}</button>
+                    {% if gift.prayer %}<button class="btn outline small" form="prayed-{{ gift.id }}">{{ 'Undo prayed' if gift.prayed_at else 'Prayed for' }}</button>{% endif %}
+                    <button class="btn small danger" form="drop-gift-{{ gift.id }}">Delete</button>
+                  </div>
+                  <form id="given-{{ gift.id }}" method="post" action="{{ url_for('admin.mark_given', donation_id=gift.id, page=page.page, **filters) }}"></form>
+                  {% if gift.prayer %}<form id="prayed-{{ gift.id }}" method="post" action="{{ url_for('admin.mark_donor_prayed', donation_id=gift.id, page=page.page, **filters) }}"></form>{% endif %}
+                  <form id="drop-gift-{{ gift.id }}" method="post" action="{{ url_for('admin.delete_donation', donation_id=gift.id, page=page.page, **filters) }}" onsubmit="return confirm('Delete this record for good?')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="empty">{{ 'No donor matches that search.' if filters else 'No donors yet.' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.pages > 1 %}
+        <p class="panel-foot message-nav">
+          {% if page.has_prev %}<a href="{{ url_for('admin.donors', page=page.prev_num, **filters) }}">← Newer</a>{% else %}<span></span>{% endif %}
+          <span>Page {{ page.page }} of {{ page.pages }}</span>
+          {% if page.has_next %}<a href="{{ url_for('admin.donors', page=page.next_num, **filters) }}">Older →</a>{% else %}<span></span>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

@@ -18,7 +18,7 @@
 <section class="section admin-section">
   <div class="container">
     {% if not has_group %}
-      <div class="notice warn" style="margin-bottom:24px">The partners' WhatsApp group link is not set, so new partners are told the office will add them. <a href="{{ url_for('admin.partnership_settings') }}">Add the link</a>.</div>
+      <div class="notice warn" style="margin-bottom:24px">The partners' WhatsApp group link is not set, so there is nothing to invite new partners with. <a href="{{ url_for('admin.partnership_settings') }}">Add the link</a>.</div>
     {% endif %}
 
     {% if totals %}
@@ -56,7 +56,12 @@
                 <td>{{ partner.pledge }}<div class="cell-sub">{{ partner.plan_name }}</div></td>
                 <td><span class="pill {{ partner.status }}">{{ partner.status_label }}</span></td>
                 <td>{{ partner.created_at.strftime('%d %b %Y') }}</td>
-                <td class="right"><a class="btn outline small" href="{{ url_for('admin.partner_detail', partner_id=partner.id) }}">Open</a></td>
+                <td class="right">
+                  <div class="row-actions">
+                    {% if partner.status != 'ended' and invitations.get(partner.id) %}<a class="btn small whatsapp" href="{{ invitations[partner.id] }}" target="_blank" rel="noopener" title="Opens WhatsApp with the group link written out">Invite</a>{% endif %}
+                    <a class="btn outline small" href="{{ url_for('admin.partner_detail', partner_id=partner.id) }}">Open</a>
+                  </div>
+                </td>
               </tr>
             {% else %}
               <tr><td colspan="6" class="empty">{{ 'No partner matches that search.' if export_args else 'No partners yet.' }}</td></tr>

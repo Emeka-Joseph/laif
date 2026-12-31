@@ -2,9 +2,11 @@
 
 Both are open to anyone, signed in or not. Each is a short form followed by a
 page that only the person who filled it in can open (their session remembers
-which record is theirs): the offering's page shows the account to give into,
-the partner's page also shows the partners' WhatsApp group. A partner who comes
+which record is theirs) and shows the account to give into. A partner who comes
 back later finds that page again with their email address or phone number.
+
+The partners' WhatsApp group is never shown on these pages: the office invites
+each partner itself, from their record in the admin panel.
 """
 
 import re
@@ -140,7 +142,6 @@ def _partnership_page(form=None):
         countries=COUNTRIES,
         intro=SiteSetting.get("partnership_intro", DEFAULT_PARTNERSHIP_INTRO),
         mine=mine,
-        group=SiteSetting.get("partnership_whatsapp") if mine else "",
         form=form or {
             "name": user.name if user else "",
             "email": user.email if user else "",
@@ -200,6 +201,7 @@ def join_partnership():
         f"{partner.name} has signed up as a partner.\n\nPlan: {partner.plan_name}\n"
         f"Amount: {partner.pledge}\nPhone / WhatsApp: {partner.phone}\nEmail: {partner.email}\n"
         f"Country: {partner.country or 'not given'}\n\nPrayer request:\n{partner.prayer or 'none'}\n\n"
+        "Open their record to invite them to the partners' WhatsApp group: "
         + url_for("admin.partner_detail", partner_id=partner.id, _external=True),
     )
     return redirect(url_for("user.partner_welcome"))
@@ -295,7 +297,7 @@ def find_partnership():
 
 @user_bp.route("/partnership/details")
 def partner_details():
-    """What a returning partner signed up to, the group, and where to give.
+    """What a returning partner signed up to, and where to give.
 
     An email address or phone number is not a secret, so this page leaves out
     the contact details and the prayer request they wrote.
@@ -313,13 +315,12 @@ def partner_details():
     return render_template(
         "user/partner_details.html", partners=partners, giving=giving, chosen=chosen,
         several_names=len({p.name.lower() for p in partners}) > 1,
-        group=SiteSetting.get("partnership_whatsapp"),
     )
 
 
 @user_bp.route("/partnership/welcome")
 def partner_welcome():
-    """After the form: thank you, the partners' WhatsApp group, where to give."""
+    """After the form: thank you, and where to give."""
     partner = db.session.get(Partner, session.get("partner_id") or 0)
     if not partner or partner.status == "ended":
         return redirect(url_for("user.partnership"))
@@ -328,6 +329,5 @@ def partner_welcome():
     chosen = chosen_option(giving, wanted)
     return render_template(
         "user/partner_welcome.html", partner=partner, giving=giving, chosen=chosen,
-        group=SiteSetting.get("partnership_whatsapp"),
         thanks=SiteSetting.get("partnership_thanks", DEFAULT_PARTNERSHIP_THANKS),
     )

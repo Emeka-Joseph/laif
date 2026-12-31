@@ -3664,3 +3664,64 @@ textarea.tall { min-height: 260px; }
   .invite-pair { grid-template-columns: 1fr; }
   .store-grid .work-card-media { height: 260px; }
 }
+
+/* ============================================================
+   Donors, and "View progress" on a project
+   ============================================================ */
+
+.donate { scrollbar-width: thin; }
+.donate-step[hidden], .donate-thanks[hidden], .donor-problem[hidden] { display: none; }
+.donate-thanks { margin: 0 0 20px; border-left: 4px solid var(--green); color: var(--ink); }
+.donor-form > label:first-child, .donor-form > .field-grid:first-child label:nth-child(-n+2) { margin-top: 0; }
+.donor-form .field-grid label { min-width: 0; }
+.donor-form textarea { min-height: 92px; }
+.gift-kind { grid-template-columns: 1fr 1fr; margin-top: 22px; }
+.gift-kind .choice-box { min-height: 0; padding: 13px 15px; }
+.donor-problem { margin: 18px 0 0; padding: 11px 14px; border-radius: var(--r-md); background: #faeaea; color: var(--crimson-dark); font-size: .92rem; }
+.donate-quiet { margin-top: 16px; text-align: center; }
+
+.project-card-link { flex: 1; }
+.project-card-foot { padding: 0 22px 22px; }
+.project-card-foot .btn { margin-top: 0; }
+
+.progress-view { width: min(880px, calc(100vw - 32px)); overflow: hidden; }
+.slides-frame { position: relative; }
+.slides {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--r-md);
+  background: var(--navy);
+}
+.slides::-webkit-scrollbar { display: none; }
+.slides figure { flex: 0 0 100%; margin: 0; height: min(62vh, 540px); scroll-snap-align: start; scroll-snap-stop: always; }
+.slides img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.slide-step {
+  position: absolute;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  box-shadow: var(--shadow-md);
+  color: var(--navy);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.slide-step.back { left: 12px; }
+.slide-step.next { right: 12px; }
+.slide-step:hover { background: var(--crimson); color: #fff; }
+.slide-step:disabled { opacity: 0; pointer-events: none; }
+.slide-step[hidden] { display: none; }
+.slides-count { margin: 14px 0 0; min-height: 1.4em; text-align: center; color: var(--muted); font-size: .9rem; }
+
+@media (max-width: 520px) {
+  .slides figure { height: 56vh; }
+  .slide-step { width: 40px; height: 40px; margin-top: -20px; }
+  .gift-kind .choice-box { padding: 12px; }
+}

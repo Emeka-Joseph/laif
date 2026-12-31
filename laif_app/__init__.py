@@ -70,13 +70,14 @@ def create_app(config_class=Config):
         # admin pages.
         waiting = {}
         if user and user.role == "admin" and request.blueprint == "admin":
-            from laif_app.models import ContactMessage, Offering, Partner, PrayerRequest, Testimony
+            from laif_app.models import ContactMessage, Donation, Offering, Partner, PrayerRequest, Testimony
 
             waiting = {
                 "admin.messages": ContactMessage.query.filter(ContactMessage.read_at.is_(None)).count(),
                 "admin.testimonies": Testimony.query.filter_by(status="pending").count(),
                 "admin.prayers": PrayerRequest.query.filter(PrayerRequest.prayed_at.is_(None)).count(),
                 "admin.offerings": Offering.query.filter(Offering.prayed_at.is_(None)).count(),
+                "admin.donors": Donation.query.filter(Donation.waiting_for_prayer()).count(),
                 "admin.partners": Partner.query.filter_by(status="new").count(),
             }
 

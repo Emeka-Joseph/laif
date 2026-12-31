@@ -38,4 +38,14 @@
       {% endif %}
     </div>
   </a>
+  {% set photos = project.gallery %}
+  {% if photos %}
+    {% set sources = namespace(list=[]) %}
+    {% for photo in photos %}{% set sources.list = sources.list + [url_for('static', filename='uploads/' ~ photo.filename)] %}{% endfor %}
+    <div class="project-card-foot">
+      <a class="btn outline small" href="{{ url_for('user.project_detail', project_id=project.id) }}"
+         data-progress data-title="{{ project.title }}" data-photos='{{ sources.list|tojson }}'
+         aria-label="View progress of {{ project.title }}">View progress</a>
+    </div>
+  {% endif %}
 </article>

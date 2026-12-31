@@ -121,7 +121,7 @@
 </section>
 
 {% if giving and project.status == 'active' %}
-  {% with reference=project.title %}{% include "user/_donate.html" %}{% endwith %}
+  {% with target=project, options=[] %}{% include "user/_donate.html" %}{% endwith %}
 {% endif %}
 
 {% endblock %}

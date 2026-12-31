@@ -1,6 +1,9 @@
-{# The donate dialog. Opened by any [data-donate] button on the page.
-   `giving` comes from helpers.giving_options(); `reference` is what givers
-   should write on the transfer (the project title, when there is one). #}
+{# The donate dialog. Opened by any [data-donate] button on the page: first a
+   small form about the gift, then the account to send it to. Someone who
+   would rather give quietly can go straight to the accounts.
+   `giving` comes from helpers.giving_options(); `target` is the project being
+   given to, and without one `options` lists the projects to choose from. #}
+{% set reference = target.title if target else '' %}
 <dialog class="donate" id="donate" aria-labelledby="donate-title">
   <div class="donate-head">
     <div>
@@ -10,7 +13,56 @@
     <button class="donate-close" type="button" data-donate-close aria-label="Close">&times;</button>
   </div>
 
-  <div class="donate-step" data-donate-step="pick">
+  <div class="notice donate-thanks" data-donate-thanks role="status" hidden></div>
+
+  <div class="donate-step" data-donate-step="tell">
+    <p class="donate-lead">Please tell us about your gift, so the church can record it and pray with you. Only the church office sees this.</p>
+    <form class="donor-form" method="post" action="{{ url_for('user.donate') }}" data-donor-form>
+      {% if target %}
+        <input type="hidden" name="project" value="{{ target.id }}">
+      {% elif options %}
+        <label>Which project?
+          <select name="project">
+            <option value="">Where it is needed most</option>
+            {% for option in options %}<option value="{{ option.id }}">{{ option.title }}</option>{% endfor %}
+          </select>
+        </label>
+      {% endif %}
+      <div class="field-grid">
+        <label>Full name<input name="name" value="{{ current_user.name if current_user else '' }}" required maxlength="120" autocomplete="name"></label>
+        <label>Phone number<input name="phone" type="tel" value="{{ (current_user.phone or '') if current_user else '' }}" required maxlength="60" autocomplete="tel" placeholder="+965 0000 0000"></label>
+        <label>Country you live in
+          <select name="country" required>
+            <option value="">Choose…</option>
+            {% for country in countries %}<option {% if current_user and current_user.country == country %}selected{% endif %}>{{ country }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Amount
+          <span class="money-row">
+            <input name="amount" required inputmode="decimal" maxlength="20" placeholder="e.g. 20">
+            <select name="currency" aria-label="Currency">{% for option in giving %}<option value="{{ option.code }}">{{ option.code }}</option>{% endfor %}</select>
+          </span>
+        </label>
+      </div>
+      <div class="choice-grid gift-kind" role="radiogroup" aria-label="Have you given already?">
+        <label class="choice"><input type="radio" name="kind" value="to-give" required><span class="choice-box"><strong>I am about to give</strong></span></label>
+        <label class="choice"><input type="radio" name="kind" value="given" required><span class="choice-box"><strong>I have already given</strong></span></label>
+      </div>
+      <label>Prayer request (optional)
+        <textarea name="prayer" rows="3" maxlength="3000" placeholder="What can we pray with you about?"></textarea>
+      </label>
+      <label class="not-for-people" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="donor-problem" data-donor-problem role="alert" hidden></p>
+      <button class="btn full" type="submit">Continue</button>
+    </form>
+    <p class="dash-hint donate-quiet">Prefer to give quietly? <button class="link-button" type="button" data-donate-quiet>Go straight to the account details</button></p>
+  </div>
+
+  <div class="donate-step" data-donate-step="done" hidden>
+    <button class="btn outline" type="button" data-donate-close>Close</button>
+  </div>
+
+  <div class="donate-step" data-donate-step="pick" hidden>
     <p class="donate-lead">Which currency will you be giving in?</p>
     <div class="currency-grid">
       {% for option in giving %}
