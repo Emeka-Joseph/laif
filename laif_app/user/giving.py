@@ -25,7 +25,7 @@ from laif_app.helpers import (
 )
 from laif_app.models import GivingPurpose, Offering, Partner, PartnershipPlan, SiteSetting
 from laif_app.user import user_bp
-from laif_app.user.routes import _EMAIL
+from laif_app.user.emailcheck import EMAIL
 
 DEFAULT_PARTNERSHIP_INTRO = (
     "The work of the Lord needs people who will stand with it consistently. Choose how often "
@@ -178,7 +178,7 @@ def join_partnership():
         error = "Please choose a currency."
     elif not name:
         error = "Please enter your full name."
-    elif not _EMAIL.match(email):
+    elif not EMAIL.match(email):
         error = "Please enter a valid email address."
     elif len(re.sub(r"\D", "", phone)) < 7:
         error = "Please enter your phone number, including the country code."

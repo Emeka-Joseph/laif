@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Prayer request · LAIF Community{% endblock %}
+{% block description %}Send a prayer request to LAIF Church, Kuwait. It is read only by the church office.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Prayer</div>
+    <h1>Drop your prayer request.</h1>
+    <p>“If two of you shall agree on earth as touching any thing that they shall ask, it shall be done for them of my Father which is in heaven.” Matthew 18:19</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow-page">
+    <div class="dash-card" id="request">
+      {% include "user/_messages_here.html" %}
+      {% if not user %}
+        {% with gate = 'user.prayer', last = 'Prayer request' %}{% include "user/_email_steps.html" %}{% endwith %}
+      {% endif %}
+
+      {% if step == 'form' %}
+        {% if not user %}<p class="verified-line"><span aria-hidden="true">✓</span> <strong>{{ verified }}</strong> is confirmed.</p>{% endif %}
+        <form method="post" action="{{ url_for('user.send_prayer') }}">
+          <label>Your prayer request<textarea class="tall" name="request" maxlength="{{ max_chars }}" required placeholder="What would you like us to pray about?">{{ form.request or '' }}</textarea></label>
+          <div class="field-grid">
+            <label>Your name (optional)<input name="name" value="{{ form.name or '' }}" maxlength="120" autocomplete="name"></label>
+            <label>Phone (optional)<input name="phone" type="tel" value="{{ form.phone or '' }}" maxlength="60" autocomplete="tel" placeholder="+965 0000 0000"></label>
+          </div>
+          <p class="dash-hint" style="margin-top:10px">Only the church office reads this. It never appears on the website. If you leave your name out, your email address is not passed on either.</p>
+          <button class="btn" type="submit">Send my prayer request</button>
+        </form>
+        {% if not user %}
+          <form method="post" action="{{ url_for('user.prayer_restart') }}">
+            <button class="link-button" type="submit" style="margin-top:14px">Use a different email address</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <p class="dash-hint" style="margin-top:22px">Already a member? <a class="text-link" href="{{ url_for('user.login', next=url_for('user.prayer')) }}">Sign in</a> and go straight to the form.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

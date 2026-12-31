@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% set item = publication %}
+{% set price = price_text(item.price, item.currency) %}
+{% block title %}{{ publication.title }} · Store · LAIF Community{% endblock %}
+{% block description %}{{ publication.description or publication.title ~ ', from the LAIF Church store.' }}{% endblock %}
+{% block content %}
+{% set file_url = url_for('user.publication_file', publication_id=item.id) %}
+{% set is_admin = current_user and current_user.role == 'admin' %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">{{ item.format }}</div>
+    <h1>{{ item.title }}</h1>
+    {% if item.author %}<p>by {{ item.author }}</p>{% endif %}
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('user.store') }}">← All publications</a>
+      {% if is_admin %}<a class="btn outline" href="{{ url_for('admin.edit_publication', publication_id=item.id) }}">Edit this publication</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container work-detail">
+    <div class="work-detail-main">
+      {% if item.is_hidden %}<div class="notice warn" style="margin-bottom:22px">Hidden from the public. Only administrators can see this page.</div>{% endif %}
+
+      {% if item.cover %}<img class="project-hero-image resource-cover" src="{{ image_url(item.cover) }}" alt="{{ item.title }}" decoding="async">{% endif %}
+
+      {% if item.description or item.body %}
+        <div class="work-story" {% if not item.cover %}style="margin-top:0"{% endif %}>
+          <h2>About this publication</h2>
+          {% for paragraph in (item.body or item.description).split('\n') %}{% if paragraph.strip() %}<p>{{ paragraph }}</p>{% endif %}{% endfor %}
+        </div>
+      {% endif %}
+
+      {% if kind == 'video' %}
+        <h2 class="sample-title">Watch</h2>
+        <video class="resource-player" src="{{ file_url }}" controls playsinline preload="metadata"></video>
+      {% elif kind == 'audio' %}
+        <div class="audio-box"><div class="eyebrow">Listen</div><audio src="{{ file_url }}" controls preload="metadata"></audio></div>
+      {% endif %}
+    </div>
+
+    <aside class="work-detail-side">
+      <div class="side-card buy-card">
+        <div class="eyebrow">Price</div>
+        <h3 class="store-price big">{{ price or ('See the shops below' if item.links else 'Ask the church office') }}</h3>
+        {% for link in item.links %}
+          {% set there = price_text(link.price, link.currency) %}
+          <a class="btn full {{ 'outline' if not loop.first }}" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">Buy on {{ link.label }}{% if there and there != price %} · {{ there }}{% endif %}</a>
+        {% else %}
+          <p class="dash-hint">Message the church office to get a copy.</p>
+          <a class="btn full whatsapp" target="_blank" rel="noopener"
+             href="https://wa.me/96566332846?text={{ ('Hello, I would like to get a copy of “' ~ item.title ~ '”.')|urlencode }}">Ask on WhatsApp</a>
+        {% endfor %}
+        {% if item.links %}<p class="dash-hint buy-note">You pay on the shop's own website. Its price may change.</p>{% endif %}
+        {% if sample and kind == 'document' %}
+          <a class="btn full outline" href="{{ file_url }}" target="_blank" rel="noopener">{{ 'Read a sample' if item.extension == 'pdf' else 'Download a sample' }}</a>
+        {% endif %}
+      </div>
+
+      {% if others %}
+        <div class="side-card">
+          <div class="eyebrow">Also in the store</div>
+          <ul class="work-nav">
+            {% for other in others %}<li><a href="{{ url_for('user.publication', publication_id=other.id) }}">{{ other.title }} →</a></li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+
+{% endblock %}

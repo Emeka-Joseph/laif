@@ -547,6 +547,9 @@ def _resource_form(resource, form=None):
         categories=category_names(),
         accepted=", ".join(sorted(ext.upper() for ext in RESOURCE_EXTENSIONS)),
         accept_attr=",".join("." + ext for ext in sorted(RESOURCE_EXTENSIONS)),
+        # Only the reading plan's own form mentions the reading plan: the one
+        # that carries it, or a new one started from the Bible plan pages.
+        about_plan=bool(resource.is_bible_plan if resource else request.args.get("plan")),
         other_plan=plan if plan and (not resource or plan.id != resource.id) else None,
     )
 
@@ -724,6 +727,21 @@ def edit_resource(resource_id):
         flash("Resource updated.", "success")
         return _after_saving(resource, new_file, was_plan)
     return _resource_form(resource)
+
+
+@admin_bp.post("/resources/<int:resource_id>/visibility")
+@admin_required
+def toggle_resource(resource_id):
+    """Take a resource off the public library, or put it back."""
+    resource = db.get_or_404(Resource, resource_id)
+    resource.is_hidden = not resource.is_hidden
+    db.session.commit()
+    message = f"“{resource.title}” is now " + ("hidden from the public." if resource.is_hidden
+                                               else "in the public library.")
+    if resource.is_hidden and resource.is_bible_plan:
+        message += " The Bible reading plan page itself stays open, without the PDF."
+    flash(message, "success")
+    return redirect(url_for("admin.resources"))
 
 
 @admin_bp.post("/resources/<int:resource_id>/delete")

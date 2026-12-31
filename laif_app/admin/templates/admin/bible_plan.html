@@ -12,7 +12,7 @@
         <a class="btn" href="{{ url_for('user.bible_plan') }}">View the public page</a>
         <a class="btn outline" href="{{ url_for('admin.edit_resource', resource_id=plan.id) }}">Replace the PDF</a>
       {% else %}
-        <a class="btn" href="{{ url_for('admin.new_resource') }}">Upload the plan</a>
+        <a class="btn" href="{{ url_for('admin.new_resource', plan=1) }}">Upload the plan</a>
       {% endif %}
       <a class="btn outline" href="{{ url_for('admin.resources') }}">Resource library</a>
     </div>
@@ -32,8 +32,8 @@
         </div>
         <div class="panel-body">
           <ol class="steps">
-            <li>Go to <a href="{{ url_for('admin.new_resource') }}">Add resource</a> and attach the year's plan as a <strong>PDF</strong>.</li>
-            <li>Tick <strong>“This PDF is the annual Bible reading plan”</strong> and publish.</li>
+            <li>Press <a href="{{ url_for('admin.new_resource', plan=1) }}">Upload the plan</a> and attach the year's plan as a <strong>PDF</strong>.</li>
+            <li>Leave <strong>“This PDF is the annual Bible reading plan”</strong> ticked and publish.</li>
             <li>You are brought back here to check what was read, and to correct anything that was missed.</li>
           </ol>
           <p class="dash-hint">The PDF needs to contain real text — one exported from Word, Canva or similar. A scan or a photograph of a printed page cannot be read; in that case the plan can be typed in here instead.</p>

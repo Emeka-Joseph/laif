@@ -9,7 +9,7 @@
     <h1>Annual Bible reading plan.</h1>
     <p>One passage a day, together as a church family. Tap any day to read the passage itself, and tick each one off as you go.</p>
     <div class="hero-actions">
-      {% if plan and plan.filename %}
+      {% if plan and plan.filename and not plan.is_hidden %}
         <a class="btn outline" href="{{ url_for('user.download_resource', resource_id=plan.id) }}">Download the plan (PDF)</a>
       {% endif %}
       <a class="btn outline" href="{{ url_for('user.devotional') }}">Today's devotional</a>

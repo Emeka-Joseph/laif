@@ -1,6 +1,13 @@
-{# The invitation that closes every list of testimonies. #}
-<a class="card testify-card" href="{{ url_for('user.testify') }}">
-  <h3>You are next</h3>
-  <p>What has the Lord done for you? Tell the family, and strengthen someone's faith.</p>
-  <span class="btn">Click to testify</span>
-</a>
+{# The two invitations that close every list of testimonies. #}
+<div class="invite-pair">
+  <a class="card testify-card" href="{{ url_for('user.testify') }}">
+    <h3>You are next</h3>
+    <p>What has the Lord done for you? Tell the family, and strengthen someone's faith.</p>
+    <span class="btn">Click to testify</span>
+  </a>
+  <a class="card testify-card prayer-card" href="{{ url_for('user.prayer') }}">
+    <h3>Need prayer?</h3>
+    <p>Tell us what you are trusting God for, and we will pray with you. Only the church office reads it.</p>
+    <span class="btn">Drop your prayer request</span>
+  </a>
+</div>

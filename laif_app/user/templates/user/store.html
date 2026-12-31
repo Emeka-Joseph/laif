@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Store · LAIF Community{% endblock %}
+{% block description %}Books, audio and video published by LAIF Church, and where to buy them.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <div class="eyebrow">Publications</div>
+    <h1>The LAIF store.</h1>
+    <p>Books and messages to build your faith. Choose one to see the details, the price and where to buy it.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>{{ chosen or 'All publications' }}</h2>
+      <div class="filter-chips">
+        {% if formats|length > 1 %}
+          <a class="btn small {{ 'outline' if chosen }}" href="{{ url_for('user.store') }}">All</a>
+          {% for name in formats %}
+            <a class="btn small {{ 'outline' if chosen != name }}" href="{{ url_for('user.store', format=name) }}">{{ name }}</a>
+          {% endfor %}
+        {% endif %}
+        {% if current_user and current_user.role == 'admin' %}<a class="btn small dark" href="{{ url_for('admin.store') }}">Manage store</a>{% endif %}
+      </div>
+    </div>
+
+    {% if publications %}
+      <div class="work-grid resource-grid store-grid">
+        {% for item in publications %}
+          <a class="work-card resource-card" href="{{ url_for('user.publication', publication_id=item.id) }}">
+            <div class="work-card-media fit">
+              {% if item.cover %}
+                <img src="{{ image_url(item.cover) }}" alt="{{ item.title }}" loading="lazy" decoding="async">
+              {% else %}
+                <span class="resource-face {{ item.format|lower }}"><i>{{ {'Audio': '♪', 'Video': '▶'}.get(item.format, '❧') }}</i><b>{{ item.format }}</b></span>
+              {% endif %}
+              <span class="work-count">{{ item.format }}</span>
+            </div>
+            <div class="work-card-body">
+              <h3>{{ item.title }}</h3>
+              {% if item.author %}<div class="cell-sub">by {{ item.author }}</div>{% endif %}
+              {% if item.description %}<p class="work-summary">{{ item.description }}</p>{% endif %}
+              <div class="store-foot">
+                {% set price = price_text(item.price, item.currency) %}
+                {% if price %}<strong class="store-price">{{ price }}</strong>{% endif %}
+                <span class="member-meta">{{ 'View and buy →' if item.links else 'View →' }}</span>
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="notice">Our publications will be listed here soon. Please check back.</div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}

@@ -53,6 +53,11 @@
         <span class="stat-label">Testimonies to approve · {{ stats.testimonies }} published</span>
         <span class="stat-more">Read →</span>
       </a>
+      <a class="stat-tile {% if stats.prayers %}warn{% endif %}" href="{{ url_for('admin.prayers') }}">
+        <span class="stat-value">{{ stats.prayers }}</span>
+        <span class="stat-label">Prayer requests waiting</span>
+        <span class="stat-more">Read →</span>
+      </a>
       <a class="stat-tile" href="{{ url_for('admin.offerings') }}">
         <span class="stat-value">{{ stats.offerings }}</span>
         <span class="stat-label">Offerings waiting for prayer</span>
@@ -76,6 +81,11 @@
       <a class="stat-tile" href="{{ url_for('admin.resources') }}">
         <span class="stat-value">{{ stats.resources }}</span>
         <span class="stat-label">Library resources</span>
+        <span class="stat-more">Manage →</span>
+      </a>
+      <a class="stat-tile" href="{{ url_for('admin.store') }}">
+        <span class="stat-value">{{ stats.publications }}</span>
+        <span class="stat-label">Publications in the store</span>
         <span class="stat-more">Manage →</span>
       </a>
       <a class="stat-tile" href="{{ url_for('admin.projects') }}">

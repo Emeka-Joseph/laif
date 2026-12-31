@@ -20,6 +20,13 @@ RESOURCE_VIDEO = {"mp4", "m4v", "mov", "webm"}
 RESOURCE_EXTENSIONS = RESOURCE_DOCUMENTS | RESOURCE_AUDIO | RESOURCE_VIDEO
 MAX_RESOURCE_BYTES = 120 * 1024 * 1024
 
+# The store lists what the church sells through other sites: the formats a
+# publication can come in, the files that can be attached to one, and how
+# many places it can be bought from.
+STORE_FORMATS = ["Book", "E-book", "Audio", "Video"]
+STORE_EXTENSIONS = {"pdf", "doc", "docx"} | RESOURCE_AUDIO | RESOURCE_VIDEO
+MAX_STORE_LINKS = 10
+
 # The church keeps Kuwait time (UTC+3, no daylight saving). "Today's"
 # devotional and Bible reading turn over at midnight there, wherever the
 # server happens to be. Override with LAIF_UTC_OFFSET_HOURS.
@@ -146,10 +153,12 @@ SOCIAL_LINKS = [
 
 # Testimonies: how many the home page shows, how many words of each before
 # "Read more", and how many one person can have waiting for approval.
-HOME_TESTIMONIES = 5
+HOME_TESTIMONIES = 6
 TESTIMONY_WORDS = 45
 MAX_TESTIMONY_CHARS = 4000
 MAX_WAITING_TESTIMONIES = 3
+
+MAX_PRAYER_CHARS = 3000
 
 # The account fields a giver sees, in display order: (attribute, label).
 BANK_ACCOUNT_FIELDS = [

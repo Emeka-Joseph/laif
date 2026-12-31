@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Store · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Store.</h1>
+    <p>Publications for sale, with their prices and links to the shops that sell them.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.new_publication') }}">+ Add publication</a>
+      <a class="btn outline" href="{{ url_for('user.store') }}">View the store</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head"><h2>{{ publications|length }} publication{{ '' if publications|length == 1 else 's' }}</h2></div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Publication</th><th>Price</th><th>Sold on</th><th>File</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for item in publications %}
+              <tr>
+                <td>
+                  <a class="thumb-row" href="{{ url_for('user.publication', publication_id=item.id) }}">
+                    {% if item.cover %}<img class="thumb" src="{{ image_url(item.cover) }}" alt="" loading="lazy">
+                    {% else %}<span class="thumb empty">{{ item.format|upper }}</span>{% endif %}
+                    <span>{{ item.title }}</span>
+                  </a>
+                  <div class="cell-sub">{{ item.format }}{% if item.author %} · {{ item.author }}{% endif %}{% if item.is_hidden %} <span class="pill paused">Hidden</span>{% endif %}</div>
+                </td>
+                <td>{{ price_text(item.price, item.currency) or '—' }}</td>
+                <td>
+                  {% for link in item.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% if link.price is not none %} ({{ price_text(link.price, link.currency) }}){% endif %}{{ ', ' if not loop.last }}
+                  {% else %}<span class="cell-sub warn">No link yet</span>{% endfor %}
+                </td>
+                <td>{% if item.filename %}<a href="{{ url_for('user.publication_file', publication_id=item.id) }}">{{ item.extension|upper }}</a><div class="cell-sub">{{ 'Free sample' if item.file_public else 'Private' }}</div>{% else %}—{% endif %}</td>
+                <td class="right">
+                  <div class="row-actions">
+                    <a class="btn outline small" href="{{ url_for('admin.edit_publication', publication_id=item.id) }}">Edit</a>
+                    <button class="btn outline small" form="show-{{ item.id }}">{{ 'Show' if item.is_hidden else 'Hide' }}</button>
+                    <button class="btn small danger" form="drop-{{ item.id }}">Delete</button>
+                  </div>
+                  <form id="show-{{ item.id }}" method="post" action="{{ url_for('admin.toggle_publication', publication_id=item.id) }}"></form>
+                  <form id="drop-{{ item.id }}" method="post" action="{{ url_for('admin.delete_publication', publication_id=item.id) }}" onsubmit="return confirm('Remove this publication from the store for good? Its file is deleted too.')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="empty">The store is empty. <a href="{{ url_for('admin.new_publication') }}">Add the first publication.</a></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

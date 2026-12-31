@@ -155,7 +155,7 @@ def send_email(address, user, code):
     )
 
 
-def send_contact_code(address, code):
+def send_visitor_code(address, code, why):
     """The passcode a visitor confirms their address with before writing in."""
     return send_mail(
         address,
@@ -163,8 +163,7 @@ def send_contact_code(address, code):
         "Hello,\n\n"
         f"Your one-time passcode is {code}.\n"
         f"It expires in {OTP_TTL_MINUTES} minutes.\n\n"
-        "Enter it on the contact page to send your message to LAIF Church. If you "
-        "did not ask for this, you can ignore this email.\n\n"
+        f"{why} If you did not ask for this, you can ignore this email.\n\n"
         "— LAIF Community",
     )
 

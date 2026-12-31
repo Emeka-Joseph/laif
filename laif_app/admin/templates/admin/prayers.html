@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Prayer requests · LAIF Admin{% endblock %}
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Prayer requests.</h1>
+    <p>Sent in confidence from the website. They never appear in public. {{ waiting_total }} waiting to be prayed for.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.export_prayers_pdf', show=show) }}">Export to PDF</a>
+      <a class="btn" href="{{ url_for('admin.export_prayers', show=show) }}">Export to Excel</a>
+      <a class="btn outline" href="{{ url_for('user.prayer') }}">View the public form</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{{ page.total }} request{{ '' if page.total == 1 else 's' }}</h2>
+        <form class="filter-bar" method="get">
+          <select name="show" aria-label="Which requests to show">
+            {% for value, label in choices.items() %}<option value="{{ value }}" {% if show == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <button class="btn small" type="submit">Show</button>
+        </form>
+      </div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>From</th><th>Prayer request</th><th>Date</th><th class="right">Actions</th></tr></thead>
+          <tbody>
+            {% for prayer in page.items %}
+              <tr>
+                <td>
+                  {% if prayer.user_id %}<a href="{{ url_for('admin.member_detail', user_id=prayer.user_id) }}">{{ prayer.name }}</a>
+                  {% else %}<strong>{{ prayer.name or 'Name not given' }}</strong>{% endif %}
+                  {% if prayer.phone %}<div class="cell-sub"><a href="tel:{{ prayer.phone }}">{{ prayer.phone }}</a></div>{% endif %}
+                  {% if prayer.email %}<div class="cell-sub"><a href="mailto:{{ prayer.email }}">{{ prayer.email }}</a></div>{% endif %}
+                </td>
+                <td class="prayer-cell">{{ prayer.request }}</td>
+                <td>{{ prayer.created_at.strftime('%d %b %Y') }}{% if prayer.prayed_at %}<div class="cell-sub">Prayed {{ prayer.prayed_at.strftime('%d %b') }}</div>{% endif %}</td>
+                <td class="right">
+                  <div class="row-actions">
+                    <button class="btn outline small" form="prayed-{{ prayer.id }}">{{ 'Undo' if prayer.prayed_at else 'Prayed for' }}</button>
+                    <button class="btn small danger" form="drop-prayer-{{ prayer.id }}">Delete</button>
+                  </div>
+                  <form id="prayed-{{ prayer.id }}" method="post" action="{{ url_for('admin.mark_prayer', prayer_id=prayer.id, page=page.page, show=show) }}"></form>
+                  <form id="drop-prayer-{{ prayer.id }}" method="post" action="{{ url_for('admin.delete_prayer', prayer_id=prayer.id, page=page.page, show=show) }}" onsubmit="return confirm('Delete this prayer request for good?')"></form>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="empty">{{ 'Everyone has been prayed for.' if show == 'waiting' and any_at_all else 'No prayer requests yet.' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.pages > 1 %}
+        <p class="panel-foot message-nav">
+          {% if page.has_prev %}<a href="{{ url_for('admin.prayers', page=page.prev_num, show=show) }}">← Newer</a>{% else %}<span></span>{% endif %}
+          <span>Page {{ page.page }} of {{ page.pages }}</span>
+          {% if page.has_next %}<a href="{{ url_for('admin.prayers', page=page.next_num, show=show) }}">Older →</a>{% else %}<span></span>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}

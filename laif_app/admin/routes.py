@@ -42,8 +42,10 @@ from laif_app.models import (
     Partner,
     PortfolioWork,
     Post,
+    PrayerRequest,
     Project,
     ProjectImage,
+    Publication,
     Resource,
     Testimony,
     User,
@@ -162,6 +164,8 @@ def dashboard():
             "suspended": User.query.filter_by(is_active=False).count(),
             "testimonies": Testimony.query.filter_by(status="published").count(),
             "testimonies_waiting": Testimony.query.filter_by(status="pending").count(),
+            "prayers": PrayerRequest.query.filter(PrayerRequest.prayed_at.is_(None)).count(),
+            "publications": Publication.query.count(),
             "offerings": Offering.query.filter(Offering.prayed_at.is_(None)).count(),
             "partners": Partner.query.filter(Partner.status != "ended").count(),
             "partners_new": Partner.query.filter_by(status="new").count(),
@@ -385,9 +389,9 @@ def delete_member(user_id):
     # The code they joined with stays on record, by name, without the account.
     for code in AccessCode.query.filter_by(used_by_id=member.id):
         code.used_by_id = None
-    # So do their partnership and offerings, which belong to the church's
-    # records rather than to the account.
-    for record in (Offering, Partner):
+    # So do their partnership, offerings and prayer requests, which belong to
+    # the church's records rather than to the account.
+    for record in (Offering, Partner, PrayerRequest):
         record.query.filter_by(user_id=member.id).update({"user_id": None})
 
     db.session.delete(member)

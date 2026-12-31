@@ -59,7 +59,7 @@ def create_app(config_class=Config):
         # out once here rather than passed through each view.
         from laif_app.helpers import optimization_active
 
-        from laif_app.helpers import image_url
+        from laif_app.helpers import image_url, price_text
         from laif_app.push import push_time
 
         optimizing = optimization_active()
@@ -70,11 +70,12 @@ def create_app(config_class=Config):
         # admin pages.
         waiting = {}
         if user and user.role == "admin" and request.blueprint == "admin":
-            from laif_app.models import ContactMessage, Offering, Partner, Testimony
+            from laif_app.models import ContactMessage, Offering, Partner, PrayerRequest, Testimony
 
             waiting = {
                 "admin.messages": ContactMessage.query.filter(ContactMessage.read_at.is_(None)).count(),
                 "admin.testimonies": Testimony.query.filter_by(status="pending").count(),
+                "admin.prayers": PrayerRequest.query.filter(PrayerRequest.prayed_at.is_(None)).count(),
                 "admin.offerings": Offering.query.filter(Offering.prayed_at.is_(None)).count(),
                 "admin.partners": Partner.query.filter_by(status="new").count(),
             }
@@ -85,6 +86,7 @@ def create_app(config_class=Config):
             "optimizing": optimizing,
             "max_upload_mb": ceiling // (1024 * 1024),
             "image_url": image_url,
+            "price_text": price_text,
             "waiting": waiting,
             "social_links": SOCIAL_LINKS,
             "push_time": push_time(),

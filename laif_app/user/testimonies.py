@@ -16,7 +16,7 @@ from laif_app.helpers import current_user, login_required, notify_office, read_t
 from laif_app.models import Testimony
 from laif_app.user import user_bp
 from laif_app.user.giving import _is_robot, _line
-from laif_app.user.routes import _EMAIL
+from laif_app.user.emailcheck import EMAIL
 
 THANK_YOU = ("Thank you for testifying! The church office will read it, and it appears on the "
              "website once approved.")
@@ -78,7 +78,7 @@ def send_testimony():
         error = "Please tell us your name."
     elif not (email or phone):
         error = "Please leave a phone number or an email address, so the church office can reach you."
-    elif email and not _EMAIL.match(email):
+    elif email and not EMAIL.match(email):
         error = "Please check your email address."
     elif phone and len(re.sub(r"\D", "", phone)) < 7:
         error = "Please check your phone number, and include the country code."

@@ -30,46 +30,10 @@
     <div class="card contact-card" id="message">
       <h3>Send a message</h3>
 
-      {# Where the visitor is in the three steps. #}
-      <ol class="stepper" aria-label="Progress">
-        <li class="{{ 'now' if step == 'email' else 'done' }}"><span>1</span> Your email</li>
-        <li class="{{ 'now' if step == 'code' else ('done' if step == 'form' else '') }}"><span>2</span> Confirm</li>
-        <li class="{{ 'now' if step == 'form' else '' }}"><span>3</span> Message</li>
-      </ol>
+      {% include "user/_messages_here.html" %}
+      {% with gate = 'user.contact', last = 'Message' %}{% include "user/_email_steps.html" %}{% endwith %}
 
-      {% if step == 'email' %}
-        <p>First, tell us where to reply. We will email you a {{ code_length }}-digit passcode to confirm the address is yours.</p>
-        <form method="post" action="{{ url_for('user.contact_send_code') }}">
-          <label>Email address
-            <input name="email" type="email" value="{{ prefill.email }}" required autocomplete="email" inputmode="email" placeholder="you@example.com">
-          </label>
-          <button class="btn" type="submit">Send me a passcode</button>
-        </form>
-        <p class="meta" style="margin-top:16px">It takes a few seconds, and keeps the inbox free of spam so real messages are answered sooner.</p>
-
-      {% elif step == 'code' %}
-        <p>We sent a {{ code_length }}-digit passcode to <strong>{{ masked }}</strong>. Enter it below to continue. It expires in {{ minutes }} minutes.</p>
-
-        {% if preview %}
-          <div class="notice" style="margin-top:16px">
-            <strong>Development mode.</strong> No mail server is configured, so your passcode is shown here:
-            <span class="otp-preview">{{ preview }}</span>
-          </div>
-        {% endif %}
-
-        <form method="post" action="{{ url_for('user.contact_verify') }}">
-          <label for="contact-code">Passcode</label>
-          <input id="contact-code" name="code" class="otp-input" inputmode="numeric" pattern="[0-9]*"
-                 maxlength="{{ code_length }}" autocomplete="one-time-code" autofocus required placeholder="000000">
-          <button class="btn" type="submit">Confirm my email</button>
-        </form>
-
-        <p class="meta" style="margin-top:16px">Nothing arrived? Check your spam folder, or start again below.</p>
-        <form method="post" action="{{ url_for('user.contact_restart') }}">
-          <button class="btn outline small" type="submit" style="margin-top:10px">Use a different email address</button>
-        </form>
-
-      {% else %}
+      {% if step == 'form' %}
         <p class="verified-line"><span aria-hidden="true">✓</span> <strong>{{ verified }}</strong> is confirmed. We will reply to this address.</p>
         <form method="post" action="{{ url_for('user.contact_send') }}">
           <label>Your name<input name="name" value="{{ prefill.name }}" required maxlength="120" autocomplete="name"></label>

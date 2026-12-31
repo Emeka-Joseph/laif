@@ -7,7 +7,7 @@
   {{ form[field] if form else (resource[field] if resource and resource[field] else '') }}
 {%- endmacro %}
 {% set chosen_category = form.category if form else (resource.category if resource else '') %}
-{% set plan_ticked = form.is_bible_plan if form else (resource.is_bible_plan if resource else false) %}
+{% set plan_ticked = form.is_bible_plan if form else about_plan %}
 
 <div class="form-wrap wide">
   <div class="eyebrow">Resource library</div>
@@ -70,6 +70,7 @@
     </label>
     <p class="dash-hint" style="margin-top:8px">Attach a file, paste a link, or both.</p>
 
+    {% if about_plan %}
     <fieldset class="link-fields" style="margin-top:26px">
       <legend>Bible reading plan</legend>
       <label class="check" style="margin-top:12px">
@@ -82,6 +83,7 @@
         {% if other_plan %}<br><strong>Note:</strong> “{{ other_plan.title }}” is the plan in use now; ticking this replaces it.{% endif %}
       </p>
     </fieldset>
+    {% endif %}
 
     <div class="hero-actions" style="margin-top:24px">
       <button class="btn" type="submit">{{ "Save changes" if resource else "Publish resource" }}</button>

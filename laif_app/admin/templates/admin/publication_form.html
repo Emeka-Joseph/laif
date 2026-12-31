@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if item else 'Add' }} publication · LAIF Admin{% endblock %}
+{% block content %}
+
+{% macro value(field) -%}{{ form[field] if form else (item[field] if item and item[field] else '') }}{%- endmacro %}
+{% macro money(name, chosen, same=false) %}
+  <select name="{{ name }}" aria-label="Currency">
+    {% if same %}<option value="">Same</option>{% endif %}
+    {% for c in currencies %}<option value="{{ c.code }}" {% if c.code == chosen %}selected{% endif %}>{{ c.code }}</option>{% endfor %}
+  </select>
+{% endmacro %}
+{% set ticked_public = form.file_public if form else (item.file_public if item else false) %}
+{% set ticked_shown = form.is_shown if form else (not item.is_hidden if item else true) %}
+
+<div class="form-wrap wide">
+  <div class="eyebrow">Store</div>
+  <h2>{{ 'Edit this publication' if item else 'Add a publication' }}</h2>
+  <p class="intro">Visitors see the cover, the price and a button for each shop that sells it.</p>
+
+  <form method="post" enctype="multipart/form-data">
+    <div class="field-grid">
+      <label>Title<input name="title" value="{{ value('title') }}" required maxlength="180"></label>
+      <label>Author or speaker<input name="author" value="{{ value('author') }}" maxlength="160"></label>
+      <label>Kind
+        <select name="format">{% for name in formats %}<option {% if value('format')|trim == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      </label>
+      <label>Price
+        <span class="money-row"><input name="price" inputmode="decimal" value="{{ price }}" placeholder="e.g. 12.99">{{ money('currency', value('currency')|trim) }}</span>
+      </label>
+    </div>
+
+    <fieldset class="link-fields" data-repeat="{{ max_links }}" style="margin-top:26px">
+      <legend>Where to buy it</legend>
+      <p class="dash-hint">One row for each shop, such as Amazon or Hebron Publishers. Fill in a price only if that shop's price is different from the one above. “Same” means the same currency as above.</p>
+      {% for row in rows %}
+        <div class="buy-row repeat-row">
+          <label>Shop<input name="link_label" value="{{ row.label or '' }}" maxlength="80" placeholder="e.g. Amazon"></label>
+          <label>Link<input name="link_url" value="{{ row.url or '' }}" maxlength="500" inputmode="url" placeholder="https://…"></label>
+          <label>Price there
+            <span class="money-row"><input name="link_price" value="{{ row.price or '' }}" inputmode="decimal" placeholder="Optional">{{ money('link_currency', row.currency, same=true) }}</span>
+          </label>
+          <button class="link-button danger" type="button" data-repeat-remove hidden>Remove</button>
+        </div>
+      {% endfor %}
+      <button class="btn outline small" type="button" data-repeat-add hidden>+ Add another shop</button>
+    </fieldset>
+
+    <label>Short write-up
+      <textarea name="description" rows="3" maxlength="400" style="min-height:96px" placeholder="Two or three lines shown on the card in the store.">{{ value('description') }}</textarea>
+    </label>
+    <label>Full details
+      <textarea name="body" rows="8" placeholder="What it is about and who it is for. Leave a blank line between paragraphs.">{{ value('body') }}</textarea>
+    </label>
+
+    <label for="publication-cover">Cover picture</label>
+    <input id="publication-cover" type="file" name="cover" accept="image/*" data-preview="publication-cover-preview">
+    <p class="dash-hint" style="margin-top:8px">JPG, PNG or WebP, up to {{ max_upload_mb }}MB.</p>
+    {% if item and item.cover %}
+      <div class="avatar-row">
+        <img id="publication-cover-preview" class="avatar-preview wide" src="{{ image_url(item.cover) }}" alt="Current cover">
+        <div>
+          <p class="dash-hint">The current cover. Choose a new file above to replace it.</p>
+          <label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove the cover picture</label>
+        </div>
+      </div>
+    {% else %}
+      <img id="publication-cover-preview" class="avatar-preview wide" hidden alt="Chosen cover" style="margin-top:12px">
+    {% endif %}
+
+    <label for="publication-file">The file (optional)</label>
+    <input id="publication-file" type="file" name="file" accept="{{ accept_attr }}" data-file-list="publication-file-list">
+    <ul class="file-list" id="publication-file-list" hidden></ul>
+    <p class="dash-hint" style="margin-top:8px">Accepted: {{ accepted }}.</p>
+    {% if item and item.filename %}
+      <div class="notice" style="margin-top:12px">
+        <strong>Attached now:</strong>
+        <a href="{{ url_for('user.publication_file', publication_id=item.id) }}" target="_blank" rel="noopener">{{ item.original_name or item.filename }}</a>.
+        Choose a new file above to replace it.
+        <label class="check"><input type="checkbox" name="remove_file" value="1"> Remove the attached file</label>
+      </div>
+    {% endif %}
+    <label class="check"><input type="checkbox" name="file_public" value="1" {% if ticked_public %}checked{% endif %}> Let visitors open this file free of charge</label>
+    <p class="dash-hint" style="margin-top:6px">Tick this only for a sample, such as a first chapter or a trailer. Left unticked, the file stays private and only administrators can open it.</p>
+
+    <label class="check" style="margin-top:22px"><input type="checkbox" name="is_shown" value="1" {% if ticked_shown %}checked{% endif %}> Show it in the store</label>
+
+    <div class="hero-actions" style="margin-top:24px">
+      <button class="btn" type="submit">{{ 'Save changes' if item else 'Add to the store' }}</button>
+      <a class="btn outline" href="{{ url_for('admin.store') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

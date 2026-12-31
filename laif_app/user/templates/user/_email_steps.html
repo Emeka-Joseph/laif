@@ -1,0 +1,41 @@
+{# Confirming an email address with a passcode, before a public form. Expects
+   what EmailGate.steps() returns, `gate` (the start of the three endpoint
+   names) and `last` (what the third step is called). #}
+<ol class="stepper" aria-label="Progress">
+  <li class="{{ 'now' if step == 'email' else 'done' }}"><span>1</span> Your email</li>
+  <li class="{{ 'now' if step == 'code' else ('done' if step == 'form' else '') }}"><span>2</span> Confirm</li>
+  <li class="{{ 'now' if step == 'form' else '' }}"><span>3</span> {{ last }}</li>
+</ol>
+
+{% if step == 'email' %}
+  <p>First, tell us your email address. We will send you a {{ code_length }}-digit passcode to confirm it is yours.</p>
+  <form method="post" action="{{ url_for(gate ~ '_send_code') }}">
+    <label>Email address
+      <input name="email" type="email" value="{{ prefill.email }}" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+    </label>
+    <button class="btn" type="submit">Send me a passcode</button>
+  </form>
+  <p class="meta" style="margin-top:16px">It takes a few seconds, and keeps spam away so real people are answered sooner.</p>
+
+{% elif step == 'code' %}
+  <p>We sent a {{ code_length }}-digit passcode to <strong>{{ masked }}</strong>. Enter it below to continue. It expires in {{ minutes }} minutes.</p>
+
+  {% if preview %}
+    <div class="notice" style="margin-top:16px">
+      <strong>Development mode.</strong> No mail server is configured, so your passcode is shown here:
+      <span class="otp-preview">{{ preview }}</span>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for(gate ~ '_verify') }}">
+    <label for="email-code">Passcode</label>
+    <input id="email-code" name="code" class="otp-input" inputmode="numeric" pattern="[0-9]*"
+           maxlength="{{ code_length }}" autocomplete="one-time-code" autofocus required placeholder="000000">
+    <button class="btn" type="submit">Confirm my email</button>
+  </form>
+
+  <p class="meta" style="margin-top:16px">Nothing arrived? Check your spam folder, or start again below.</p>
+  <form method="post" action="{{ url_for(gate ~ '_restart') }}">
+    <button class="btn outline small" type="submit" style="margin-top:10px">Use a different email address</button>
+  </form>
+{% endif %}

@@ -42,7 +42,7 @@
                     {% endif %}
                     <span>{{ resource.title }}</span>
                   </a>
-                  {% if resource.is_bible_plan %}<div class="cell-sub"><span class="pill active">Bible reading plan</span></div>{% endif %}
+                  {% if resource.is_bible_plan or resource.is_hidden %}<div class="cell-sub">{% if resource.is_bible_plan %}<span class="pill active">Bible reading plan</span> {% endif %}{% if resource.is_hidden %}<span class="pill paused">Hidden</span>{% endif %}</div>{% endif %}
                 </td>
                 <td>{{ resource.category }}</td>
                 <td>
@@ -55,8 +55,10 @@
                 <td class="right">
                   <div class="row-actions">
                     <a class="btn outline small" href="{{ url_for('admin.edit_resource', resource_id=resource.id) }}">Edit</a>
+                    <button class="btn outline small" type="submit" form="show-resource-{{ resource.id }}">{{ 'Show' if resource.is_hidden else 'Hide' }}</button>
                     <button class="btn small danger" type="submit" form="drop-resource-{{ resource.id }}">Delete</button>
                   </div>
+                  <form id="show-resource-{{ resource.id }}" method="post" action="{{ url_for('admin.toggle_resource', resource_id=resource.id) }}"></form>
                   <form id="drop-resource-{{ resource.id }}" method="post"
                         action="{{ url_for('admin.delete_resource', resource_id=resource.id) }}"
                         onsubmit="return confirm('Remove “{{ resource.title }}” from the library? Its file is deleted too.')"></form>
@@ -106,8 +108,9 @@
       <div class="side-card">
         <div class="eyebrow">Reading plan</div>
         <h3>Annual Bible plan</h3>
-        <p class="dash-hint">Add the plan's PDF as a resource and tick “This PDF is the annual Bible reading plan”. The site lays it out day by day.</p>
+        <p class="dash-hint">Upload the year's plan as a PDF and the site lays it out day by day.</p>
         <a class="btn outline small" href="{{ url_for('admin.bible_plan') }}">Open the Bible plan</a>
+        <a class="btn outline small" href="{{ url_for('admin.new_resource', plan=1) }}">Upload a new plan</a>
       </div>
     </aside>
 

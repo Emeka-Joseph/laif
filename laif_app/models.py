@@ -9,6 +9,10 @@ from laif_app.countries import COUNTRY_NAMES
 from laif_app.extensions import db
 
 
+def extension_of(filename):
+    return filename.rsplit(".", 1)[1].lower() if "." in (filename or "") else ""
+
+
 def initials_of(name):
     """A monogram for someone without a picture."""
     return "".join(part[0] for part in (name or "").split()[:2]).upper() or "?"
@@ -185,16 +189,71 @@ class Resource(db.Model):
     original_name = db.Column(db.String(255), nullable=True)
     link = db.Column(db.String(500), nullable=True)
     is_bible_plan = db.Column(db.Boolean, default=False)
+    # Kept in the library but shown to administrators only.
+    is_hidden = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    @staticmethod
+    def public():
+        return Resource.query.filter(Resource.is_hidden.isnot(True))
 
     @property
     def extension(self):
-        name = self.filename or ""
-        return name.rsplit(".", 1)[1].lower() if "." in name else ""
+        return extension_of(self.filename)
 
     @property
     def available(self):
         return bool(self.filename or self.link)
+
+
+class Publication(db.Model):
+    """Something the church sells: a book, a message on audio, a film.
+
+    No money is taken here. The page shows the price and sends the buyer to
+    wherever it is sold (Amazon, Hebron Publishers...), each a
+    PublicationLink. The attached file is the office's own copy unless
+    `file_public` is ticked, which offers it to visitors as a free sample.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(180), nullable=False)
+    author = db.Column(db.String(160), default="")
+    format = db.Column(db.String(40), nullable=False, default="Book")
+    description = db.Column(db.String(400), default="")
+    body = db.Column(db.Text, default="")
+    cover = db.Column(db.String(255), default="")
+    price = db.Column(db.Numeric(14, 3), nullable=True)
+    currency = db.Column(db.String(10), default="")
+    filename = db.Column(db.String(255), nullable=True)
+    original_name = db.Column(db.String(255), nullable=True)
+    file_public = db.Column(db.Boolean, default=False)
+    is_hidden = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    links = db.relationship(
+        "PublicationLink", lazy=True, cascade="all, delete-orphan",
+        order_by="PublicationLink.position, PublicationLink.id",
+    )
+
+    @staticmethod
+    def public():
+        return Publication.query.filter(Publication.is_hidden.isnot(True))
+
+    @property
+    def extension(self):
+        return extension_of(self.filename)
+
+
+class PublicationLink(db.Model):
+    """One place a publication can be bought, with its price there if it
+    differs from the publication's own."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    publication_id = db.Column(db.Integer, db.ForeignKey("publication.id"), nullable=False)
+    label = db.Column(db.String(80), nullable=False)
+    url = db.Column(db.String(500), nullable=False)
+    price = db.Column(db.Numeric(14, 3), nullable=True)
+    currency = db.Column(db.String(10), default="")
+    position = db.Column(db.Integer, default=0)
 
 
 class BiblePlanDay(db.Model):
@@ -884,6 +943,23 @@ class Offering(db.Model):
     name = db.Column(db.String(120), default="")
     phone = db.Column(db.String(60), default="")
     prayer = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    prayed_at = db.Column(db.DateTime, nullable=True)
+
+
+class PrayerRequest(db.Model):
+    """What somebody asked the church to pray about. Never shown in public.
+
+    The sender proves an email address first, or is signed in. When they leave
+    their name out, neither the address nor the account is recorded.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=True)
+    name = db.Column(db.String(120), default="")
+    email = db.Column(db.String(160), default="")
+    phone = db.Column(db.String(60), default="")
+    request = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     prayed_at = db.Column(db.DateTime, nullable=True)
 

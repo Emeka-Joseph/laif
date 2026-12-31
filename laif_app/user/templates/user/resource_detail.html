@@ -27,6 +27,7 @@
   <div class="container work-detail">
 
     <div class="work-detail-main">
+      {% if resource.is_hidden %}<div class="notice warn" style="margin-bottom:22px">Hidden from the public. Only administrators can see this page.</div>{% endif %}
       {# Audio and video play here; a PDF can be read here; anything else downloads. #}
       {% if kind == 'video' %}
         <video class="resource-player" src="{{ file_url }}" controls playsinline preload="metadata"

@@ -17,9 +17,7 @@ from config import (
     MAX_WORK_LINKS,
     MAX_WORK_MEDIA,
     OTP_LENGTH,
-    OTP_MAX_ATTEMPTS,
     OTP_RESEND_SECONDS,
-    OTP_TTL_MINUTES,
     RESET_TTL_MINUTES,
     TESTIMONY_WORDS,
     UPLOAD_DIR,
@@ -41,7 +39,6 @@ from laif_app.models import (
     AccessCode,
     Comment,
     ContactMessage,
-    EmailCheck,
     GalleryAlbum,
     MemberLink,
     OtpChallenge,
@@ -59,10 +56,8 @@ from laif_app.models import (
     User,
     WorkLink,
 )
-
-# How long a confirmed address stays good for writing the message.
-CONTACT_VERIFIED_MINUTES = 30
 from laif_app.user import user_bp
+from laif_app.user.emailcheck import EMAIL, EmailGate
 
 
 # Shown when a suspended account tries to sign in or recover a password.
@@ -158,183 +153,61 @@ def about():
 # ---------------------------------------------------------------------------
 # Contact — the address is confirmed with a passcode before the form opens
 # ---------------------------------------------------------------------------
-#
-# Three steps on one page: give an email address, type back the passcode sent
-# to it, then write the message. What step a visitor is on lives in their
-# session; the passcode itself is only ever stored hashed, in EmailCheck.
 
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
-
-
-def _contact_check():
-    """The passcode this visitor is part-way through, if it is still live."""
-    check_id = session.get("contact_check")
-    check = db.session.get(EmailCheck, check_id) if check_id else None
-    if not check or check.expired or check.verified_at:
-        session.pop("contact_check", None)
-        session.pop("contact_preview", None)
-        return None
-    return check
-
-
-def _contact_verified():
-    """The address this visitor has proved is theirs, or None."""
-    proof = session.get("contact_verified")
-    if not proof:
-        return None
-    try:
-        age = datetime.utcnow() - datetime.fromisoformat(proof["at"])
-    except (KeyError, TypeError, ValueError):
-        age = None
-    if age is None or age > timedelta(minutes=CONTACT_VERIFIED_MINUTES):
-        session.pop("contact_verified", None)
-        return None
-    return proof["email"]
+_contact_gate = EmailGate(
+    "contact", "user.contact", "#message",
+    why="Enter it on the contact page to send your message to LAIF Church.",
+    opened="You can write your message now.",
+)
 
 
 @user_bp.route("/contact")
 def contact():
-    verified = _contact_verified()
-    check = None if verified else _contact_check()
     user = current_user()
     return render_template(
         "user/contact.html",
-        step="form" if verified else ("code" if check else "email"),
-        verified=verified,
-        check=check,
-        masked=_mask_email(check.email) if check else "",
-        preview=session.get("contact_preview") if check else None,
-        code_length=OTP_LENGTH,
-        minutes=OTP_TTL_MINUTES,
         prefill={
             "email": user.email if user else "",
             "name": user.name if user else "",
             "phone": (user.phone or "") if user else "",
         },
+        **_contact_gate.steps(),
     )
-
-
-def _mask_email(value):
-    name, _, domain = value.partition("@")
-    head = name[:2] if len(name) > 2 else name[:1]
-    return f"{head}{'•' * max(2, len(name) - len(head))}@{domain}"
 
 
 @user_bp.post("/contact/email")
 def contact_send_code():
-    """Step one: send a passcode to the address the visitor typed."""
-    email = request.form.get("email", "").strip().lower()[:160]
-    if not _EMAIL.match(email):
-        flash("Please enter a valid email address.", "error")
-        return redirect(url_for("user.contact") + "#message")
-
-    # One passcode per address every so often, however the form is driven.
-    recent = (EmailCheck.query.filter_by(email=email, purpose="contact")
-              .order_by(EmailCheck.id.desc()).first())
-    if recent and not recent.verified_at:
-        age = (datetime.utcnow() - recent.created_at).total_seconds()
-        if age < OTP_RESEND_SECONDS:
-            if session.get("contact_check") == recent.id:
-                flash(f"A passcode was sent a moment ago. Please wait {int(OTP_RESEND_SECONDS - age)} "
-                      "more seconds before asking for another.", "info")
-            else:
-                flash("A passcode was sent to that address a moment ago. Please wait a minute "
-                      "and try again.", "info")
-            return redirect(url_for("user.contact") + "#message")
-
-    # Yesterday's passcodes are of no further use.
-    EmailCheck.query.filter(EmailCheck.created_at < datetime.utcnow() - timedelta(days=1)).delete()
-    EmailCheck.query.filter_by(email=email, purpose="contact", verified_at=None).delete()
-
-    code = otp.generate_code()
-    check = EmailCheck(email=email, purpose="contact",
-                       expires_at=datetime.utcnow() + timedelta(minutes=OTP_TTL_MINUTES))
-    check.set_code(code)
-    db.session.add(check)
-    db.session.commit()
-
-    current_app.logger.info("Contact passcode for %s: %s", email, code)
-    delivered = otp.send_contact_code(email, code)
-    session.pop("contact_verified", None)
-    session.pop("contact_preview", None)
-
-    if delivered:
-        session["contact_check"] = check.id
-        flash("We have emailed you a passcode. Enter it below to continue.", "info")
-    elif current_app.config.get("OTP_SHOW_IN_UI"):
-        # Development only: with no mail server, show the code on the page.
-        session["contact_check"] = check.id
-        session["contact_preview"] = code
-        flash("Enter the passcode below to continue.", "info")
-    else:
-        db.session.delete(check)
-        db.session.commit()
-        flash("We could not send the passcode just now. Please try again in a moment, "
-              "or reach us by phone or WhatsApp.", "error")
-    return redirect(url_for("user.contact") + "#message")
+    return _contact_gate.send_code()
 
 
 @user_bp.post("/contact/verify")
 def contact_verify():
-    """Step two: the passcode comes back."""
-    check = _contact_check()
-    if not check:
-        flash("That passcode has expired. Please enter your email address again.", "info")
-        return redirect(url_for("user.contact") + "#message")
-
-    if check.attempts >= OTP_MAX_ATTEMPTS:
-        session.pop("contact_check", None)
-        flash("Too many incorrect attempts. Please enter your email address again.", "error")
-        return redirect(url_for("user.contact") + "#message")
-
-    if not check.check_code(request.form.get("code", "").strip()):
-        check.attempts += 1
-        db.session.commit()
-        left = OTP_MAX_ATTEMPTS - check.attempts
-        if left <= 0:
-            session.pop("contact_check", None)
-            flash("Too many incorrect attempts. Please enter your email address again.", "error")
-        else:
-            flash(f"That passcode is not correct. {left} attempt(s) left.", "error")
-        return redirect(url_for("user.contact") + "#message")
-
-    check.verified_at = datetime.utcnow()
-    db.session.commit()
-    session.pop("contact_check", None)
-    session.pop("contact_preview", None)
-    session["contact_verified"] = {"email": check.email, "at": datetime.utcnow().isoformat()}
-    flash("Email confirmed. You can write your message now.", "success")
-    return redirect(url_for("user.contact") + "#message")
+    return _contact_gate.verify_code()
 
 
 @user_bp.post("/contact/restart")
 def contact_restart():
-    """Start again with a different address."""
-    for key in ("contact_check", "contact_preview", "contact_verified"):
-        session.pop(key, None)
-    return redirect(url_for("user.contact") + "#message")
+    return _contact_gate.restart()
 
 
 @user_bp.post("/contact")
 def contact_send():
     """Step three: the message itself, from the confirmed address."""
-    email = _contact_verified()
+    email = _contact_gate.verified()
     if not email:
         flash("Please confirm your email address before sending a message.", "info")
-        return redirect(url_for("user.contact") + "#message")
+        return _contact_gate.back()
 
     name = request.form.get("name", "").strip()[:120]
     phone = request.form.get("phone", "").strip()[:60]
     message = request.form.get("message", "").strip()
     if not name or not message:
         flash("Please fill in your name and your message.", "error")
-        return redirect(url_for("user.contact") + "#message")
+        return _contact_gate.back()
 
     db.session.add(ContactMessage(name=name, email=email, phone=phone, message=message[:8000]))
+    _contact_gate.spend()
     db.session.commit()
-    # One confirmation carries one message, which keeps the form from being
-    # used to pour messages into the inbox.
-    session.pop("contact_verified", None)
 
     notify = current_app.config.get("CONTACT_NOTIFY")
     if notify:
@@ -346,7 +219,7 @@ def contact_send():
             "admin inbox to manage it.",
         )
     flash("Thank you for reaching out. Our team will get back to you soon.", "success")
-    return redirect(url_for("user.contact") + "#message")
+    return _contact_gate.back()
 
 
 @user_bp.route("/live")
@@ -367,7 +240,7 @@ def resources():
     selected = request.args.get("category", "All")
     if selected not in names:
         selected = "All"
-    query = Resource.query if selected == "All" else Resource.query.filter_by(category=selected)
+    query = Resource.public() if selected == "All" else Resource.public().filter_by(category=selected)
     return render_template(
         "user/resources.html",
         resources=query.order_by(Resource.id.desc()).all(),
@@ -378,19 +251,31 @@ def resources():
     )
 
 
+def _open_resource(resource_id):
+    """A resource this visitor may see. A hidden one is for administrators."""
+    resource = db.get_or_404(Resource, resource_id)
+    user = current_user()
+    if resource.is_hidden and not (user and user.role == "admin"):
+        flash("That resource is not available at the moment.", "info")
+        return None
+    return resource
+
+
 @user_bp.route("/resources/<int:resource_id>")
 def resource_detail(resource_id):
     """The full page behind a library card."""
     from laif_app.user.growth import active_plan
 
-    resource = db.get_or_404(Resource, resource_id)
+    resource = _open_resource(resource_id)
+    if not resource:
+        return redirect(url_for("user.resources"))
     size = ""
     if resource.filename:
         try:
             size = human_size(os.path.getsize(os.path.join(UPLOAD_DIR, resource.filename)))
         except OSError:
             size = ""
-    others = (Resource.query.filter(Resource.id != resource.id, Resource.category == resource.category)
+    others = (Resource.public().filter(Resource.id != resource.id, Resource.category == resource.category)
               .order_by(Resource.id.desc()).limit(4).all())
     plan = active_plan()
     return render_template(
@@ -405,7 +290,9 @@ def resource_detail(resource_id):
 
 @user_bp.route("/resources/download/<int:resource_id>")
 def download_resource(resource_id):
-    resource = db.get_or_404(Resource, resource_id)
+    resource = _open_resource(resource_id)
+    if not resource:
+        return redirect(url_for("user.resources"))
     if resource.filename:
         return send_from_directory(UPLOAD_DIR, resource.filename, as_attachment=True,
                                    download_name=_download_name(resource))
@@ -418,7 +305,9 @@ def download_resource(resource_id):
 @user_bp.route("/resources/file/<int:resource_id>")
 def view_resource(resource_id):
     """The file itself, shown in the browser: a PDF to read, audio or video to play."""
-    resource = db.get_or_404(Resource, resource_id)
+    resource = _open_resource(resource_id)
+    if not resource:
+        return redirect(url_for("user.resources"))
     if not resource.filename:
         return redirect(url_for("user.resource_detail", resource_id=resource.id))
     return send_from_directory(UPLOAD_DIR, resource.filename, as_attachment=False,
@@ -583,7 +472,7 @@ def signup():
 
         if not name:
             flash("Please enter your full name.", "error")
-        elif not _EMAIL.match(email):
+        elif not EMAIL.match(email):
             flash("Please enter a valid email address.", "error")
         elif len(re.sub(r"\D", "", phone)) < 7:
             flash("Please enter your phone number, including the country code.", "error")

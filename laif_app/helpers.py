@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from functools import wraps
 from urllib.parse import urlsplit
 
-from flask import current_app, flash, redirect, request, session, url_for
+from flask import current_app, flash, g, redirect, request, session, url_for
 
 from config import (
     BANK_ACCOUNT_FIELDS,
@@ -351,6 +351,18 @@ def read_money(raw):
     return amount, None
 
 
+def price_text(amount, code):
+    """A price as a buyer reads it: $12.99, KD 2.750, ₦5,000. "" if not set."""
+    if amount is None:
+        return ""
+    if "currency_symbols" not in g:
+        g.currency_symbols = {c.code: c.symbol for c in Currency.query}
+    symbol = g.currency_symbols.get(code) or code or ""
+    amount = Decimal(amount).quantize(Decimal("0.001"))
+    places = 0 if amount == amount.to_integral() else (2 if amount == round(amount, 2) else 3)
+    return f"{symbol}{' ' if symbol[-1:].isalpha() else ''}{amount:,.{places}f}"
+
+
 def whatsapp_number(phone):
     """A number as wa.me wants it, or "" when it cannot be trusted.
 
@@ -428,8 +440,8 @@ def resource_kind(filename):
     return None
 
 
-def save_resource_file(storage):
-    """Validate and store a library upload.
+def save_resource_file(storage, extensions=RESOURCE_EXTENSIONS, place="library"):
+    """Validate and store an upload for the library or the store.
 
     Returns (filename, original_name, error_message). The type is judged by
     the extension alone: browsers report a PDF's content type in several
@@ -440,17 +452,17 @@ def save_resource_file(storage):
         return None, None, None
 
     original = os.path.basename(storage.filename.replace("\\", "/")).strip()
-    if not resource_kind(original):
-        accepted = ", ".join(sorted(ext.upper() for ext in RESOURCE_EXTENSIONS))
-        ext = file_extension(original)
+    ext = file_extension(original)
+    if ext not in extensions:
+        accepted = ", ".join(sorted(ext.upper() for ext in extensions))
         what = f"“.{ext}” files are" if ext else "A file with no extension is"
-        return None, None, f"{what} not accepted in the library. Accepted formats: {accepted}."
+        return None, None, f"{what} not accepted in the {place}. Accepted formats: {accepted}."
 
     size = upload_size(storage)
     if size == 0:
         return None, None, "That file arrived empty. Please choose it again and re-upload."
     if size > MAX_RESOURCE_BYTES:
-        return None, None, (f"That file is {human_size(size)}; the library takes files up to "
+        return None, None, (f"That file is {human_size(size)}; the {place} takes files up to "
                             f"{MAX_RESOURCE_BYTES // (1024 * 1024)}MB.")
 
     filename = f"{secrets.token_hex(8)}.{file_extension(original)}"
