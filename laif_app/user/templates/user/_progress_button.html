@@ -1,0 +1,11 @@
+{# "View progress". Expects `project` and `look` (extra button classes). Its
+   progress pictures, or the project's own photographs until there are any.
+   The page must also include _progress_viewer.html and progress.js. #}
+{% set shots = project.progress_pictures or project.gallery %}
+{% if shots %}
+  {% set sources = namespace(list=[]) %}
+  {% for shot in shots %}{% set sources.list = sources.list + [{'src': url_for('static', filename='uploads/' ~ shot.filename), 'caption': shot.caption or ''}] %}{% endfor %}
+  <a class="btn outline {{ look }}" href="{{ url_for('user.project_detail', project_id=project.id) }}"
+     data-progress data-title="{{ project.title }}" data-photos='{{ sources.list|tojson }}'
+     aria-label="View progress of {{ project.title }}">View progress</a>
+{% endif %}

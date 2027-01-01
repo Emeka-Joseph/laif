@@ -13,6 +13,7 @@
       {% if giving and project.status == 'active' %}
         <button class="btn" type="button" data-donate>Donate →</button>
       {% endif %}
+      {% if project.progress_pictures %}{% with look = '' %}{% include "user/_progress_button.html" %}{% endwith %}{% endif %}
     </div>
   </div>
 </section>
@@ -124,4 +125,8 @@
   {% with target=project, options=[] %}{% include "user/_donate.html" %}{% endwith %}
 {% endif %}
 
+{% if project.progress_pictures %}{% include "user/_progress_viewer.html" %}{% endif %}
+
 {% endblock %}
+
+{% block scripts %}{% if project.progress_pictures %}<script src="{{ url_for('static', filename='js/progress.js') }}"></script>{% endif %}{% endblock %}

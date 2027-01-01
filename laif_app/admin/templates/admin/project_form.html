@@ -76,7 +76,7 @@
 
       {% if photos %}
         <label>Photographs on this project</label>
-        <p class="dash-hint" style="margin-top:6px">The cover is the one shown on the project's tile. Visitors slide through all of them with the “View progress” button. Tick any you want taken off, then save.</p>
+        <p class="dash-hint" style="margin-top:6px">The cover is the one shown on the project's tile. Tick any you want taken off, then save.</p>
         <div class="photo-picker">
           {% for photo in photos %}
             <figure class="photo-pick {% if photo.filename == project.image %}is-cover{% endif %}">
@@ -96,13 +96,17 @@
         <p class="dash-hint" style="margin-top:8px">
           Choose several at once — hold Ctrl (or Cmd) to pick more than one, or select them all on a phone.
           Up to {{ max_photos }} per project{% if photos %}, so {{ room }} more{% endif %}; {{ max_upload_mb }}MB each{% if optimizing %}, resized for the web automatically{% endif %}.
-          {% if not photos %}The first becomes the cover, and visitors slide through all of them with the “View progress” button.{% endif %}
+          {% if not photos %}The first becomes the cover.{% endif %}
         </p>
         <ul class="file-list" id="project-photos-list" hidden></ul>
       {% else %}
         <p class="dash-hint" style="margin-top:8px">This project has its {{ max_photos }} photographs. Remove one to add another.</p>
       {% endif %}
     </div>
+
+    {% if project %}
+      <p class="notice inline">Pictures of the work as it goes on have their own page: <a href="{{ url_for('admin.project_progress', project_id=project.id) }}">Progress pictures</a>.</p>
+    {% endif %}
 
     <label class="check" style="margin-top:14px">
       <input type="checkbox" name="featured" value="1" {% if value('featured') %}checked{% endif %}>

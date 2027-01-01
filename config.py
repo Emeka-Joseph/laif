@@ -34,6 +34,8 @@ DEFAULT_UTC_OFFSET_HOURS = "3"
 
 # Photographs a single project can carry.
 MAX_PROJECT_PHOTOS = 12
+# Pictures of the work as it goes on, behind "View progress".
+MAX_PROGRESS_PICTURES = 60
 
 # Devotional pages that can be uploaded in one go (a month at a time is
 # comfortable; the whole year can go up over a few rounds).

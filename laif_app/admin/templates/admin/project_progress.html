@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Progress pictures · {{ project.title }} · Admin · LAIF{% endblock %}
+{% block content %}
+{% set pictures = project.progress_pictures %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Progress pictures</div>
+    <h1>{{ project.title }}</h1>
+    <p>Upload pictures of the work as it goes on. Visitors slide through them when they press “View progress” on the Projects page.</p>
+    <div class="hero-actions">
+      <a class="btn outline" href="{{ url_for('admin.projects') }}">← All projects</a>
+      <a class="btn outline" href="{{ url_for('admin.edit_project', project_id=project.id) }}">Edit project</a>
+      <a class="btn outline" href="{{ url_for('user.projects') }}">View the public page</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <div class="panel">
+      <div class="panel-head"><h2>Add progress pictures</h2></div>
+      <div class="panel-body">
+        {% if room > 0 %}
+          <form method="post" enctype="multipart/form-data">
+            <label for="progress-files">Choose pictures (you can select several at once)</label>
+            <input id="progress-files" type="file" name="pictures" accept="image/*" multiple required data-file-list="progress-files-list">
+            <ul class="file-list" id="progress-files-list" hidden></ul>
+            <label>What do they show? (optional)
+              <input name="caption" maxlength="200" placeholder="e.g. Roofing finished, December 2026">
+            </label>
+            <p class="dash-hint" style="margin-top:8px">These words appear under each picture you add now. You can change them one by one below. {{ max_upload_mb }}MB each{% if optimizing %}, resized for the web automatically{% endif %}; room for {{ room }} more.</p>
+            <button class="btn" type="submit">Upload pictures</button>
+          </form>
+        {% else %}
+          <p class="dash-hint">This project has all the progress pictures it can hold. Delete some old ones to add more.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel" id="pictures">
+      <div class="panel-head"><h2>{{ pictures|length }} progress picture{{ '' if pictures|length == 1 else 's' }}</h2></div>
+      <div class="panel-body">
+        {% if pictures %}
+          <p class="dash-hint" style="margin-bottom:18px">In the order visitors see them, the latest upload first.</p>
+          <div class="gallery admin-photo-grid">
+            {% for picture in pictures %}
+              <figure class="tile admin-photo">
+                <img src="{{ url_for('static', filename='uploads/' ~ picture.filename) }}" alt="{{ picture.caption }}" loading="lazy">
+                <figcaption>
+                  <form method="post" action="{{ url_for('admin.caption_progress_picture', picture_id=picture.id) }}" class="caption-form">
+                    <input name="caption" value="{{ picture.caption }}" placeholder="What does it show?" aria-label="Caption" maxlength="200">
+                    <button class="btn outline small" type="submit">Save</button>
+                  </form>
+                  <div class="row-actions">
+                    <span class="cell-sub">Added {{ picture.created_at.strftime('%d %b %Y') }}</span>
+                    <button class="btn small danger" type="submit" form="drop-picture-{{ picture.id }}">Delete</button>
+                  </div>
+                </figcaption>
+                <form id="drop-picture-{{ picture.id }}" method="post" action="{{ url_for('admin.delete_progress_picture', picture_id=picture.id) }}" onsubmit="return confirm('Delete this picture?')"></form>
+              </figure>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty">No progress pictures yet. Until you add some, “View progress” shows the project's ordinary photographs.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

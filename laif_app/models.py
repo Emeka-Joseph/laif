@@ -716,6 +716,25 @@ class ProjectImage(db.Model):
     )
 
 
+class ProgressPicture(db.Model):
+    """A picture of a project's work as it goes on, shown by "View progress".
+
+    Apart from the project's own photographs, which advertise it: these are a
+    record of what has been done, the latest upload first.
+    """
+
+    id = db.Column(db.Integer, primary_key=True)
+    project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
+    filename = db.Column(db.String(255), nullable=False)
+    caption = db.Column(db.String(200), nullable=False, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    project = db.relationship(
+        "Project",
+        backref=db.backref("progress_pictures", lazy=True, cascade="all, delete-orphan",
+                           order_by="ProgressPicture.created_at.desc(), ProgressPicture.id"),
+    )
+
+
 class SiteImage(db.Model):
     """A picture on one of the public pages that the admin can change.
 

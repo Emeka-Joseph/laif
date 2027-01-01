@@ -6,7 +6,7 @@
   <div class="container">
     <div class="eyebrow">Admin dashboard</div>
     <h1>Projects &amp; giving</h1>
-    <p>Post the works the church is raising for. Bank details live under Bank accounts.</p>
+    <p>Post the works the church is raising for, and add progress pictures as each one goes on. Bank details live under Bank accounts.</p>
     <div class="hero-actions">
       <a class="btn" href="{{ url_for('admin.new_project') }}">+ New project</a>
       <a class="btn outline" href="{{ url_for('admin.accounts') }}">Bank accounts</a>
@@ -53,6 +53,7 @@
                 <td>{{ project.created_at.strftime('%d %b %Y') }}</td>
                 <td class="right">
                   <div class="row-actions">
+                    <a class="btn small" href="{{ url_for('admin.project_progress', project_id=project.id) }}">Progress pictures{% if project.progress_pictures %} ({{ project.progress_pictures|length }}){% endif %}</a>
                     <a class="btn outline small" href="{{ url_for('admin.edit_project', project_id=project.id) }}">Edit</a>
                     <button class="btn small danger" type="submit" form="drop-project-{{ project.id }}">Delete</button>
                   </div>

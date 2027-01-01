@@ -928,6 +928,7 @@ input[type="file"] { padding: 11px; background: var(--ivory); cursor: pointer; }
 .table td { padding: 16px 18px; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .table tr:hover td { background: var(--ivory); }
 .table a { color: var(--crimson); font-weight: 600; }
+.table a.btn:not(.outline) { color: #fff; }
 .table strong { font-family: var(--display); letter-spacing: .06em; color: var(--navy); }
 
 /* ---------- Admin panel ---------- */
@@ -1169,6 +1170,8 @@ a.stat-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); b
 .avatar-preview[hidden] { display: none; }
 
 .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+/* No picture yet: the initials show instead (every img is display: block). */
+.avatar-preview img[hidden] { display: none; }
 
 .avatar-initials, .member-avatar span, .profile-avatar span {
   font-family: var(--display);
@@ -3684,7 +3687,7 @@ textarea.tall { min-height: 260px; }
 .project-card-foot { padding: 0 22px 22px; }
 .project-card-foot .btn { margin-top: 0; }
 
-.progress-view { width: min(880px, calc(100vw - 32px)); overflow: hidden; }
+.progress-view { width: min(880px, calc(100vw - 32px)); overflow-x: hidden; }
 .slides-frame { position: relative; }
 .slides {
   display: flex;
@@ -3718,6 +3721,10 @@ textarea.tall { min-height: 260px; }
 .slide-step:hover { background: var(--crimson); color: #fff; }
 .slide-step:disabled { opacity: 0; pointer-events: none; }
 .slide-step[hidden] { display: none; }
+.slides-caption { margin: 14px 0 0; min-height: 1.6em; text-align: center; font-weight: 600; color: var(--navy); overflow-wrap: anywhere; }
+.slides-caption[hidden] { display: none; }
+.slides-caption + .slides-count { margin-top: 6px; }
+.slides-caption[hidden] + .slides-count { margin-top: 14px; }
 .slides-count { margin: 14px 0 0; min-height: 1.4em; text-align: center; color: var(--muted); font-size: .9rem; }
 
 @media (max-width: 520px) {

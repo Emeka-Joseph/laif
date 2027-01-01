@@ -515,7 +515,8 @@ def new_project():
         db.session.commit()
         for problem in problems[:4]:
             flash(problem, "error")
-        flash(f"“{project.title}” is now on the projects page.", "success")
+        flash(f"“{project.title}” is now on the projects page. As the work goes on, use “Progress pictures” "
+              "beside it to show how far it has come.", "success")
         return redirect(url_for("admin.projects"))
     return render_template("admin/project_form.html", project=None,
                            categories=PROJECT_CATEGORIES, statuses=PROJECT_STATUSES,
@@ -553,7 +554,7 @@ def edit_project(project_id):
 def delete_project(project_id):
     project = db.get_or_404(Project, project_id)
     title = project.title
-    for photo in project.photos:
+    for photo in project.photos + project.progress_pictures:
         delete_upload(photo.filename)
     delete_upload(project.image)
     db.session.delete(project)
