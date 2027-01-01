@@ -15,6 +15,7 @@
         <a class="btn outline" href="{{ url_for('user.read_passage', month=previous[0], day=previous[1]) }}">← {{ label(previous[0], previous[1]) }}</a>
       {% endif %}
       <a class="btn outline" href="{{ url_for('user.bible_plan', month=month) }}#plan-month">The whole plan</a>
+      {% if sections %}<a class="btn outline" href="#share">Share</a>{% endif %}
       {% if following %}
         <a class="btn outline" href="{{ url_for('user.read_passage', month=following[0], day=following[1]) }}">{{ label(following[0], following[1]) }} →</a>
       {% endif %}
@@ -62,6 +63,15 @@
           <p class="dash-hint tick-note">This tick stays on this device. <a class="text-link" href="{{ url_for('user.bible_plan') }}#join">Join the plan</a> with your name and email to keep your reading on every device.</p>
         {% endif %}
 
+        {% with share = {
+          'link': url_for('user.read_passage', month=month, day=day, _external=True),
+          'words': reading ~ ' — Bible reading, LAIF Church, ' ~ when,
+          'title': reading, 'scripture': sections[0].heading ~ ' · King James Version',
+          'body': sections[0].verses|map(attribute=1)|join(' ')|first_words(75), 'when': when,
+          'kind': 'Bible reading', 'file': 'bible-reading', 'picture': '',
+          'label': "Share today's reading" if is_today else 'Share this reading',
+        } %}{% include "user/_share_row.html" %}{% endwith %}
+
         <div class="album-nav">
           {% if previous %}
             <a href="{{ url_for('user.read_passage', month=previous[0], day=previous[1]) }}">← {{ label(previous[0], previous[1]) }}</a>
@@ -103,9 +113,11 @@
 </section>
 
 {% include "user/_listen.html" %}
+{% if sections %}{% include "user/_share_box.html" %}{% endif %}
 
 {% endblock %}
 
 {% block scripts %}
 {% if listen_script %}<script src="{{ url_for('static', filename='js/listen.js') }}"></script>{% endif %}
+{% if sections %}<script src="{{ url_for('static', filename='js/share.js') }}"></script>{% endif %}
 {% endblock %}

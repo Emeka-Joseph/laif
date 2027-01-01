@@ -5,6 +5,7 @@
 {% set here = request.endpoint or '' %}
 {% set sections = [
   ('Overview', 'admin.dashboard', ['admin.dashboard']),
+  ('Visitors', 'admin.visitors', ['admin.visitors']),
   ('Members', 'admin.members', ['admin.members', 'admin.member_detail']),
   ('Cell groups', 'admin.cells', ['admin.cells', 'admin.edit_cell']),
   ('Invitation codes', 'admin.codes', ['admin.codes']),

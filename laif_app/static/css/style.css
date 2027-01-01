@@ -2763,7 +2763,7 @@ a.day-cell.has:hover { background: var(--crimson); border-color: var(--crimson);
 
 .scripture-text { max-width: 68ch; }
 /* Clear of the menu and the pinned chapter row when jumped to. */
-.chapter { scroll-margin-top: 146px; }
+.chapter, #share { scroll-margin-top: 146px; }
 .chapter + .chapter { margin-top: 46px; padding-top: 38px; border-top: 1px solid var(--line); }
 .scripture-text .chapter h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; color: var(--navy); margin: 0 0 20px; }
 
@@ -3731,4 +3731,68 @@ textarea.tall { min-height: 260px; }
   .slides figure { height: 56vh; }
   .slide-step { width: 40px; height: 40px; margin-top: -20px; }
   .gift-kind .choice-box { padding: 12px; }
+}
+
+/* ============================================================
+   Visitors (admin)
+   ============================================================ */
+
+.visit-ranges { margin-bottom: 22px; }
+.visit-ranges .btn { margin-top: 0; }
+
+/* One bar for each hour, day, week or month; its numbers show on hover or tap. */
+.visit-chart { position: relative; height: 260px; margin: 8px 0 30px 44px; }
+.visit-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.visit-line b { position: absolute; right: 100%; top: -.7em; margin-right: 10px; font-size: .76rem; font-weight: 400; color: var(--muted); }
+.visit-bars { position: absolute; inset: 0; display: flex; }
+.visit-bar { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; outline: 0; cursor: default; }
+.visit-bar i { display: block; width: calc(100% - 2px); max-width: 24px; background: var(--navy-soft); border-radius: 4px 4px 0 0; }
+.visit-bar:hover, .visit-bar:focus { background: rgba(16, 48, 79, .07); }
+.visit-bar:hover i, .visit-bar:focus i { background: var(--navy); }
+.visit-name { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: .76rem; color: var(--muted); }
+.visit-tip {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  padding: 10px 13px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.visit-tip strong { display: block; color: var(--ink); font-size: .95rem; }
+.visit-bar:hover .visit-tip, .visit-bar:focus .visit-tip { display: block; }
+.visit-bar.at-left .visit-tip { left: 0; transform: none; }
+.visit-bar.at-right .visit-tip { left: auto; right: 0; transform: none; }
+.visit-none { margin: 0; color: var(--muted); }
+
+.visit-numbers { border-top: 1px solid var(--line); }
+.visit-numbers summary { padding: 15px clamp(20px, 2.6vw, 30px); cursor: pointer; color: var(--crimson); font-size: .88rem; font-weight: 600; }
+.visit-table td.right { font-variant-numeric: tabular-nums; }
+.visit-table.reveal { transform: none; }  /* fade in only: sliding shows a scroll bar */
+
+.visit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; align-items: start; margin-bottom: 26px; }
+.visit-grid .panel { margin-bottom: 0; }
+.visit-grid td:first-child { width: 100%; overflow-wrap: anywhere; }
+.visit-share { height: 6px; margin-top: 7px; }
+.visit-share i { display: block; height: 100%; min-width: 3px; background: var(--navy-soft); border-radius: 0 3px 3px 0; }
+.visit-meaning ul { margin: 0; padding-left: 1.2em; }
+.visit-meaning li { margin-bottom: 8px; }
+
+@media (max-width: 860px) {
+  .visit-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .visit-chart { height: 210px; margin-left: 34px; }
+  .visit-name.only-wide { display: none; }
+  .visit-ranges { gap: 6px; }
 }

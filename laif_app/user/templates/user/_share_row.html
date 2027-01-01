@@ -1,0 +1,17 @@
+{# Sharing a day's page. Expects `share`: link, words, title, scripture, body,
+   when, kind, file, picture and label. The page must also include
+   _share_box.html and share.js, which add Instagram and TikTok: those take a
+   picture, which share.js makes from `picture` or, without one, draws.
+   WhatsApp leaves no trace of itself when its links are opened, so the link
+   says so, and the Visitors page can count it. #}
+<div class="share-row" id="share" data-share-row data-words="{{ share.words }}" data-link="{{ share.link }}"
+     data-title="{{ share.title }}" data-scripture="{{ share.scripture }}" data-body="{{ share.body }}"
+     data-when="{{ share.when }}" data-kind="{{ share.kind }}" data-file="{{ share.file }}" data-picture="{{ share.picture }}">
+  <span class="meta">{{ share.label }}</span>
+  <a class="btn outline small" href="https://wa.me/?text={{ (share.words ~ ' ' ~ share.link ~ '?via=whatsapp')|urlencode }}" target="_blank" rel="noopener">WhatsApp</a>
+  <a class="btn outline small" href="https://www.facebook.com/sharer/sharer.php?u={{ share.link|urlencode }}" target="_blank" rel="noopener">Facebook</a>
+  <button class="btn outline small" type="button" data-share-to="Instagram" data-open="https://www.instagram.com/" hidden>Instagram</button>
+  <button class="btn outline small" type="button" data-share-to="TikTok" data-open="https://www.tiktok.com/upload" hidden>TikTok</button>
+  <a class="btn outline small" href="https://twitter.com/intent/tweet?text={{ share.words|urlencode }}&url={{ share.link|urlencode }}" target="_blank" rel="noopener">X</a>
+</div>
+<p class="dash-hint share-note" data-share-note role="status" hidden></p>

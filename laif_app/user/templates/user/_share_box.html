@@ -1,0 +1,23 @@
+{# Instagram and TikTok take pictures, not links, so share.js offers the day's
+   page as a picture. A phone hands it straight to the app; a computer gets
+   this box. Goes with _share_row.html. #}
+<dialog class="donate share-box" id="share-box" aria-labelledby="share-title">
+  <div class="donate-head">
+    <div>
+      <div class="eyebrow">Share the word</div>
+      <h2 id="share-title">Post it on <span data-share-name>Instagram</span></h2>
+    </div>
+    <button class="donate-close" type="button" data-share-close aria-label="Close">&times;</button>
+  </div>
+  <div class="share-box-body">
+    <img data-share-preview alt="The picture to post" hidden>
+    <div>
+      <p><span data-share-name>Instagram</span> takes pictures rather than links, so here is one ready to post.</p>
+      <ol>
+        <li><a class="btn small" data-share-save download>Save the picture</a></li>
+        <li><button class="btn outline small" type="button" data-share-copy>Copy the words</button></li>
+        <li><a class="btn outline small" data-share-open target="_blank" rel="noopener">Open <span data-share-name>Instagram</span></a></li>
+      </ol>
+    </div>
+  </div>
+</dialog>

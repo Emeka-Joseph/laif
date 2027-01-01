@@ -23,6 +23,11 @@
 
     <!-- ---------- At a glance ---------- -->
     <div class="stat-row">
+      <a class="stat-tile" href="{{ url_for('admin.visitors') }}">
+        <span class="stat-value">{{ stats.visitors_today }}</span>
+        <span class="stat-label">Visitors to the website today</span>
+        <span class="stat-more">See the numbers →</span>
+      </a>
       <a class="stat-tile" href="{{ url_for('admin.members') }}">
         <span class="stat-value">{{ stats.members }}</span>
         <span class="stat-label">Registered members</span>

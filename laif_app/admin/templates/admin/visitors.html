@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Visitors · LAIF Admin{% endblock %}
+
+{# One list under the chart: a name, a thin bar for its share and its numbers.
+   `by` is the column the list is ranked by: 1 visitors, 2 the last one. #}
+{% macro ranking(title, rows, last, by, note='', most=12) %}
+<div class="panel">
+  <div class="panel-head"><h2>{{ title }}</h2></div>
+  <div class="table-scroll">
+    <table class="table visit-table">
+      <thead><tr><th>{{ caller() }}</th><th class="right">Visitors</th>{% if last %}<th class="right">{{ last }}</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for row in rows[:most] %}
+          <tr>
+            <td>{{ row[0] }}<div class="visit-share"><i style="width:{{ (100 * row[by] / rows[0][by])|round(1) }}%"></i></div></td>
+            <td class="right">{{ '{:,}'.format(row[1]) }}</td>
+            {% if last %}<td class="right">{{ '{:,}'.format(row[2]) }}</td>{% endif %}
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="empty">Nothing in this time yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if rows|length > most %}<p class="panel-foot">And {{ rows|length - most }} more: the Excel file has them all.</p>
+  {% elif note %}<p class="panel-foot">{{ note }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+
+<section class="page-hero admin-hero">
+  <div class="container">
+    <div class="eyebrow">Admin dashboard</div>
+    <h1>Visitors.</h1>
+    <p>How many people open the website, what they read, the countries they are in and how they found it.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('admin.export_visitors', show=show) }}">Export to Excel</a>
+      <a class="btn" href="{{ url_for('admin.export_visitors_pdf', show=show) }}">Export to PDF</a>
+    </div>
+  </div>
+</section>
+
+<section class="section admin-section">
+  <div class="container">
+    <nav class="filter-chips visit-ranges" aria-label="Time shown">
+      {% for key, (name, _, _) in ranges.items() %}
+        <a class="btn small {% if key != show %}outline{% endif %}" href="{{ url_for('admin.visitors', show=key) }}" {% if key == show %}aria-current="true"{% endif %}>{{ name }}</a>
+      {% endfor %}
+    </nav>
+
+    <div class="stat-row">
+      <div class="stat-tile">
+        <span class="stat-value">{{ now }}</span>
+        <span class="stat-label">On the website in the last {{ now_minutes }} minutes</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-value">{{ '{:,}'.format(visitors_today) }}</span>
+        <span class="stat-label">Visitors today</span>
+      </div>
+      {% if show != 'today' %}
+        <div class="stat-tile">
+          <span class="stat-value">{{ '{:,}'.format(visitors) }}</span>
+          <span class="stat-label">Visitors, {{ label|lower }}</span>
+        </div>
+      {% endif %}
+      {% if new is not none %}
+        <div class="stat-tile">
+          <span class="stat-value">{{ '{:,}'.format(new) }}</span>
+          <span class="stat-label">Here for the first time, {{ label|lower }}</span>
+        </div>
+      {% endif %}
+      <div class="stat-tile">
+        <span class="stat-value">{{ '{:,}'.format(opened) }}</span>
+        <span class="stat-label">Pages opened, {{ label|lower }}</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Visitors each {{ bar }}</h2>
+        {% if before %}<span class="of-total">{{ before[0] }}: {{ '{:,}'.format(before[1]) }} visitor{{ '' if before[1] == 1 else 's' }}, {{ '{:,}'.format(before[2]) }} page{{ '' if before[2] == 1 else 's' }} opened</span>{% endif %}
+      </div>
+      {% if opened %}
+        {% set top = ticks[-1] %}
+        {% set every = {'hour': 3, 'day': 5 if bars|length > 7 else 1}.get(bar, 1) %}
+        {% set wide = {'hour': 6, 'day': every, 'week': 3, 'month': 2}[bar] %}
+        {% set best = (bars|sort(attribute='visitors'))[-1] %}
+        <div class="panel-body">
+          <div class="visit-chart" role="img" aria-label="Visitors each {{ bar }}. The most was {{ best.visitors }}, {{ best.name }}. The same numbers are in the table below.">
+            {% for tick in ticks %}<span class="visit-line" style="bottom:{{ (100 * tick / top)|round(2) }}%"><b>{{ '{:,}'.format(tick) }}</b></span>{% endfor %}
+            <div class="visit-bars">
+              {% for each in bars %}
+                {% set from_end = loop.length - loop.index if bar == 'day' else loop.index0 %}
+                <div class="visit-bar {% if loop.index0 < loop.length / 4 %}at-left{% elif loop.revindex0 < loop.length / 4 %}at-right{% endif %}" tabindex="-1">
+                  <i style="height:{{ (100 * each.visitors / top)|round(2) }}%"></i>
+                  {% if from_end % every == 0 %}<span class="visit-name {% if from_end % wide %}only-wide{% endif %}">{{ each.short }}</span>{% endif %}
+                  <span class="visit-tip"><strong>{{ '{:,}'.format(each.visitors) }} visitor{{ '' if each.visitors == 1 else 's' }}</strong>{{ '{:,}'.format(each.opened) }} page{{ '' if each.opened == 1 else 's' }} opened<br>{{ each.name }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <details class="visit-numbers">
+          <summary>See these numbers as a table</summary>
+          <div class="table-scroll">
+            <table class="table visit-table">
+              <thead><tr><th>{{ bar|capitalize }}</th><th class="right">Visitors</th><th class="right">Pages opened</th></tr></thead>
+              <tbody>{% for each in bars|reverse %}<tr><td>{{ each.name }}</td><td class="right">{{ '{:,}'.format(each.visitors) }}</td><td class="right">{{ '{:,}'.format(each.opened) }}</td></tr>{% endfor %}</tbody>
+            </table>
+          </div>
+        </details>
+      {% else %}
+        <p class="panel-body visit-none">{{ 'No visits in this time.' if since else 'No visits yet. The count starts with the next person who opens the website.' }}</p>
+      {% endif %}
+      {% if since and since > start %}<p class="panel-foot">Counting began on {{ since.day }} {{ since.strftime('%B %Y') }}, so nothing is shown before that.</p>{% endif %}
+    </div>
+
+    <div class="visit-grid">
+      {% call ranking('Most opened pages', pages, 'Times opened', 2) %}Page{% endcall %}
+      {% call ranking('Countries', countries, '', 1, "Told from the clock on each phone or computer. Windows has one clock for Kuwait and Saudi Arabia, so some computers can only be shown as one or the other.") %}Country{% endcall %}
+      {% call ranking('How they came', sources, 'Arrivals', 2, '“Directly” means they typed the address, used a saved link, or tapped one in an app that does not say so.') %}From{% endcall %}
+      {% call ranking('Phone or computer', devices, '', 1, '{:,} used the installed app.'.format(in_app)) %}Device{% endcall %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>What the numbers mean</h2></div>
+      <div class="panel-body visit-meaning">
+        <ul>
+          <li><strong>A visitor</strong> is one phone, tablet or computer. Someone who opens the site ten times in a day is one visitor that day; someone who uses a phone and a laptop is two.</li>
+          <li><strong>Pages opened</strong> counts every page each visitor looked at.</li>
+          <li><strong>Not counted:</strong> you and the other administrators while signed in, and search engines and other robots.</li>
+          <li><strong>Privacy:</strong> no names, accounts or internet addresses are kept with these numbers, and they stay on the church's own server.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

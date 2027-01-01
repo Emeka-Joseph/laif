@@ -12,3 +12,4 @@ from laif_app.user import giving  # noqa: E402,F401
 from laif_app.user import prayer  # noqa: E402,F401
 from laif_app.user import store  # noqa: E402,F401
 from laif_app.user import donations  # noqa: E402,F401
+from laif_app.user import visits  # noqa: E402,F401

@@ -189,11 +189,11 @@ def message_for(today):
         if entry.scripture:
             body += "\n" + entry.scripture
         return {"title": f"Today's devotional · {when}", "body": body,
-                "url": "/devotional", "tag": f"devotional-{today.isoformat()}", "stay": True}
+                "url": "/devotional?via=notification", "tag": f"devotional-{today.isoformat()}", "stay": True}
     reading = reading_for(today.month, today.day)
     if reading:
         return {"title": f"Today's Bible reading · {when}", "body": reading,
-                "url": "/bible-plan/read", "tag": f"reading-{today.isoformat()}", "stay": True}
+                "url": "/bible-plan/read?via=notification", "tag": f"reading-{today.isoformat()}", "stay": True}
     return None
 
 
@@ -202,7 +202,7 @@ def welcome_message():
         "title": "Daily devotional is on",
         "body": f"Each day's devotional will arrive here at {push_time()}, as the new day opens. "
                 "Tap to read today's now.",
-        "url": "/devotional",
+        "url": "/devotional?via=notification",
         "tag": "devotional-welcome",
     }
 

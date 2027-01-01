@@ -1,7 +1,8 @@
-/* LAIF Community — sharing the devotional on Instagram and TikTok.
+/* LAIF Community — sharing the devotional or the Bible reading on Instagram
+   and TikTok.
 
    Neither lets a website post a link: both want a picture. So the day's page
-   (or, for a devotional written out in text, a card drawn here) is made into
+   (or, for a day written out in text, a card drawn here) is made into
    a picture that fits both. On a phone it goes to the phone's own share menu,
    where Instagram and TikTok are; on a computer a box offers the picture to
    save, the words to copy and the site to open. */
@@ -10,10 +11,10 @@
   const row = document.querySelector("[data-share-row]");
   const box = document.getElementById("share-box");
   if (!row || !box) return;
-  const { words, link, title, scripture, body, when, picture } = row.dataset;
+  const { words, link, title, scripture, body, when, picture, kind, file: name } = row.dataset;
   const note = document.querySelector("[data-share-note]");
   const caption = `${words}\n${link}`;
-  const fileName = `laif-devotional-${when.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.jpg`;
+  const fileName = `laif-${name}-${when.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.jpg`;
 
   const loadImage = (src) => new Promise((resolve, reject) => {
     const image = new Image();
@@ -84,7 +85,7 @@
     pen.font = '600 28px "Inter", sans-serif';
     pen.fillStyle = "#fff";
     pen.fillText("LAIF COMMUNITY", 236, 180);
-    let y = write(`DAILY DEVOTIONAL · ${when.toUpperCase()}`, '600 28px "Inter", sans-serif', "#f0c3c8", 370, 40, 1) + 66;
+    let y = write(`${kind.toUpperCase()} · ${when.toUpperCase()}`, '600 28px "Inter", sans-serif', "#f0c3c8", 370, 40, 1) + 66;
     y = write(title, '600 80px "Fraunces", Georgia, serif', "#fff", y, 92, 4) + 6;
     if (scripture) y = write(scripture, 'italic 400 40px "Fraunces", Georgia, serif', "#f4d9a8", y, 54, 2) + 26;
     write(body, '400 34px "Inter", sans-serif', "#d5e0eb", y + 10, 54, Math.max(1, Math.floor((1180 - y) / 54)));

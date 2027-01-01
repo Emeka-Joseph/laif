@@ -111,6 +111,7 @@
 <script src="{{ url_for('static',filename='js/main.js') }}"></script>
 <script src="{{ url_for('static',filename='js/install.js') }}"></script>
 <script src="{{ url_for('static',filename='js/push.js') }}"></script>
+{% if not (current_user and current_user.role == 'admin') %}<script src="{{ url_for('static',filename='js/visit.js') }}"></script>{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

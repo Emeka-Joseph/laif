@@ -1127,3 +1127,37 @@ class PushSubscription(db.Model):
     retry_at = db.Column(db.DateTime, nullable=True)  # after a failed try, when to try again (UTC)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class PageView(db.Model):
+    """One page opened by one device (laif_app/user/visits.py).
+
+    `visitor` is a random number the device keeps in a cookie. It is not tied
+    to a member, and no internet address is kept.
+    """
+
+    __table_args__ = (
+        db.Index("ix_page_view_day", "day", "visitor"),
+        db.Index("ix_page_view_visitor", "visitor", "day"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    seen_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+    day = db.Column(db.Date, nullable=False)        # the church's date and hour
+    hour = db.Column(db.Integer, nullable=False)
+    visitor = db.Column(db.String(32), nullable=False)
+    page = db.Column(db.String(160), nullable=False)
+    source = db.Column(db.String(60), default="")   # only on the page they arrived at
+    country = db.Column(db.String(60), default="")
+    device = db.Column(db.String(12), default="")
+    in_app = db.Column(db.Boolean, default=False)   # opened from the installed app
+
+    @classmethod
+    def counts(cls):
+        """To count with: how many devices, and how many pages they opened."""
+        return db.func.count(db.distinct(cls.visitor)), db.func.count(cls.id)
+
+    @classmethod
+    def totals(cls, *where):
+        """(visitors, pages opened) among the rows that match."""
+        return tuple(db.session.query(*cls.counts()).filter(*where).one())

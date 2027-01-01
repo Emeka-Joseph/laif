@@ -76,20 +76,13 @@
             </div>
           {% endif %}
 
-          {% set here = url_for('user.devotional_day', month=month, day=day, _external=True) %}
-          {% set words = (entry.title or 'Daily devotional') ~ ' — LAIF Church, ' ~ when %}
-          <div class="share-row" data-share-row data-words="{{ words }}" data-link="{{ here }}"
-               data-title="{{ entry.title or 'Daily devotional' }}" data-scripture="{{ entry.scripture or '' }}"
-               data-body="{{ (entry.body or '')|first_words(38) }}" data-when="{{ when }}"
-               data-picture="{{ image_url(entry.image) if entry.image else '' }}">
-            <span class="meta">Share today's word</span>
-            <a class="btn outline small" href="https://wa.me/?text={{ (words ~ ' ' ~ here)|urlencode }}" target="_blank" rel="noopener">WhatsApp</a>
-            <a class="btn outline small" href="https://www.facebook.com/sharer/sharer.php?u={{ here|urlencode }}" target="_blank" rel="noopener">Facebook</a>
-            <button class="btn outline small" type="button" data-share-to="Instagram" data-open="https://www.instagram.com/" hidden>Instagram</button>
-            <button class="btn outline small" type="button" data-share-to="TikTok" data-open="https://www.tiktok.com/upload" hidden>TikTok</button>
-            <a class="btn outline small" href="https://twitter.com/intent/tweet?text={{ words|urlencode }}&url={{ here|urlencode }}" target="_blank" rel="noopener">X</a>
-          </div>
-          <p class="dash-hint share-note" data-share-note role="status" hidden></p>
+          {% with share = {
+            'link': url_for('user.devotional_day', month=month, day=day, _external=True),
+            'words': (entry.title or 'Daily devotional') ~ ' — LAIF Church, ' ~ when,
+            'title': entry.title or 'Daily devotional', 'scripture': entry.scripture or '',
+            'body': (entry.body or '')|first_words(38), 'when': when, 'kind': 'Daily devotional', 'file': 'devotional',
+            'picture': image_url(entry.image) if entry.image else '', 'label': "Share today's word",
+          } %}{% include "user/_share_row.html" %}{% endwith %}
         </article>
       {% else %}
         <div class="notice">
@@ -144,31 +137,7 @@
 
 {% include "user/_listen.html" %}
 
-{# Instagram and TikTok take pictures, not links, so share.js offers the day's
-   page as a picture. A phone hands it straight to the app; a computer gets
-   this box. #}
-{% if entry %}
-<dialog class="donate share-box" id="share-box" aria-labelledby="share-title">
-  <div class="donate-head">
-    <div>
-      <div class="eyebrow">Share today's word</div>
-      <h2 id="share-title">Post it on <span data-share-name>Instagram</span></h2>
-    </div>
-    <button class="donate-close" type="button" data-share-close aria-label="Close">&times;</button>
-  </div>
-  <div class="share-box-body">
-    <img data-share-preview alt="The picture to post" hidden>
-    <div>
-      <p><span data-share-name>Instagram</span> takes pictures rather than links, so here is one ready to post.</p>
-      <ol>
-        <li><a class="btn small" data-share-save download>Save the picture</a></li>
-        <li><button class="btn outline small" type="button" data-share-copy>Copy the words</button></li>
-        <li><a class="btn outline small" data-share-open target="_blank" rel="noopener">Open <span data-share-name>Instagram</span></a></li>
-      </ol>
-    </div>
-  </div>
-</dialog>
-{% endif %}
+{% if entry %}{% include "user/_share_box.html" %}{% endif %}
 
 {% endblock %}
 

@@ -14,6 +14,7 @@ from config import (
     UPLOAD_DIR,
 )
 from laif_app.admin import admin_bp
+from laif_app.daily import church_today
 from laif_app.extensions import db
 from laif_app.helpers import (
     admin_required,
@@ -40,6 +41,7 @@ from laif_app.models import (
     GalleryAlbum,
     GalleryPhoto,
     Offering,
+    PageView,
     Partner,
     PortfolioWork,
     Post,
@@ -150,6 +152,7 @@ def dashboard():
         comments=Comment.query.order_by(Comment.created_at.desc()).limit(12).all(),
         uploads=uploads_report(),
         stats={
+            "visitors_today": PageView.totals(PageView.day == church_today())[0],
             "members": User.query.filter_by(role="member").count(),
             "posts": Post.query.count(),
             "resources": Resource.query.count(),

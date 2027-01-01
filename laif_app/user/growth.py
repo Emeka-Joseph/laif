@@ -196,7 +196,8 @@ def bible_plan():
 @user_bp.route("/bible-plan/read")
 def read_today():
     today = daily.visitor_today()
-    return redirect(url_for("user.read_passage", month=today.month, day=today.day))
+    # ?via= says the daily notification sent them (see visits.py); pass it on.
+    return redirect(url_for("user.read_passage", month=today.month, day=today.day, via=request.args.get("via")))
 
 
 @user_bp.route("/bible-plan/read/<int:month>/<int:day>")
